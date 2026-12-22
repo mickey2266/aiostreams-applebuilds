@@ -331,10 +331,12 @@ What changed from the WebKit builds, on this branch:
   draws all its own art. See `patches/web` for the 106 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
-- **The artwork background** waits for the card focus rests on
-  (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). With no worker, the renderer makes
-  a wash on the page's thread, slowly enough that moving on about once a second showed each card's wash on
-  the next card. A wash finished after focus has moved to another card is kept for later, not shown.
+- **The artwork background** is made from the picture the card shows, not the title's backdrop
+  (`patches/web/0183-tvos-the-wash-comes-from-the-cards-own-picture.patch`). The renderer loads every
+  picture through one queue, four at a time, so a backdrop waited behind every poster still loading: up to
+  20 s on a TV. A picture the page already has skips the queue, and one it's still loading is shared. A wash
+  finished after focus has moved to another card is kept for later, not shown
+  (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`).
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
   1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
   inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
@@ -394,6 +396,7 @@ proven out, and then out of the app:
 | Quick swipes put tvOS in fast-scroll mode, which takes focus from the grid's cells, so arrows do nothing for a couple of seconds | `RendererPage.focusMoved` takes focus back to the grid's middle (and re-centres past halfway to an edge) | `apple/FocusGrid.m` |
 | `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
+| Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Patch 0183 makes the artwork background from the card's own picture, which skips the queue | `crates/browser/src/pictures` (a queue for pages' own pictures, or newest first) |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art | `crates/paint` (the mask's fast path) |
 | An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |

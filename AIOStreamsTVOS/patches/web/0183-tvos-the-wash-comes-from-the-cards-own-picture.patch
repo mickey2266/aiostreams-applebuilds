@@ -1,0 +1,144 @@
+diff --git a/packages/web/src/lib/artwork/background.ts b/packages/web/src/lib/artwork/background.ts
+index 671c03c..b99db96 100644
+--- a/packages/web/src/lib/artwork/background.ts
++++ b/packages/web/src/lib/artwork/background.ts
+@@ -6,7 +6,6 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
+ import { usePageShown } from '@/lib/page-shown';
+ import { settings, useSetting, type ArtPage } from '@/lib/settings';
+ import { inPieces } from './pieces';
+-import { imageAccept } from './reads';
+ import { washArtwork } from './shrink';
+ import { backdropUrls, posterUrl } from './urls';
+ import {
+@@ -52,12 +51,23 @@ const madeHere = new Map<string, Wash>();
+ async function washHere(src: string): Promise<WashFrame | null> {
+   let wash = madeHere.get(src);
+   if (!wash) {
+-    const res = await fetch(src, {
+-      headers: { Accept: imageAccept() },
+-      priority: 'low',
+-    });
+-    if (!res.ok) return null;
+-    const bitmap = await createImageBitmap(await res.blob());
++    /*
++     * From an image, not a fetch: AIOStreams' renderer loads every picture,
++     * fetched or handed over as bytes, through one queue, in turn, so the wash
++     * waited behind every poster still loading (20 s on a TV scrolling a
++     * grid). An image of a URL the page has already loaded skips it; a card's
++     * own picture is one (`shownArt`).
++     */
++    const img = new Image();
++    img.crossOrigin = 'anonymous';
++    img.fetchPriority = 'low';
++    img.src = src;
++    try {
++      await img.decode();
++    } catch {
++      return null;
++    }
++    const bitmap = await createImageBitmap(img);
+     const grid = document.createElement('canvas');
+     grid.width = GRID_W;
+     grid.height = GRID_H;
+@@ -121,6 +131,8 @@ type Shown = { src: string; over: boolean };
+ const shown: Shown[] = [];
+ /** A card rested on, until a page comes to show its own title. */
+ let selectedSrc: string | undefined;
++/** Which card that was, by its backdrop's URL; `restingOn` is the same for the card focus rests on. */
++let selectedCard: string | undefined;
+ let restTimer: ReturnType<typeof setTimeout> | undefined;
+ let restingOn: string | undefined;
+ const REST_MS = 500;
+@@ -204,7 +216,7 @@ const wanted = () => held ?? newest(true) ?? selectedSrc ?? newest(false);
+  * shown then it trails one card behind; the next card's rest asks for its own.
+  */
+ const leftBehind = (src: string) =>
+-  src === selectedSrc && restingOn !== undefined && restingOn !== src;
++  src === selectedSrc && restingOn !== undefined && restingOn !== selectedCard;
+ 
+ function apply() {
+   const src = wanted();
+@@ -260,7 +272,7 @@ export function releaseArtSelection() {
+   clearTimeout(restTimer);
+   restingOn = undefined;
+   if (selectedSrc === undefined) return;
+-  selectedSrc = undefined;
++  selectedSrc = selectedCard = undefined;
+   apply();
+ }
+ 
+@@ -293,7 +305,7 @@ export function useArtBackground(
+     const arriving = !last.current;
+     last.current = src;
+     if (!src) return;
+-    if (arriving && !over) selectedSrc = undefined;
++    if (arriving && !over) selectedSrc = selectedCard = undefined;
+     const entry: Shown = { src, over };
+     shown.push(entry);
+     apply();
+@@ -304,19 +316,44 @@ export function useArtBackground(
+   }, [src, over]);
+ }
+ 
++/**
++ * A picture the card shows, for its wash: one the page has, or is already
++ * loading, comes with it, where its backdrop would wait behind every picture
++ * still to load (`washHere`). The largest loaded, or else the card's first
++ * (its own picture, asked for before a preview's).
++ */
++function shownArt(card: Element): string | undefined {
++  const images = [...card.querySelectorAll('img')].filter(
++    (img) => img.currentSrc
++  );
++  let best: HTMLImageElement | undefined;
++  let area = 0;
++  for (const img of images) {
++    if (!img.complete || !img.naturalWidth) continue;
++    const size = img.offsetWidth * img.offsetHeight;
++    if (size > area) {
++      area = size;
++      best = img;
++    }
++  }
++  return (best ?? images[0])?.currentSrc;
++}
++
+ /** A card's handlers that put its artwork behind the pages once it is rested on. */
+ export function useArtTarget(item: BaseItemDto) {
+   const { client } = useSession();
+   const [pages] = useSetting(settings.theme.artBackground);
+-  const src = pages.length ? artSrc(client, item) : undefined;
+-  if (!src) return undefined;
+-  const rest = () => {
+-    if (!visible || selectedSrc === src || restingOn === src) return;
++  const backdrop = pages.length ? artSrc(client, item) : undefined;
++  if (!backdrop) return undefined;
++  const rest = (card: Element) => {
++    if (!visible || selectedCard === backdrop || restingOn === backdrop) return;
+     clearTimeout(restTimer);
+-    restingOn = src;
++    restingOn = backdrop;
+     restTimer = setTimeout(() => {
+       restingOn = undefined;
+-      selectedSrc = src;
++      selectedCard = backdrop;
++      // As the rest ends: by then the card's picture may have loaded.
++      selectedSrc = shownArt(card) ?? backdrop;
+       apply();
+     }, REST_MS);
+   };
+@@ -326,11 +363,12 @@ export function useArtTarget(item: BaseItemDto) {
+   };
+   return {
+     onPointerMove: (e: React.PointerEvent) => {
+-      if (e.pointerType === 'mouse') rest();
++      if (e.pointerType === 'mouse') rest(e.currentTarget as Element);
+     },
+     onPointerLeave: leave,
+     onFocus: (e: React.FocusEvent) => {
+-      if ((e.target as Element).matches(':focus-visible')) rest();
++      if ((e.target as Element).matches(':focus-visible'))
++        rest(e.currentTarget as Element);
+     },
+     onBlur: leave,
+   };
