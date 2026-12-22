@@ -9,8 +9,11 @@ import PackageDescription
  * A new pin also goes to the iOS packages (Packages/AetherEngineFeatures, Packages/AetherEngineHeights) and to
  * both apps' licence links, which name the commit (AppSupport.swift here, AIOStreams/Sources/Support.swift).
  *
- * The commit is the app's fork's `main` (mickey2266/AetherEngine, b9f45e43): upstream's main after 7.85.0
- * (d2696427, unreleased) merged into the fork's commits. Since the last pin it adds TrueHD passthrough bursts kept
+ * The commit is the fork's `test/no-media-clock` (mickey2266/AetherEngine, f5af2fe4): upstream's main
+ * (24cfdc9f, unreleased) merged into the fork's `main`. Since the last pin it leaves Remote IO's undocumented
+ * media clock unset unless `LoadOptions.audioBitstreamMediaClock` asks for it, which the app doesn't, and adds
+ * `audioBitstreamDecodesDTSX`, off (#1377, AE#1302). Before it, the fork's `main` (b9f45e43) was upstream's
+ * main after 7.85.0 (d2696427, unreleased) merged into the fork's commits. That adds TrueHD passthrough bursts kept
  * back to back, which ends the soundbar's dropouts at the same spots of a film (#1371, AE#1302), DTS-HD over
  * eight channels falling back to stereo DTS-HD when the session refuses eight, eight channels held on a route
  * that falls back to stereo (#1374), raw live MPEG-TS that arrives in bursts joined deep enough not to stall,
@@ -83,7 +86,7 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "b9f45e434808656b2b7361f4d4b1a71da30c77f1",
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "f5af2fe47e6dee5e411c0f7e14d29edf58d5d28f",
                  traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves"]),
     ],
     targets: [
