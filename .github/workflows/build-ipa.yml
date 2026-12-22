@@ -57,7 +57,8 @@ jobs:
           ls -d /Applications/Xcode*.app
           xcode=$(ls -d /Applications/Xcode_2[6-9]*.app | grep -vi beta | sort -V | tail -n 1)
           [ -n "$xcode" ] || xcode=$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$xcode"
+          # A runner that names its Xcode another way keeps the one it has selected.
+          [ -z "$xcode" ] || sudo xcode-select -s "$xcode"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
