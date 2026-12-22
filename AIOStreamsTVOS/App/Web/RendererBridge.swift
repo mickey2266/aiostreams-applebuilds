@@ -969,6 +969,19 @@ enum RendererBridge {
   } catch (error) {}
 
   /*
+   * A dialog's artwork background (the versions dialog's) as tall as the screen from the dialog's top, which the dialog
+   * (overflow hidden) trims: stretched to the dialog's edges (inset 0), it stopped about 50 px above the dialog's bottom
+   * on the TV, though not in the renderer run headless, cause not found. As tall as the screen, it reaches the bottom
+   * however the dialog is laid out.
+   */
+  try {
+    var dialogWash = document.createElement('style');
+    dialogWash.textContent =
+      "[data-ui='dialog'] [data-ui='art-wash']{top:0!important;bottom:auto!important;height:100vh!important}";
+    (document.head || document.documentElement).appendChild(dialogWash);
+  } catch (error) {}
+
+  /*
    * A trailer behind the page (a card's, the hero's, a title page's): upstream masks a hole in the page's background
    * for it with an SVG picture (`useVideoHole`, data-video-hole), which the renderer doesn't apply, so the theme's
    * colour covered the trailer. While a hole is asked for, the page's background is hidden instead and the app draws

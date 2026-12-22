@@ -332,7 +332,9 @@ What changed from the WebKit builds, on this branch:
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
-  shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). Its backdrop came up to 20 s
+  shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). In a dialog (the versions dialog), its box
+  is as tall as the screen from the dialog's top, trimmed by the dialog: stretched to the dialog's edges it
+  stopped about 50 px short of the bottom on the TV, though not headless. Its backdrop came up to 20 s
   late behind the posters still loading, which the fork's picture queue fixes (below).
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
   1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
