@@ -108,10 +108,10 @@ index c8b8259..fb35a1d 100644
                    initial="hidden"
                    animate="shown"
 diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
-index 5a17b18..bf6acbd 100644
+index dacf357..2efecf5 100644
 --- a/packages/web/src/components/media/hero.tsx
 +++ b/packages/web/src/components/media/hero.tsx
-@@ -335,6 +335,8 @@ function HeroDetails({
+@@ -328,6 +328,8 @@ function HeroDetails({
        {actions && (
          <div
            data-ui="hero-actions"

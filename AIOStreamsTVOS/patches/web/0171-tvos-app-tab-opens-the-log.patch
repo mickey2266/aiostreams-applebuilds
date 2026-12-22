@@ -126,7 +126,7 @@ index 9c769fd..8cd83cc 100644
    get downloads() {
      return appBridge()?.tv ? undefined : androidDownloads;
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index c196f50..30a822e 100644
+index 990e08d..515b86b 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -9,6 +9,9 @@ import { i18n } from '@lingui/core';
@@ -136,236 +136,236 @@ index c196f50..30a822e 100644
 +    "app.description": "Update notices, and diagnostics for a problem report",
 +    "app.logLabel": "App log",
 +    "app.logHelp": "Shares the app's logs and device details, for a problem report.",
-     "row.seeAll": "See all",
      "about.tvosApp": "tvOS app",
      "about.updateNoticeLabel": "Update notices",
-@@ -74,6 +77,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Tells you when a newer version of the app is out, as it opens.",
+@@ -73,6 +76,9 @@ const TEXT = {
      "engineCache.help": "How much of what was played stays saved, so going back, watching again or coming back to the app needs no download. The oldest goes first. It uses a quarter of this Apple TV's free space at most, which tvOS may clear when it runs short.",
    },
    "ar": {
 +    "app.description": "إشعارات التحديث، والتشخيصات لتقرير عن مشكلة",
 +    "app.logLabel": "سجل التطبيق",
 +    "app.logHelp": "يشارك سجلات التطبيق وتفاصيل الجهاز، لتقرير عن مشكلة.",
-     "row.seeAll": "عرض الكل",
      "about.tvosApp": "تطبيق tvOS",
      "about.updateNoticeLabel": "إشعارات التحديث",
-@@ -139,6 +145,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "يخبرك عند صدور إصدار أحدث من التطبيق، عند فتحه.",
+@@ -137,6 +143,9 @@ const TEXT = {
      "engineCache.help": "مقدار ما تم تشغيله الذي يبقى محفوظًا، حتى لا يحتاج الرجوع أو المشاهدة مرة أخرى أو العودة إلى التطبيق إلى تنزيل. يُحذف الأقدم أولًا. يستخدم ربع المساحة الفارغة على Apple TV هذا على الأكثر، وقد يمسحه tvOS عندما تنفد المساحة.",
    },
    "ca": {
 +    "app.description": "Avisos d'actualització i diagnòstics per a un informe de problema",
 +    "app.logLabel": "Registre de l'app",
 +    "app.logHelp": "Comparteix els registres de l'app i els detalls del dispositiu, per a un informe de problema.",
-     "row.seeAll": "Mostra-ho tot",
      "about.tvosApp": "Aplicació de tvOS",
      "about.updateNoticeLabel": "Avisos d'actualització",
-@@ -204,6 +213,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "T'avisa quan surt una versió més nova de l'app, en obrir-la.",
+@@ -201,6 +210,9 @@ const TEXT = {
      "engineCache.help": "Quant del que s'ha reproduït queda desat, perquè tornar enrere, tornar-ho a veure o tornar a l'app no calgui baixar res. El més antic s'esborra primer. Fa servir com a màxim una quarta part de l'espai lliure d'aquest Apple TV, que tvOS pot buidar quan se'n queda curt.",
    },
    "de": {
 +    "app.description": "Update-Hinweise und Diagnosedaten für einen Problembericht",
 +    "app.logLabel": "App-Protokoll",
 +    "app.logHelp": "Teilt die Protokolle der App und Gerätedetails, für einen Problembericht.",
-     "row.seeAll": "Alle anzeigen",
      "about.tvosApp": "tvOS-App",
      "about.updateNoticeLabel": "Update-Hinweise",
-@@ -269,6 +281,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Zeigt beim Öffnen, wenn eine neuere Version der App erschienen ist.",
+@@ -265,6 +277,9 @@ const TEXT = {
      "engineCache.help": "Wie viel des Abgespielten gespeichert bleibt, damit Zurückspringen, erneutes Ansehen oder die Rückkehr zur App keinen Download braucht. Das Älteste wird zuerst entfernt. Belegt höchstens ein Viertel des freien Speichers dieses Apple TV, den tvOS bei Platzmangel leeren kann.",
    },
    "el": {
 +    "app.description": "Ειδοποιήσεις ενημερώσεων και διαγνωστικά για αναφορά προβλήματος",
 +    "app.logLabel": "Αρχείο καταγραφής",
 +    "app.logHelp": "Μοιράζεται τα αρχεία καταγραφής της εφαρμογής και τις λεπτομέρειες της συσκευής, για αναφορά προβλήματος.",
-     "row.seeAll": "Προβολή όλων",
      "about.tvosApp": "Εφαρμογή tvOS",
      "about.updateNoticeLabel": "Ειδοποιήσεις ενημέρωσης",
-@@ -334,6 +349,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Σας ενημερώνει, όταν ανοίγει, ότι κυκλοφόρησε νεότερη έκδοση της εφαρμογής.",
+@@ -329,6 +344,9 @@ const TEXT = {
      "engineCache.help": "Πόσο από ό,τι αναπαράχθηκε μένει αποθηκευμένο, ώστε η επιστροφή πίσω, η νέα προβολή ή η επιστροφή στην εφαρμογή να μη χρειάζονται λήψη. Τα παλαιότερα διαγράφονται πρώτα. Χρησιμοποιεί το πολύ το ένα τέταρτο του ελεύθερου χώρου αυτού του Apple TV, τον οποίο το tvOS μπορεί να αδειάσει όταν ο χώρος δεν επαρκεί.",
    },
    "es": {
 +    "app.description": "Avisos de actualización y diagnósticos para un informe de problema",
 +    "app.logLabel": "Registro de la app",
 +    "app.logHelp": "Comparte los registros de la app y los datos del dispositivo, para un informe de problema.",
-     "row.seeAll": "Ver todo",
      "about.tvosApp": "App de tvOS",
      "about.updateNoticeLabel": "Avisos de actualización",
-@@ -399,6 +417,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Te avisa al abrirla cuando hay una versión más reciente de la app.",
+@@ -393,6 +411,9 @@ const TEXT = {
      "engineCache.help": "Cuánto de lo reproducido se guarda, para que retroceder, volver a verlo o volver a la app no requiera descargar nada. Lo más antiguo se borra primero. Usa como máximo una cuarta parte del espacio libre de este Apple TV, que tvOS puede vaciar cuando le falta espacio.",
    },
    "fi": {
 +    "app.description": "Päivitysilmoitukset ja vianmääritystiedot ongelmaraporttia varten",
 +    "app.logLabel": "Sovelluksen loki",
 +    "app.logHelp": "Jakaa sovelluksen lokit ja laitteen tiedot ongelmaraporttia varten.",
-     "row.seeAll": "Näytä kaikki",
      "about.tvosApp": "tvOS-sovellus",
      "about.updateNoticeLabel": "Päivitysilmoitukset",
-@@ -464,6 +485,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Kertoo avattaessa, kun sovelluksesta on julkaistu uudempi versio.",
+@@ -457,6 +478,9 @@ const TEXT = {
      "engineCache.help": "Kuinka paljon toistetusta säilytetään, jotta taaksepäin siirtyminen, uudelleen katsominen tai sovellukseen palaaminen ei vaadi latausta. Vanhin poistetaan ensin. Käyttää enintään neljänneksen tämän Apple TV:n vapaasta tilasta, jonka tvOS voi tyhjentää tilan käydessä vähiin.",
    },
    "fr": {
 +    "app.description": "Avis de mise à jour et diagnostics pour signaler un problème",
 +    "app.logLabel": "Journal de l'app",
 +    "app.logHelp": "Partage les journaux de l'app et les détails de l'appareil, pour signaler un problème.",
-     "row.seeAll": "Tout voir",
      "about.tvosApp": "App tvOS",
      "about.updateNoticeLabel": "Avis de mise à jour",
-@@ -529,6 +553,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Vous prévient à l'ouverture quand une version plus récente de l'app est disponible.",
+@@ -521,6 +545,9 @@ const TEXT = {
      "engineCache.help": "Quelle part de ce qui a été lu reste enregistrée, pour que revenir en arrière, revoir ou revenir dans l'app ne demande aucun téléchargement. Le plus ancien part en premier. Utilise au plus un quart de l'espace libre de cette Apple TV, que tvOS peut vider en cas de manque d'espace.",
    },
    "he": {
 +    "app.description": "התראות עדכון, ואבחון לדיווח על בעיה",
 +    "app.logLabel": "יומן האפליקציה",
 +    "app.logHelp": "משתף את יומני האפליקציה ופרטי המכשיר, לדיווח על בעיה.",
-     "row.seeAll": "הצג הכול",
      "about.tvosApp": "אפליקציית tvOS",
      "about.updateNoticeLabel": "הודעות עדכון",
-@@ -594,6 +621,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "מודיע לך בפתיחה כשיצאה גרסה חדשה יותר של האפליקציה.",
+@@ -585,6 +612,9 @@ const TEXT = {
      "engineCache.help": "כמה ממה שהופעל נשאר שמור, כך שחזרה אחורה, צפייה חוזרת או חזרה לאפליקציה לא ידרשו הורדה. הישן ביותר נמחק ראשון. משתמש לכל היותר ברבע מהשטח הפנוי ב-Apple TV הזה, ש-tvOS עשוי לפנות כשחסר מקום.",
    },
    "id": {
 +    "app.description": "Pemberitahuan pembaruan, dan diagnostik untuk laporan masalah",
 +    "app.logLabel": "Log aplikasi",
 +    "app.logHelp": "Membagikan log aplikasi dan detail perangkat, untuk laporan masalah.",
-     "row.seeAll": "Lihat semua",
      "about.tvosApp": "Aplikasi tvOS",
      "about.updateNoticeLabel": "Pemberitahuan pembaruan",
-@@ -659,6 +689,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Memberi tahu saat dibuka jika versi aplikasi yang lebih baru sudah tersedia.",
+@@ -649,6 +679,9 @@ const TEXT = {
      "engineCache.help": "Seberapa banyak yang sudah diputar tetap tersimpan, agar mundur, menonton lagi, atau kembali ke aplikasi tidak perlu mengunduh. Yang terlama dihapus lebih dulu. Memakai paling banyak seperempat ruang kosong Apple TV ini, yang dapat dikosongkan tvOS saat ruang menipis.",
    },
    "it": {
 +    "app.description": "Avvisi di aggiornamento e diagnostica per segnalare un problema",
 +    "app.logLabel": "Registro dell'app",
 +    "app.logHelp": "Condivide i registri dell'app e i dettagli del dispositivo, per segnalare un problema.",
-     "row.seeAll": "Mostra tutto",
      "about.tvosApp": "App tvOS",
      "about.updateNoticeLabel": "Avvisi di aggiornamento",
-@@ -724,6 +757,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Ti avvisa all'apertura quando è disponibile una versione più recente dell'app.",
+@@ -713,6 +746,9 @@ const TEXT = {
      "engineCache.help": "Quanto di ciò che è stato riprodotto resta salvato, così tornare indietro, rivedere o tornare all'app non richiede download. Il più vecchio viene eliminato per primo. Usa al massimo un quarto dello spazio libero di questa Apple TV, che tvOS può svuotare quando lo spazio scarseggia.",
    },
    "ms": {
 +    "app.description": "Notis kemas kini, dan diagnostik untuk laporan masalah",
 +    "app.logLabel": "Log aplikasi",
 +    "app.logHelp": "Berkongsi log aplikasi dan butiran peranti, untuk laporan masalah.",
-     "row.seeAll": "Lihat semua",
      "about.tvosApp": "Aplikasi tvOS",
      "about.updateNoticeLabel": "Notis kemas kini",
-@@ -789,6 +825,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Memberitahu anda semasa dibuka apabila versi apl yang lebih baharu sudah keluar.",
+@@ -777,6 +813,9 @@ const TEXT = {
      "engineCache.help": "Berapa banyak yang telah dimainkan kekal disimpan, supaya mengundur, menonton semula atau kembali ke aplikasi tidak memerlukan muat turun. Yang tertua dibuang dahulu. Menggunakan paling banyak satu perempat ruang kosong Apple TV ini, yang mungkin dikosongkan oleh tvOS apabila ruang tidak mencukupi.",
    },
    "nb": {
 +    "app.description": "Oppdateringsvarsler og diagnostikk for en problemrapport",
 +    "app.logLabel": "Applogg",
 +    "app.logHelp": "Deler appens logger og enhetsdetaljer, for en problemrapport.",
-     "row.seeAll": "Se alle",
      "about.tvosApp": "tvOS-app",
      "about.updateNoticeLabel": "Oppdateringsvarsler",
-@@ -854,6 +893,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Sier fra når appen åpnes hvis en nyere versjon er ute.",
+@@ -841,6 +880,9 @@ const TEXT = {
      "engineCache.help": "Hvor mye av det som er spilt av som blir lagret, så det å gå tilbake, se på nytt eller komme tilbake til appen ikke krever nedlasting. Det eldste slettes først. Bruker høyst en fjerdedel av den ledige plassen på denne Apple TV-en, som tvOS kan tømme når plassen blir knapp.",
    },
    "nl": {
 +    "app.description": "Updatemeldingen en diagnostiek voor een probleemrapport",
 +    "app.logLabel": "App-logboek",
 +    "app.logHelp": "Deelt de logboeken van de app en apparaatgegevens, voor een probleemrapport.",
-     "row.seeAll": "Alles bekijken",
      "about.tvosApp": "tvOS-app",
      "about.updateNoticeLabel": "Updatemeldingen",
-@@ -919,6 +961,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Laat bij het openen weten wanneer er een nieuwere versie van de app is.",
+@@ -905,6 +947,9 @@ const TEXT = {
      "engineCache.help": "Hoeveel van wat is afgespeeld bewaard blijft, zodat teruggaan, opnieuw kijken of terugkeren naar de app geen download nodig heeft. Het oudste gaat eerst weg. Gebruikt hoogstens een kwart van de vrije ruimte op deze Apple TV, die tvOS kan leegmaken als de ruimte opraakt.",
    },
    "pl": {
 +    "app.description": "Powiadomienia o aktualizacjach i diagnostyka do zgłoszenia problemu",
 +    "app.logLabel": "Dziennik aplikacji",
 +    "app.logHelp": "Udostępnia dzienniki aplikacji i dane urządzenia do zgłoszenia problemu.",
-     "row.seeAll": "Zobacz wszystko",
      "about.tvosApp": "Aplikacja tvOS",
      "about.updateNoticeLabel": "Powiadomienia o aktualizacji",
-@@ -984,6 +1029,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Informuje przy otwarciu, gdy dostępna jest nowsza wersja aplikacji.",
+@@ -969,6 +1014,9 @@ const TEXT = {
      "engineCache.help": "Ile z odtworzonych materiałów pozostaje zapisane, aby cofanie, ponowne oglądanie lub powrót do aplikacji nie wymagały pobierania. Najstarsze są usuwane jako pierwsze. Zajmuje najwyżej jedną czwartą wolnego miejsca na tym Apple TV, które tvOS może wyczyścić, gdy zabraknie miejsca.",
    },
    "pt": {
 +    "app.description": "Avisos de atualização e diagnósticos para um relatório de problema",
 +    "app.logLabel": "Registo da app",
 +    "app.logHelp": "Partilha os registos da app e os detalhes do dispositivo, para um relatório de problema.",
-     "row.seeAll": "Ver tudo",
      "about.tvosApp": "App tvOS",
      "about.updateNoticeLabel": "Avisos de atualização",
-@@ -1049,6 +1097,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Avisa ao abrir quando há uma versão mais recente da app.",
+@@ -1033,6 +1081,9 @@ const TEXT = {
      "engineCache.help": "Quanto do que foi reproduzido fica guardado, para que recuar, voltar a ver ou regressar à app não precise de transferência. O mais antigo sai primeiro. Usa no máximo um quarto do espaço livre desta Apple TV, que o tvOS pode limpar quando fica sem espaço.",
    },
    "pt-BR": {
 +    "app.description": "Avisos de atualização e diagnósticos para um relatório de problema",
 +    "app.logLabel": "Registro do app",
 +    "app.logHelp": "Compartilha os registros do app e os detalhes do dispositivo, para um relatório de problema.",
-     "row.seeAll": "Ver tudo",
      "about.tvosApp": "App tvOS",
      "about.updateNoticeLabel": "Avisos de atualização",
-@@ -1114,6 +1165,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Avisa ao abrir quando há uma versão mais recente do app.",
+@@ -1097,6 +1148,9 @@ const TEXT = {
      "engineCache.help": "Quanto do que foi reproduzido fica salvo, para que voltar, assistir de novo ou retornar ao app não precise de download. O mais antigo sai primeiro. Usa no máximo um quarto do espaço livre desta Apple TV, que o tvOS pode limpar quando faltar espaço.",
    },
    "ro": {
 +    "app.description": "Notificări de actualizare și diagnosticare pentru un raport de problemă",
 +    "app.logLabel": "Jurnalul aplicației",
 +    "app.logHelp": "Partajează jurnalele aplicației și detaliile dispozitivului, pentru un raport de problemă.",
-     "row.seeAll": "Vezi tot",
      "about.tvosApp": "Aplicația tvOS",
      "about.updateNoticeLabel": "Notificări de actualizare",
-@@ -1179,6 +1233,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Te anunță la deschidere când a apărut o versiune mai nouă a aplicației.",
+@@ -1161,6 +1215,9 @@ const TEXT = {
      "engineCache.help": "Cât din ce s-a redat rămâne salvat, ca revenirea înapoi, revizionarea sau întoarcerea în aplicație să nu necesite descărcare. Cel mai vechi pleacă primul. Folosește cel mult un sfert din spațiul liber al acestui Apple TV, pe care tvOS îl poate goli când rămâne fără spațiu.",
    },
    "ru": {
 +    "app.description": "Уведомления об обновлениях и диагностика для отчёта о проблеме",
 +    "app.logLabel": "Журнал приложения",
 +    "app.logHelp": "Отправляет журналы приложения и сведения об устройстве для отчёта о проблеме.",
-     "row.seeAll": "Показать все",
      "about.tvosApp": "Приложение tvOS",
      "about.updateNoticeLabel": "Уведомления об обновлениях",
-@@ -1244,6 +1301,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "При запуске сообщает, что вышла более новая версия приложения.",
+@@ -1225,6 +1282,9 @@ const TEXT = {
      "engineCache.help": "Сколько из просмотренного сохраняется, чтобы перемотка назад, повторный просмотр или возврат в приложение не требовали загрузки. Самое старое удаляется первым. Занимает не больше четверти свободного места на этом Apple TV, и tvOS может очистить его при нехватке места.",
    },
    "sl": {
 +    "app.description": "Obvestila o posodobitvah in diagnostika za poročilo o težavi",
 +    "app.logLabel": "Dnevnik aplikacije",
 +    "app.logHelp": "Deli dnevnike aplikacije in podrobnosti naprave za poročilo o težavi.",
-     "row.seeAll": "Prikaži vse",
      "about.tvosApp": "Aplikacija tvOS",
      "about.updateNoticeLabel": "Obvestila o posodobitvah",
-@@ -1309,6 +1369,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Ob odprtju vas obvesti, ko je na voljo novejša različica aplikacije.",
+@@ -1289,6 +1349,9 @@ const TEXT = {
      "engineCache.help": "Koliko predvajanega ostane shranjenega, da previjanje nazaj, ponovni ogled ali vrnitev v aplikacijo ne zahtevajo prenosa. Najstarejše gre prvo. Porabi največ četrtino prostega prostora na tem Apple TV, ki ga lahko tvOS izprazni, ko zmanjka prostora.",
    },
    "sv": {
 +    "app.description": "Uppdateringsaviseringar och diagnostik för en problemrapport",
 +    "app.logLabel": "Applogg",
 +    "app.logHelp": "Delar appens loggar och enhetsuppgifter, för en problemrapport.",
-     "row.seeAll": "Visa alla",
      "about.tvosApp": "tvOS-app",
      "about.updateNoticeLabel": "Uppdateringsmeddelanden",
-@@ -1374,6 +1437,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Talar om när appen öppnas om en nyare version har kommit ut.",
+@@ -1353,6 +1416,9 @@ const TEXT = {
      "engineCache.help": "Hur mycket av det som spelats upp som sparas, så att gå tillbaka, titta igen eller återvända till appen inte kräver nedladdning. Det äldsta tas bort först. Använder högst en fjärdedel av det lediga utrymmet på den här Apple TV:n, som tvOS kan tömma när utrymmet tar slut.",
    },
    "tr": {
 +    "app.description": "Güncelleme bildirimleri ve sorun bildirimi için tanılama",
 +    "app.logLabel": "Uygulama günlüğü",
 +    "app.logHelp": "Bir sorun bildirimi için uygulamanın günlüklerini ve cihaz ayrıntılarını paylaşır.",
-     "row.seeAll": "Tümünü gör",
      "about.tvosApp": "tvOS uygulaması",
      "about.updateNoticeLabel": "Güncelleme bildirimleri",
-@@ -1439,6 +1505,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Açılırken uygulamanın daha yeni bir sürümü çıktığında size haber verir.",
+@@ -1417,6 +1483,9 @@ const TEXT = {
      "engineCache.help": "Oynatılanın ne kadarının kayıtlı kalacağı; böylece geri dönmek, yeniden izlemek veya uygulamaya dönmek indirme gerektirmez. En eskisi önce silinir. Bu Apple TV'deki boş alanın en fazla dörtte birini kullanır; tvOS yer azaldığında bunu temizleyebilir.",
    },
    "vi": {
 +    "app.description": "Thông báo cập nhật và chẩn đoán để báo cáo sự cố",
 +    "app.logLabel": "Nhật ký ứng dụng",
 +    "app.logHelp": "Chia sẻ nhật ký của ứng dụng và thông tin thiết bị, để báo cáo sự cố.",
-     "row.seeAll": "Xem tất cả",
      "about.tvosApp": "Ứng dụng tvOS",
      "about.updateNoticeLabel": "Thông báo cập nhật",
-@@ -1504,6 +1573,9 @@ const TEXT = {
+     "about.updateNoticeHelp": "Cho bạn biết khi mở ứng dụng nếu đã có phiên bản mới hơn.",
+@@ -1481,6 +1550,9 @@ const TEXT = {
      "engineCache.help": "Lượng nội dung đã phát được lưu lại, để quay lại, xem lại hoặc trở lại ứng dụng mà không cần tải xuống. Nội dung cũ nhất bị xóa trước. Dùng tối đa một phần tư dung lượng còn trống của Apple TV này, và tvOS có thể xóa khi sắp hết chỗ.",
    },
    "zh-Hans": {
 +    "app.description": "更新提示，以及用于问题报告的诊断信息",
 +    "app.logLabel": "应用日志",
 +    "app.logHelp": "分享应用的日志和设备信息，用于问题报告。",
-     "row.seeAll": "查看全部",
      "about.tvosApp": "tvOS 应用",
      "about.updateNoticeLabel": "更新提醒",
+     "about.updateNoticeHelp": "打开应用时，如有更新的版本会告诉你。",

@@ -76,10 +76,10 @@ index f123bf9..0c943b7 100644
        loadingMore={isFetchingNextPage}
        onEndReached={more}
 diff --git a/packages/web/src/lib/input/glide.ts b/packages/web/src/lib/input/glide.ts
-index 5ac9452..6acd868 100644
+index ad5ed28..ae6961b 100644
 --- a/packages/web/src/lib/input/glide.ts
 +++ b/packages/web/src/lib/input/glide.ts
-@@ -240,6 +240,44 @@ export function glideTo(box: Element, left: number, top: number): void {
+@@ -237,6 +237,44 @@ export function glideTo(box: Element, left: number, top: number): void {
    frame ||= requestAnimationFrame(step);
  }
  
@@ -124,7 +124,7 @@ index 5ac9452..6acd868 100644
  /** Where `box` ends up once a scroll under way finishes. */
  export const headedTo = (box: Element): [number, number] =>
    glides.get(box)?.to ?? [box.scrollLeft, box.scrollTop];
-@@ -289,4 +327,5 @@ function step(now: number): void {
+@@ -286,4 +324,5 @@ function step(now: number): void {
      }
    }
    if (glides.size) frame = requestAnimationFrame(step);

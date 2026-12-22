@@ -140,10 +140,10 @@ index bb0267f..868ad4d 100644
   * Where focus came into a `data-nav-exit` box from, which a move out its exit
   * side returns to, whatever lies that way.
 diff --git a/packages/web/src/lib/input/glide.ts b/packages/web/src/lib/input/glide.ts
-index 69afbff..459a409 100644
+index ae6961b..501da4d 100644
 --- a/packages/web/src/lib/input/glide.ts
 +++ b/packages/web/src/lib/input/glide.ts
-@@ -363,6 +363,16 @@ export function drift(box: Element): [number, number] {
+@@ -287,6 +287,15 @@ export function drift(box: Element): [number, number] {
    return [box.scrollLeft - glide.to[0], box.scrollTop - glide.to[1] - offset];
  }
  
@@ -153,7 +153,6 @@ index 69afbff..459a409 100644
 + */
 +export function jumpTo(box: Element, left: number, top: number): void {
 +  glides.delete(box);
-+  endNative(box);
 +  box.scrollTo({ left, top, behavior: 'instant' });
 +}
 +
