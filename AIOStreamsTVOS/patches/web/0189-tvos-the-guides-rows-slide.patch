@@ -1,0 +1,101 @@
+diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
+index f4da728c..b8d3ba48 100644
+--- a/packages/web/src/app/live-tv/_components/guide.tsx
++++ b/packages/web/src/app/live-tv/_components/guide.tsx
+@@ -6,6 +6,7 @@ import { useSession } from '@/lib/jellyfin/session';
+ import { posterUrl } from '@/lib/artwork/urls';
+ import { airTime, clockTime } from '@/lib/format';
+ import { move, runAction } from '@/lib/input';
++import { easeLayers } from '@/lib/input/glide';
+ import {
+   caughtUp,
+   endOf,
+@@ -205,6 +206,10 @@ export function Guide({
+   className?: string;
+ }) {
+   const scroller = React.useRef<HTMLDivElement>(null);
++  /** What slides as the rows move: they and the line at now, not the ruler (AIOStreamsTVOS). */
++  const rowsLayer = React.useRef<HTMLDivElement>(null);
++  /** The row the focus was last placed for. */
++  const placedRow = React.useRef<number | null>(null);
+   const [view, setView] = React.useState({
+     top: 0,
+     left: 0,
+@@ -280,10 +285,12 @@ export function Guide({
+    * The focus keeps to the second row in sight and the rows move up under it, a whole row each
+    * press (AIOStreamsTVOS): Down brings the third channel to where the second was. Only the first
+    * rows, before the list can scroll, and the last, once it can't, move the focus instead. The rows
+-   * jump rather than slide: beside a channel playing in the preview, tvOS drew a slide in uneven
+-   * steps and its text shook. By the page before, the grid stood still while the focus went down
+-   * the rows in sight and then jumped a page; kept two rows from the edges before that, it
+-   * scrolled to places between rows, so the top row sat half under the ruler.
++   * slide there in a layer below the ruler, at one even speed while a key is held. In a WebKit view
++   * they jumped: beside a channel playing in the preview, tvOS drew a slide in uneven steps and its
++   * text shook, where AIOStreams/renderer plays it on a thread of its own. By the page before, the
++   * grid stood still while the focus went down the rows in sight and then jumped a page; kept two
++   * rows from the edges before that, it scrolled to places between rows, so the top row sat half
++   * under the ruler.
+    */
+   React.useLayoutEffect(() => {
+     const el = scroller.current;
+@@ -294,7 +301,23 @@ export function Guide({
+     const toFirst = Math.max(0, Math.min(lastFirst, focus.row - keptAt));
+     // Whole rows only, even where nothing moved, so the top row never sits under the ruler.
+     const top = toFirst * ROW;
+-    if (el.scrollTop !== top) el.scrollTop = top;
++    const wasRow = placedRow.current;
++    placedRow.current = focus.row;
++    if (el.scrollTop !== top) {
++      const was = el.scrollTop;
++      el.scrollTop = top;
++      const moved = el.scrollTop - was;
++      // Only for keys going from row to row: a guide just opened or resized is placed at once, and
++      // past the rows drawn out of sight a slide would show none.
++      if (
++        rowsLayer.current &&
++        wasRow !== null &&
++        wasRow !== focus.row &&
++        Math.abs(moved) <= OVERSCAN * ROW &&
++        !matchMedia('(prefers-reduced-motion: reduce)').matches
++      )
++        easeLayers(rowsLayer.current, 'Y', moved);
++    }
+     // Only a programme out of sight moves the time, so up and down keep it.
+     const from = xOf(focusSpan.current.start, dayStart);
+     const to = xOf(focusSpan.current.end, dayStart);
+@@ -459,19 +482,22 @@ export function Guide({
+         style={{ width, height: RULER + total * ROW + leftOver }}
+       >
+         <Ruler dayStart={dayStart} left={left} right={right} />
+-        {rows}
+-        {nowX !== null && (
+-          <div
+-            data-ui="guide-now"
+-            aria-hidden
+-            className="pointer-events-none absolute z-[1] w-0.5 bg-red-500"
+-            style={{
+-              left: CHANNEL_COLUMN + nowX,
+-              top: RULER,
+-              height: total * ROW,
+-            }}
+-          />
+-        )}
++        {/* Kept as a layer, since one made as a slide starts draws nothing for a frame. */}
++        <div ref={rowsLayer} className="absolute inset-0 will-change-transform">
++          {rows}
++          {nowX !== null && (
++            <div
++              data-ui="guide-now"
++              aria-hidden
++              className="pointer-events-none absolute z-[1] w-0.5 bg-red-500"
++              style={{
++                left: CHANNEL_COLUMN + nowX,
++                top: RULER,
++                height: total * ROW,
++              }}
++            />
++          )}
++        </div>
+       </div>
+     </div>
+   );
