@@ -337,9 +337,12 @@ What changed from the WebKit builds, on this branch:
   goes into the navigation rather than to the end of the line above, and Right comes back to that poster. A
   swipe's arrows are told from a click's for Live TV (`__aioTV.swiping`, patches/web/0135 and 0164): the app
   sees the finger move on the clickpad and a click's press (`AppWindow`), and says which (`swipe`).
-- **Not there yet:** Font from a link (it needed WebKit's scheme handler), the app menu's Reload and
-  Reload without custom CSS (the renderer shows one page a launch), and the old bridge's searchable lists
-  (OK picking the highlighted entry, Up from the top entry to the keyboard).
+- **Searchable lists** (the pickers with up and down carets): cmdk takes OK in their search field to pick the
+  highlighted entry, so the renderer never opens its keyboard there. As in the WebKit app, OK picks the
+  highlighted entry, and with nothing highlighted opens tvOS's full-screen keyboard (`FieldKeyboard`); so does
+  Up from the top entry, but not a held Up. The keyboard types into the field as it goes (`tvos-keyboard`).
+- **Not there yet:** Font from a link (it needed WebKit's scheme handler), and the app menu's Reload and
+  Reload without custom CSS (the renderer shows one page a launch).
 - **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
   `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
   for as long as Search shows. The page lays its results out below the keys and hides its own title and field

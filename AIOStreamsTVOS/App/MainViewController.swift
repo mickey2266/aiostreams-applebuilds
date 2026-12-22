@@ -551,6 +551,8 @@ final class MainViewController: UIViewController, PressWatcher {
             case "sidebar": searchToPage(sidebar: true)
             default: searchToKeys()
             }
+        case "tvos-keyboard":
+            showListKeyboard(message)
         case "tvos-pip":
             // The player's picture-in-picture button, which the bridge adds.
             pip?.start()
@@ -1002,6 +1004,29 @@ final class MainViewController: UIViewController, PressWatcher {
             .compactMap { Double($0) }
         guard parts.count >= 3, parts.prefix(3).allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return nil }
         return UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1)
+    }
+
+    /**
+     * A searchable list's field (a picker's search box): tvOS's full-screen keyboard, typing into the field as it goes,
+     * as the renderer's own keyboard can't be opened from the page there (RendererBridge, `tvos-keyboard`).
+     */
+    private func showListKeyboard(_ message: Message) {
+        guard presentedViewController == nil else { return }
+        let field = FieldKeyboard(
+            text: message.text("value") ?? "",
+            prompt: message.text("label") ?? "",
+            keyboardType: .default,
+            secure: false,
+            onChange: { [weak self] text in
+                guard let self else { return }
+                self.callTV("input(\(self.jsString(text)))")
+            },
+            onClose: { [weak self] _ in
+                self?.callTV("done()")
+                self?.focusPage()
+            }
+        )
+        present(field, animated: true)
     }
 
     // MARK: Test video

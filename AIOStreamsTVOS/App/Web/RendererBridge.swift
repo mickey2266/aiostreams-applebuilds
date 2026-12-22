@@ -456,6 +456,80 @@ enum RendererBridge {
   var swiping = false;
 
   /*
+   * A searchable list, such as the pickers with the up and down carets (the page's Combobox, on cmdk): its search
+   * field keeps focus while Up and Down move a highlight through the list, and cmdk takes OK there to pick the
+   * highlighted entry, so the renderer, which opens its keyboard on an OK the page leaves alone, never does. As the
+   * WebKit app's bridge had it: OK picks the highlighted entry, and with nothing highlighted (a search that matched
+   * nothing) opens the app's keyboard; Up from the top entry opens it too, but not a held Up or presses as quick as
+   * its repeats, so running up through the list stops at the top. The app's keyboard types into the field as it goes
+   * (`input`, `done`).
+   */
+  function listField(el) {
+    return (
+      !!el &&
+      (el.hasAttribute('aria-activedescendant') || el.hasAttribute('cmdk-input') || el.getAttribute('role') === 'combobox')
+    );
+  }
+  function isHighlighted(item) {
+    return !!item && (item.getAttribute('data-selected') === 'true' || item.getAttribute('aria-selected') === 'true');
+  }
+  /** The list's entries a highlight can land on, first to last. */
+  function entries(el) {
+    var root = el.closest('[cmdk-root]');
+    if (root) {
+      return Array.prototype.filter.call(root.querySelectorAll('[cmdk-item]'), function (item) {
+        return item.getAttribute('aria-disabled') !== 'true' && item.getAttribute('data-disabled') !== 'true';
+      });
+    }
+    var id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+    var list = id && document.getElementById(id);
+    return list
+      ? Array.prototype.filter.call(list.querySelectorAll('[role=option]'), function (item) {
+          return item.getAttribute('aria-disabled') !== 'true';
+        })
+      : [];
+  }
+  function highlightedEntry(el) {
+    var id = el.getAttribute('aria-activedescendant');
+    var active = id && document.getElementById(id);
+    if (active) return active;
+    return Array.prototype.find.call(entries(el), isHighlighted) || null;
+  }
+  /** Up from here leaves the list for its field: the top entry is highlighted, or the open list has nothing in it. */
+  function atTop(el) {
+    var all = entries(el);
+    if (!all.length) return el.getAttribute('aria-expanded') === 'true';
+    var current = highlightedEntry(el);
+    return !current || current === all[0];
+  }
+  /** The field the app's keyboard types into, while it's open. */
+  var editing = null;
+  var lastListKey = 0;
+  addEventListener(
+    'keydown',
+    function (event) {
+      var el = document.activeElement;
+      if (!isTextField(el) || !listField(el)) return;
+      var now = Date.now();
+      var quick = event.repeat || now - lastListKey < 150;
+      lastListKey = now;
+      var opens =
+        (event.key === 'Enter' && !highlightedEntry(el)) || (event.key === 'ArrowUp' && !quick && atTop(el));
+      if (!opens) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.repeat) return;
+      editing = el;
+      post({
+        type: 'tvos-keyboard',
+        value: el.value || '',
+        label: el.getAttribute('aria-label') || el.placeholder || '',
+      });
+    },
+    true
+  );
+
+  /*
    * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's linear search keyboard embedded over
    * the page while the Search page shows, beside the sidebar, which keeps the screen's whole height. The keys type into
    * the page's field (`input`). The app says where the keys end (`searchKeys`), and the page's content goes below
@@ -747,8 +821,9 @@ enum RendererBridge {
         watchPip(pipOffered);
         queuePip();
       },
-      /** Each change on the Search page's keys, into the page's field. */
+      /** Each change on the app's keyboard: into a searchable list's field, or the Search page's. */
       input: function (value) {
+        if (editing && editing.isConnected) return setValue(editing, value);
         var el = searchScreen;
         // The Search page drew its field again since the keys came: into the new one.
         if (el && !el.isConnected) {
@@ -756,6 +831,12 @@ enum RendererBridge {
           if (now) searchScreen = el = now;
         }
         if (el && el.isConnected) setValue(el, value);
+      },
+      /** The app's keyboard for a searchable list closed: focus back on the list's field. */
+      done: function () {
+        var el = editing;
+        editing = null;
+        if (el && el.isConnected) el.focus({ preventScroll: true, focusVisible: true });
       },
       /** Left from the keys' first key: the sidebar opens on the current page's entry. */
       searchSidebar: function () {
