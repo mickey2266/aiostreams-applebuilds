@@ -888,6 +888,19 @@ enum RendererBridge {
     }),
   });
 
+  /*
+   * The artwork background (`ArtWash`) keeps two canvases and brings the new one up with z-index 1 over the last's 0.
+   * Blitz, the renderer's layout, orders positioned boxes by z-index only within a stacking context's own children;
+   * elsewhere it paints them in tree order, so the second canvas always lay over the first, and every other wash went
+   * beneath the last one: the background showed the poster before. z-index 0 makes the background's box a stacking
+   * context there, as it changes nothing in a browser; in :where(), so a box's own z-index class still wins.
+   */
+  try {
+    var washStack = document.createElement('style');
+    washStack.textContent = ":where([data-ui='art-wash']){z-index:0}";
+    (document.head || document.documentElement).appendChild(washStack);
+  } catch (error) {}
+
   // The page's errors, for the app menu's report.
   window.addEventListener('error', function (event) {
     post({ type: 'web-error', message: String((event && (event.message || event.error)) || 'error') });

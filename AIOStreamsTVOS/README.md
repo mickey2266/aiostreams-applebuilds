@@ -331,6 +331,9 @@ What changed from the WebKit builds, on this branch:
   draws all its own art. See `patches/web` for the 103 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
+- **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
+  renderer's layout) honours only among a stacking context's own children. The bridge makes the background's
+  box one (`z-index: 0`), or it showed the poster before the focused one.
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
