@@ -37,6 +37,50 @@ final class RendererPage: NSObject, RendererViewListener {
         // What the page leaves unpainted shows the player beneath.
         view.isSeeThrough = true
         view.listener = self
+        focusWatch = NotificationCenter.default.addObserver(
+            forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            MainActor.assumeIsolated { self?.focusMoved(note) }
+        }
+    }
+
+    deinit {
+        if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
+    }
+
+    private var focusWatch: NSObjectProtocol?
+    private var recentring = false
+
+    /**
+     * The renderer's focus grid (renderer v0.6.0) is a square of invisible cells that tvOS's focus moves through for the
+     * arrows, 100 rows and columns each way from its middle, and it goes back to the middle only after 1.5 s without a
+     * move. Scrolling quickly through a long grid, with swipes that move focus several cells at once, reached its edge
+     * first: Down went nowhere, and the page stopped until the 1.5 s had passed. Past halfway to an edge, it goes back to
+     * the middle at once, by a move of the app's own, which has no heading, so the page hears no arrow of it.
+     */
+    @MainActor private func focusMoved(_ note: Notification) {
+        guard !recentring,
+              let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext,
+              let cell = context.nextFocusedView as? UICollectionViewCell,
+              let grid = cell.superview as? UICollectionView, grid.isDescendant(of: view),
+              let at = grid.indexPath(for: cell)
+        else { return }
+        let count = grid.numberOfItems(inSection: 0)
+        let across = Int(Double(count).squareRoot().rounded())
+        guard across > 0, across * across == count else { return }
+        let middle = across / 2
+        let row = at.item / across, column = at.item % across
+        guard abs(row - middle) > middle / 2 || abs(column - middle) > middle / 2 else { return }
+        recentring = true
+        // After this update has finished: a focus change from inside one is refused.
+        DispatchQueue.main.async { [weak self, weak grid] in
+            defer { self?.recentring = false }
+            guard let grid else { return }
+            grid.scrollToItem(at: IndexPath(item: middle * across + middle, section: 0),
+                              at: [.centeredVertically, .centeredHorizontally], animated: false)
+            grid.setNeedsFocusUpdate()
+            grid.updateFocusIfNeeded()
+        }
     }
 
     func start(startScript: String) {

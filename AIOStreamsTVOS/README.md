@@ -334,6 +334,9 @@ What changed from the WebKit builds, on this branch:
 - **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
   renderer's layout) honours only among a stacking context's own children. The bridge makes the background's
   box one (`z-index: 0`), or it showed the poster before the focused one.
+- **The focus grid** the renderer turns tvOS's focus moves into arrows with reaches 100 rows from its middle
+  and goes back there only after 1.5 s without a move, so a fast scroll through a long grid ran into its edge
+  and stopped for those 1.5 s. Past halfway to an edge, the app sends it back at once (`RendererPage`).
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
