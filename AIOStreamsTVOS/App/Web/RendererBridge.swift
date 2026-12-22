@@ -982,16 +982,12 @@ enum RendererBridge {
   } catch (error) {}
 
   /*
-   * A trailer behind the page (a card's, the hero's, a title page's): upstream masks a hole in the page's background
-   * for it with an SVG picture (`useVideoHole`, data-video-hole), which the renderer doesn't apply, so the theme's
-   * colour covered the trailer. While a hole is asked for, the page's background is hidden instead and the app draws
-   * its colour behind the video (`tvos-page-color`): the trailer shows wherever the page draws nothing, under the
-   * page's own fades. Its artwork background goes with it until the trailer ends, as it is on that layer.
+   * A trailer behind the page (a card's, the hero's, a title page's) plays under a hole the page leaves in its
+   * background (`data-video-hole`; patches/web/0185 draws the background around it, as upstream's own hole, an SVG
+   * picture as a mask, left the trailer covered on the TV). While there is one the app draws the page's colour
+   * behind the video (`tvos-page-color`), rather than black, for what the video leaves bare.
    */
   try {
-    var holeStyle = document.createElement('style');
-    holeStyle.textContent = "html[data-video-hole] [data-ui='page-background']{visibility:hidden!important}";
-    (document.head || document.documentElement).appendChild(holeStyle);
     var holeTold = null;
     var tellHole = function () {
       var hole = document.documentElement.hasAttribute('data-video-hole');

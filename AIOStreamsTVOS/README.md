@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 108 that remain.
+  draws all its own art. See `patches/web` for the 109 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
@@ -352,14 +352,13 @@ What changed from the WebKit builds, on this branch:
   do. With the artwork background the shades are see-through and that mask is the art's whole fade into
   the wash, so it stays.
 - **A trailer behind the page** (a card's, the hero's, a title page's): upstream masks a hole in the page's
-  background for it with an SVG picture, and on the TV the theme's colour still covered the trailer. The
-  renderer draws that hole right when tested headless (soft edges and theme colours included), so the cause is
-  somewhere else, not yet found. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
-  draws its colour behind the video (`tvos-page-color`); the artwork background goes too until the trailer ends. That
-  background also bounded the trailer, which upstream makes larger than its spot (2.39:1 across the hero, to crop
-  a trailer's own bars), so it showed under the sidebar and below the hero: the page sends the spot's box with
-  the frame and the app clips the video to it, softened at its bottom and start with the artwork background on
-  (`patches/web/0183-tvos-trailers-clipped-to-their-box.patch`, `VideoStage`, `FadeMask`).
+  background for it with an SVG picture, and on the TV the background still covered the trailer. The renderer
+  draws that hole right when tested headless, so the cause is somewhere else, not yet found. Here the page draws
+  its background, artwork included, in pieces around the trailer, and two more over its bottom and start that
+  fade out as upstream's hole does with the artwork background on
+  (`patches/web/0185-tvos-background-drawn-around-a-trailer.patch`). The app draws the page's colour behind the
+  video (`tvos-page-color`) and clips the video to the trailer's spot, which upstream makes it larger than (2.39:1
+  across the hero, to crop a trailer's own bars; `patches/web/0183-tvos-trailers-clipped-to-their-box.patch`).
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
@@ -413,9 +412,8 @@ AIOStreams once proven out:
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
-Not found to be the renderer's: a trailer covered by the theme's colour (upstream's hole draws right in the
-headless renderer; the bridge hides the page's background under a trailer and the app draws its colour, which
-stays). Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
+Not found to be the renderer's: a trailer covered by the page's background (upstream's hole draws right in the
+headless renderer; the page draws its background around a trailer instead, which stays). Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
 moved on; `patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`), a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
 app's; worked around in the bridge), and the iOS players, picked by a user agent the renderer reports as an
 Apple TV (`patches/web/0180-tvos-renderer-offers-the-ios-players.patch`).

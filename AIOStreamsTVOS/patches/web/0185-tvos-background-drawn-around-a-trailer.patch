@@ -1,0 +1,274 @@
+diff --git a/packages/web/src/components/shell/layout.tsx b/packages/web/src/components/shell/layout.tsx
+index 355d8444..b74991d9 100644
+--- a/packages/web/src/components/shell/layout.tsx
++++ b/packages/web/src/components/shell/layout.tsx
+@@ -67,9 +67,10 @@ import { PartyHost } from '@/features/party/party-host';
+ import { openPartySheet } from '@/features/party/sheet-state';
+ import { openPlaylists, PlaylistsHost } from '@/features/playlists/playlists';
+ import { useParty } from '@/lib/party/party';
+-import { useTrailerCovers } from '@/features/trailers/preview';
++import { useTrailerCovers, useTrailerHole } from '@/features/trailers/preview';
+ import { PageStack } from './page-stack';
+ import { ArtWash } from './art-wash';
++import { PageAround } from './page-around';
+ import {
+   artPageOf,
+   setWashPaused,
+@@ -99,6 +100,7 @@ export function PageBackground({ router }: { router: AnyRouter }) {
+   });
+   const shown = pages.includes(artPageOf(pathname));
+   const playing = !!usePlayback();
++  const hole = !!useTrailerHole();
+   React.useEffect(() => setWashPaused(playing), [playing]);
+   React.useLayoutEffect(() => setWashVisible(shown), [shown]);
+   React.useEffect(() => {
+@@ -107,14 +109,21 @@ export function PageBackground({ router }: { router: AnyRouter }) {
+     else delete root.dataset.artGlass;
+   }, [glass, surface]);
+   return (
+-    <div
+-      aria-hidden
+-      data-ui="page-background"
+-      // The tallest the viewport gets: a browser's bars slide away mid-scroll before it grows to match.
+-      className="page-background pointer-events-none fixed inset-x-0 top-0 -z-10 h-screen bg-[--background]"
+-    >
+-      {pages.length > 0 && <ArtWash className={cn(!shown && 'hidden')} />}
+-    </div>
++    <>
++      <div
++        aria-hidden
++        data-ui="page-background"
++        // The tallest the viewport gets: a browser's bars slide away mid-scroll before it grows to match.
++        className={cn(
++          'page-background pointer-events-none fixed inset-x-0 top-0 -z-10 h-screen bg-[--background]',
++          // Drawn around a trailer in pieces instead (AIOStreamsTVOS).
++          hole && 'opacity-0'
++        )}
++      >
++        {pages.length > 0 && <ArtWash className={cn(!shown && 'hidden')} />}
++      </div>
++      <PageAround wash={pages.length > 0 && shown} />
++    </>
+   );
+ }
+ 
+diff --git a/packages/web/src/components/shell/page-around.tsx b/packages/web/src/components/shell/page-around.tsx
+new file mode 100644
+index 00000000..64c8bcae
+--- /dev/null
++++ b/packages/web/src/components/shell/page-around.tsx
+@@ -0,0 +1,118 @@
++import React from 'react';
++import { subscribeWash, washCopy } from '@/lib/artwork/background';
++import { useTrailerHole, type TrailerHole } from '@/features/trailers/preview';
++
++/** One piece of the page's background: the part of it in a box, faded towards `fade` where given. */
++interface Piece {
++  name: string;
++  x: number;
++  y: number;
++  width: number;
++  height: number;
++  /** The side it fades out towards. */
++  fade?: 'top' | 'left' | 'right';
++}
++
++/** How much of a soft trailer's height and width its bottom and start fade over, as upstream's. */
++const FADE = 0.5;
++
++function piecesOf(hole: TrailerHole, width: number, height: number): Piece[] {
++  const { x, y, width: w, height: h, shaded, soft, rtl } = hole;
++  // Over the hole's edge where the page is whole there too, so rounding leaves no seam between them.
++  const lap = shaded ? 1 : 0;
++  const left = x + (rtl ? 0 : lap);
++  const right = x + w - (rtl ? lap : 0);
++  const bottom = y + h - lap;
++  const pieces: Piece[] = [
++    { name: 'above', x: 0, y: 0, width, height: y },
++    { name: 'below', x: 0, y: bottom, width, height: height - bottom },
++    { name: 'left', x: 0, y, width: left, height: bottom - y },
++    { name: 'right', x: right, y, width: width - right, height: bottom - y },
++  ];
++  // Drawn one over the other, the two hide what upstream's fades leave out of the trailer between them.
++  if (soft)
++    pieces.push(
++      {
++        name: 'bottom',
++        x: left,
++        y: y + h * (1 - FADE),
++        width: right - left,
++        height: bottom - y - h * (1 - FADE),
++        fade: 'top',
++      },
++      {
++        name: 'start',
++        x: rtl ? x + w * (1 - FADE) : left,
++        y,
++        width: rtl ? right - x - w * (1 - FADE) : x + w * FADE - left,
++        height: bottom - y,
++        fade: rtl ? 'left' : 'right',
++      }
++    );
++  return pieces.filter((p) => p.width > 0 && p.height > 0);
++}
++
++/** The artwork wash as it is now, drawn once: a trailer's piece of the page needs no fades of it. */
++function Wash() {
++  const box = React.useRef<HTMLDivElement>(null);
++  React.useLayoutEffect(() => {
++    const draw = () => {
++      const copy = washCopy();
++      copy?.style.setProperty('position', 'absolute');
++      copy?.style.setProperty('inset', '0');
++      box.current?.replaceChildren(...(copy ? [copy] : []));
++    };
++    draw();
++    return subscribeWash(draw);
++  }, []);
++  return <div ref={box} className="absolute inset-0" />;
++}
++
++/**
++ * The page's background around a trailer playing beneath the page, on an Apple TV (AIOStreamsTVOS):
++ * upstream masks a hole in it with an SVG picture, which left the trailer covered on the TV. Each piece
++ * is the whole background, moved so its own part shows.
++ */
++export function PageAround({ wash }: { wash: boolean }) {
++  const hole = useTrailerHole();
++  if (!hole) return null;
++  const { innerWidth: width, innerHeight: height } = window;
++  return (
++    <>
++      {piecesOf(hole, width, height).map((piece) => {
++        const mask =
++          piece.fade && `linear-gradient(to ${piece.fade}, #000, transparent)`;
++        return (
++          <div
++            key={piece.name}
++            aria-hidden
++            data-ui="page-around"
++            data-name={piece.name}
++            className="pointer-events-none fixed -z-10 overflow-hidden"
++            style={{
++              left: piece.x,
++              top: piece.y,
++              width: piece.width,
++              height: piece.height,
++              maskImage: mask,
++              WebkitMaskImage: mask,
++            }}
++          >
++            <div
++              className="page-background bg-[--background]"
++              style={{
++                position: 'absolute',
++                left: -piece.x,
++                top: -piece.y,
++                width,
++                height,
++              }}
++            >
++              {wash && <Wash />}
++            </div>
++          </div>
++        );
++      })}
++    </>
++  );
++}
+diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
+index e87d48b6..82879c5e 100644
+--- a/packages/web/src/features/trailers/preview.tsx
++++ b/packages/web/src/features/trailers/preview.tsx
+@@ -260,14 +260,43 @@ function useSpotBox(spot: HTMLElement, onMoved: () => void): Box {
+   return box;
+ }
+ 
++/** Where a trailer shows through the page's background, which the page draws around it (`PageAround`). */
++export interface TrailerHole extends Box {
++  soft: boolean;
++  /** Something of the page's is whole at its bottom and start. */
++  shaded: boolean;
++  rtl: boolean;
++}
++
++const trailerHole = createLive<TrailerHole | null>(null);
++
++export const useTrailerHole = () => useLive(trailerHole);
++
+ const MASK = ['mask-image', '-webkit-mask-image'];
+ 
+ /**
+  * The app's video lies beneath the page, which the page's background covers
+  * but in `box`: what the page draws there itself still shows over it.
+  */
+-function useVideoHole(box: Box | null, radius: number, soft: boolean) {
++function useVideoHole(
++  box: Box | null,
++  radius: number,
++  soft: boolean,
++  shaded: boolean
++) {
+   React.useLayoutEffect(() => {
++    // On an Apple TV that mask left the trailer covered: the page draws its background around the hole
++    // instead, with the same fades (AIOStreamsTVOS).
++    if (box && appleTv()) {
++      const hole = { ...box, soft, shaded, rtl: pageRtl() };
++      trailerHole.set(hole);
++      document.documentElement.setAttribute('data-video-hole', '');
++      return () => {
++        if (trailerHole.get() !== hole) return;
++        trailerHole.set(null);
++        document.documentElement.removeAttribute('data-video-hole');
++      };
++    }
+     const background = document.querySelector<HTMLElement>(
+       '[data-ui=page-background]'
+     );
+@@ -304,7 +333,7 @@ function useVideoHole(box: Box | null, radius: number, soft: boolean) {
+       for (const name of MASK) background.style.removeProperty(name);
+       html.removeAttribute('data-video-hole');
+     };
+-  }, [box, radius, soft]);
++  }, [box, radius, soft, shaded]);
+ }
+ 
+ /** How much of a soft trailer's height and width its bottom and start fade over. */
+@@ -654,9 +683,8 @@ function PlayedPreview({
+       subtitles: false,
+     };
+     if (over || !appleTv()) return placed;
+-    // The page's background, whose hole bounds and softens a trailer, is hidden while one plays there:
+-    // the app clips the video to the hole and fades it, or it shows under the sidebar and below the
+-    // hero too (AIOStreamsTVOS). In the page's pixels, as the frame goes out.
++    // The app clips the video to the hole too, for the frame the page may draw its background around it
++    // before or after the app has the box (AIOStreamsTVOS). In the page's pixels, as the frame goes out.
+     const zoom = window.visualViewport?.scale ?? 1;
+     // A pixel in where the shades are whole, so rounding leaves no line of it past them.
+     const edge = shaded ? 1 : 0;
+@@ -669,10 +697,8 @@ function PlayedPreview({
+         width: Math.max(0, hole.width - edge) * zoom,
+         height: Math.max(0, hole.height - edge) * zoom,
+       },
+-      fade: soft ? FADE : 0,
+-      rtl,
+     } as VideoFrame;
+-  }, [full, frame, hole, over, shown, radius, soft, shaded]);
++  }, [full, frame, hole, over, shown, radius, shaded]);
+   const setFrame = useLatest(player.setFrame);
+   React.useEffect(() => {
+     if (host) setFrame.current?.(placed);
+@@ -683,7 +709,12 @@ function PlayedPreview({
+     },
+     [host, setFrame]
+   );
+-  useVideoHole(host && shown && !full && !over ? hole : null, radius, soft);
++  useVideoHole(
++    host && shown && !full && !over ? hole : null,
++    radius,
++    soft,
++    shaded
++  );
+   usePlayerPage(full);
+   React.useEffect(() => {
+     if (!full) return;
