@@ -1,0 +1,232 @@
+diff --git a/packages/web/src/lib/input/glide.ts b/packages/web/src/lib/input/glide.ts
+index f5caa586..9f3d61e1 100644
+--- a/packages/web/src/lib/input/glide.ts
++++ b/packages/web/src/lib/input/glide.ts
+@@ -33,20 +33,83 @@ export const GLIDE_MS =
+   // felt slow going along a row.
+   (window as { __aioTVGlideMs?: number }).__aioTVGlideMs ?? 250;
+ 
+-/** Jumps a scroller's layers carry at once, as a held key's repeats overlap. */
+-export const GLIDE_LAYERS = 3;
++/** One motion moves them (AIOStreamsTVOS), rather than each a jump of its own. */
++export const GLIDE_LAYERS = 1;
++
++/*
++ * One motion carries each scroller, picked up at the place and speed it has by every step
++ * (AIOStreamsTVOS). An Apple TV's remote sends a hold or a swipe as presses of their own, never as a
++ * held key's repeats, and with a jump eased to rest for each, a long grid's scroll surged and slowed
++ * with every row. Steps that follow one another quickly now move it at one even speed, held until the
++ * next is due, and it coasts to rest once none comes. A single press settles as a critically damped
++ * spring does. The whole motion is worked out as a step comes and played as an animation, so a busy
++ * page doesn't hold it up.
++ */
++
++/** Steps closer than this, one way, are a run. */
++const RUN_MS = 320;
++/** Less than this apart, they are of one press. */
++const SAME_PRESS_MS = 30;
++/** A run closes what's left to go over this many of its steps' gaps. */
++const RUN_REACH = 1.5;
++/** How long a run's speed holds for the next step, in those gaps: a late one still finds it moving. */
++const RUN_HOLD = 1.2;
++/** On top of both, for the time a step takes to reach the screen. */
++const RUN_SLACK_MS = 30;
++/** How long a run takes to change its speed. */
++const RUN_BLEND_MS = 80;
++/** Between the places an animation is given. */
++const PLACE_MS = 1000 / 60;
++const LONGEST_MS = 1500;
++
++/** How far is left to go, and how fast it closes in px/ms, `ms` after it began. */
++type Motion = (ms: number) => [left: number, speed: number];
+ 
+-/** Each jump takes the next layer, as nested transforms add up and one under way carries on. */
+ interface Eased {
+-  jumps: ({ animation: Animation; moved: [number, number] } | undefined)[];
+-  next: number;
++  axis: 'X' | 'Y';
++  /** The way it was last moved: 1 or -1. */
++  way: number;
++  motion: Motion;
++  animation: Animation;
++  /** When the last step came, and the time between a run's steps, smoothed; 0 outside one. */
+   at: number;
+-  /** The time between a held key's repeats, smoothed; 0 after a press. */
+   pace: number;
+ }
+ 
+ const eased = new WeakMap<HTMLElement, Eased>();
+ 
++/** A press's: a critically damped spring, from a speed it may already have. */
++function settling(left: number, speed: number): Motion {
++  const pull = PULL / 1000;
++  const push = pull * left - speed;
++  return (ms) => {
++    const decay = Math.exp(-pull * ms);
++    return [(left + push * ms) * decay, (speed + pull * push * ms) * decay];
++  };
++}
++
++/** A run's, for a `left` above 0: to one speed, held for the next step, then slowing to rest where it's headed. */
++function cruising(left: number, speed: number, pace: number): Motion {
++  const cruise = left / (RUN_REACH * pace + RUN_SLACK_MS);
++  const holds = RUN_HOLD * pace + RUN_SLACK_MS;
++  const blend = Math.min(RUN_BLEND_MS, holds);
++  const blended = ((speed + cruise) / 2) * blend;
++  // Always some way left to slow down over.
++  const rest = Math.max(left * 0.15, left - blended - cruise * (holds - blend));
++  const hold = blend + Math.max(0, left - blended - rest) / cruise;
++  const slowed = left - blended - cruise * (hold - blend);
++  return (ms) => {
++    if (ms < blend)
++      return [
++        left - speed * ms - ((cruise - speed) * ms * ms) / (2 * blend),
++        speed + ((cruise - speed) * ms) / blend,
++      ];
++    if (ms < hold) return [left - blended - cruise * (ms - blend), cruise];
++    const decay = Math.exp((-cruise / slowed) * (ms - hold));
++    return [slowed * decay, cruise * decay];
++  };
++}
++
+ let repeating = false;
+ 
+ export function setRepeating(on: boolean): void {
+@@ -55,72 +118,82 @@ export function setRepeating(on: boolean): void {
+ 
+ export const isRepeating = () => repeating;
+ 
++/** Where a motion under way is; at rest once it has ended. */
++function now(state: Eased | undefined): [left: number, speed: number] {
++  if (state?.animation.playState !== 'running') return [0, 0];
++  return state.motion(Math.max(0, Number(state.animation.currentTime ?? 0)));
++}
++
+ /**
+- * Draws `outer`'s layers back over a jump of `moved` px along `axis`, then eases
+- * them home on the compositor. A press eases out. A held key's repeat eases in
+- * and out over two of the repeats' gaps, which overlapping add up to an even
+- * speed.
++ * Draws `outer`, the first of a scroller's layers, back over a jump of `moved` px along `axis`, then
++ * moves it home on the compositor, on from any motion it already has.
+  */
+ export function easeLayers(
+   outer: HTMLElement,
+   axis: 'X' | 'Y',
+   moved: number
+ ): void {
+-  const layers: HTMLElement[] = [];
+-  for (
+-    let el: Element | null = outer;
+-    el instanceof HTMLElement && el.hasAttribute('data-glide-layer');
+-    el = el.firstElementChild
+-  )
+-    layers.push(el);
+-  let state = eased.get(outer);
+-  if (!state)
+-    eased.set(outer, (state = { jumps: [], next: 0, at: 0, pace: 0 }));
+-  const now = performance.now();
+-  const gap = Math.min(Math.max(now - state.at, 80), GLIDE_MS);
+-  state.at = now;
+-  // The first repeat's gap is the key's delay before repeating, not its pace.
+-  state.pace = repeating
+-    ? state.pace
+-      ? (state.pace + gap) / 2
+-      : GLIDE_MS / 2
+-    : 0;
+-  const at = state.next % layers.length;
+-  const busy = state.jumps[at];
+-  // A jump still under way hands what it has left to the one taking its layer.
+-  const left = busy ? toGo(busy)[axis === 'X' ? 0 : 1] : 0;
+-  busy?.animation.cancel();
+-  const total = moved + left;
+-  state.jumps[at] = {
+-    animation: layers[at].animate(
+-      [{ transform: `translate${axis}(${total}px)` }, { transform: 'none' }],
+-      state.pace
+-        ? { duration: 2 * state.pace, easing: 'cubic-bezier(0.5, 0, 0.5, 1)' }
+-        : { duration: GLIDE_MS, easing: 'ease-out' }
+-    ),
+-    moved: axis === 'X' ? [total, 0] : [0, total],
+-  };
+-  state.next = at + 1;
+-}
+-
+-type Jump = NonNullable<Eased['jumps'][number]>;
++  if (!moved) return;
++  const last = eased.get(outer);
++  const on = last?.axis === axis ? last : undefined;
++  const time = performance.now();
++  const gap = on ? time - on.at : Infinity;
++  const way = Math.sign(moved);
++  const [was, speed] = now(on);
++  const left = was + moved;
++  let pace = 0;
++  if (on && on.way === way && gap < RUN_MS && left * way > 0)
++    pace =
++      gap < SAME_PRESS_MS
++        ? on.pace
++        : on.pace
++          ? (on.pace + gap) / 2
++          : Math.max(gap, 60);
++  const run =
++    // Never from a speed the other way, which would first carry it off.
++    pace && cruising(left * way, Math.max(0, speed * way), pace);
++  const motion: Motion = run
++    ? (ms) => {
++        const [place, closing] = run(ms);
++        return [place * way, closing * way];
++      }
++    : settling(left, speed);
+ 
+-function toGo(jump: Jump): [number, number] {
+-  const progress = jump.animation.effect?.getComputedTiming().progress;
+-  return progress == null
+-    ? [0, 0]
+-    : [jump.moved[0] * (1 - progress), jump.moved[1] * (1 - progress)];
++  const places: number[] = [];
++  for (let ms = 0; ms < LONGEST_MS; ms += PLACE_MS) {
++    const [place, closing] = motion(ms);
++    if (ms && Math.abs(place) < 0.5 && Math.abs(closing) < 0.03) break;
++    places.push(place);
++  }
++  // Read before it's cancelled. From there on the new one is under way, not from the frame it's first
++  // drawn in: until then the screen goes on with the old one.
++  const began = on && speed ? on.animation.startTime : null;
++  const played = began === null ? 0 : Number(on!.animation.currentTime ?? 0);
++  last?.animation.cancel();
++  const animation = outer.animate(
++    [
++      ...places.map((place) => ({
++        transform: `translate${axis}(${place.toFixed(2)}px)`,
++      })),
++      { transform: 'none' },
++    ],
++    { duration: places.length * PLACE_MS, easing: 'linear' }
++  );
++  if (began !== null) animation.startTime = Number(began) + played;
++  eased.set(outer, {
++    axis,
++    way,
++    motion,
++    animation,
++    at: gap < SAME_PRESS_MS && on ? on.at : time,
++    pace,
++  });
+ }
+ 
+ function drawnShift(outer: HTMLElement): [number, number] {
+-  const shift: [number, number] = [0, 0];
+-  for (const jump of eased.get(outer)?.jumps ?? []) {
+-    if (!jump) continue;
+-    const [x, y] = toGo(jump);
+-    shift[0] += x;
+-    shift[1] += y;
+-  }
+-  return shift;
++  const state = eased.get(outer);
++  const [left] = now(state);
++  return state?.axis === 'X' ? [left, 0] : [0, left];
+ }
+ 
+ function layerOf(box: Element): HTMLElement | null {

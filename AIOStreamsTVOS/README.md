@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 107 that remain.
+  draws all its own art. See `patches/web` for the 108 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
@@ -341,6 +341,11 @@ What changed from the WebKit builds, on this branch:
   inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
   The fork puts a new grid in its place, which ends the mode. The app also tries to take focus back
   (`RendererPage.focusMoved`), and logs `[renderer] tvOS's fast scrolling took focus` each time.
+- **Scrolling by held or quick steps** goes at one even speed (`patches/web/0184-tvos-quick-steps-scroll-at-one-even-speed.patch`):
+  the focus grid sends every step as a press of its own, never as a held key's repeat, so the page eased each
+  row to rest and a long grid surged with every one. Steps under 320 ms apart now carry one motion on from its
+  place and speed, held until the next is due, then coast to rest. It's worked out per step and played by the
+  renderer, so it costs the page nothing per frame. Rows sideways take it too.
 - **Title art and the hero's art**, without the artwork background, lose the 2 px fade at their bottom: the
   renderer's gradient mask left the 3 rows above it unshaded, a bright line along the art's bottom. The fade
   is upstream's guard against GPUs that draw the art's last row past the shade, which the renderer doesn't
