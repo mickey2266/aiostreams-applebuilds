@@ -6,23 +6,6 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
-    inputs:
-      aiostreams_ref:
-        description: AIOStreams commit, tag or branch for the web app (blank for web/AIOSTREAMS_REF)
-        required: false
-        default: ""
-      height_channels:
-        description: Build the iPhone app with TrueHD Atmos and DTS:X height channels
-        type: boolean
-        default: true
-      runner:
-        description: Runner (getmac, or one of GitHub's own Macs)
-        type: choice
-        options:
-          - getmac
-          - xcode-27
-          - macos-26
-        default: getmac
 
 permissions:
   contents: write
@@ -32,82 +15,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    # Xcode 27.1 builds against the iOS 27.1 SDK, which iPhone Duo's inner display needs to be used whole.
-    runs-on: ${{ inputs.runner || 'getmac' }}
-    timeout-minutes: 60
-    env:
-      AIOSTREAMS_REF: ${{ inputs.aiostreams_ref }}
-      # On for pushes, tags and releases; only a manual run can turn them off. A push has no inputs,
-      # and a missing input equals false in an expression, so the event is checked first.
-      HEIGHT_CHANNELS: ${{ github.event_name == 'workflow_dispatch' && !inputs.height_channels && 'off' || 'on' }}
-      # A tag build is the version its tag names, even where another tag shares the commit.
-      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-    steps:
-      # The whole history and its tags: the version comes from the v* tags, the build number from
-      # the commit count (scripts/make-ipa.sh).
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      # AetherEngine supports Xcode 27; 26.3 is its best-effort floor. Take the newest released one on
-      # the runner, a beta only where there's nothing else.
-      - name: Select Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app | grep -vi beta | sort -V | tail -n 1)
-          [ -n "$xcode" ] || xcode=$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -n 1)
-          # A runner that names its Xcode another way keeps the one it has selected.
-          [ -z "$xcode" ] || sudo xcode-select -s "$xcode"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-
-      - name: Build the web app
-        run: |
-          [ -n "$AIOSTREAMS_REF" ] || unset AIOSTREAMS_REF
-          scripts/build-web.sh
-
-      # The torrent and usenet engine for the iOS app; the compiled crates are kept between runs.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            native/engine/target
-          key: engine-${{ runner.os }}-${{ hashFiles('native/engine/Cargo.lock', 'native/engine/src/**') }}
-          restore-keys: engine-${{ runner.os }}-
-      - name: Build the engine
-        run: |
-          command -v rustup >/dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; export PATH="$HOME/.cargo/bin:$PATH"; }
-          scripts/build-engine.sh
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Build the iOS IPA
-        run: scripts/make-ipa.sh
-
-      # The .ipa as it is, not zipped (archive: false, v7): a single file, which names the artifact.
-      - uses: actions/upload-artifact@v7
-        with:
-          path: build/AIOStreams.ipa
-          archive: false
-          if-no-files-found: error
-
-      # The version the tag build made, which the release checks its IPA against.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: version
-          path: build/version.txt
-          if-no-files-found: error
-
   # The Apple TV app: Mickey's AIOStreamsTVOS (AIOStreamsTVOS/), built as its own workflow builds it,
   # with its own web app commit and patches, torrent and usenet engine and AetherEngine.
   tvos:
@@ -263,12 +170,12 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, tvos]
+    needs: tvos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
-      # v8 for the unzipped IPAs (v4 reads only zipped artifacts); version.txt is still zipped.
+      # v8 for the unzipped IPA (v4 reads only zipped artifacts).
       - uses: actions/download-artifact@v8
         with:
           path: build
@@ -278,30 +185,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A release's IPAs must carry its version.
-          built=$(cat build/version.txt)
-          if [ "$built" != "${GITHUB_REF_NAME#v}" ]; then
-            echo "built $built for $GITHUB_REF_NAME" >&2
-            exit 1
-          fi
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Unsigned IPAs. Sign them when you install them."
-          gh release upload "$GITHUB_REF_NAME" build/AIOStreams.ipa build/AIOStreams-tvOS.ipa --clobber
-          # The AltStore / SideStore source, every release's IPA in it, on each release so
-          # releases/latest/download/altstore.json is always the newest.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Unsigned IPA. Sign it when you install it."
+          gh release upload "$GITHUB_REF_NAME" build/AIOStreams-tvOS.ipa --clobber
+          # The source tvOS sideloaders read (ATVLoadly, FlareStore), on each release so
+          # releases/latest/download/altstore-tvos.json is always the newest.
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate > build/releases.json
           python3 scripts/altstore-source.py build/releases.json "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" \
-            build/AIOStreams.ipa build/altstore.json
-          # The Apple TV app's, in the same format, for tvOS sideloaders (ATVLoadly, FlareStore).
-          python3 scripts/altstore-source.py build/releases.json "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" \
             build/AIOStreams-tvOS.ipa build/altstore-tvos.json tvos
-          gh release upload "$GITHUB_REF_NAME" build/altstore.json build/altstore-tvos.json --clobber
+          gh release upload "$GITHUB_REF_NAME" build/altstore-tvos.json --clobber
           # And on the altstore branch, whose raw address always holds the last complete source:
           # releases/latest points at a new release before its build attaches the file above, and
           # a source added meanwhile reads GitHub's error page ("not valid JSON").
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/altstore" >/dev/null 2>&1; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/heads/altstore -f sha="$GITHUB_SHA" >/dev/null
           fi
-          for file in altstore.json altstore-tvos.json; do
+          for file in altstore-tvos.json; do
             current=$(gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=altstore" --jq .sha 2>/dev/null || true)
             # The body goes in a file: the source is past the 128 KB a single argument can be.
             python3 -c 'import base64, json, sys; b = {"branch": "altstore", "message": sys.argv[2], "content": base64.b64encode(open(sys.argv[1], "rb").read()).decode()}; b.update({"sha": sys.argv[3]} if sys.argv[3] else {}); json.dump(b, open("build/put.json", "w"))' \
