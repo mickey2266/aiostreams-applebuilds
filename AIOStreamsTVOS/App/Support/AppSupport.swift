@@ -24,11 +24,6 @@ enum Identity {
         return !format.contains("a")
     }
 
-    /// Ends in "iPad" so the web app offers the iOS players (Infuse, VLC) for external playback.
-    static var userAgent: String {
-        let os = UIDevice.current.systemVersion.replacingOccurrences(of: ".", with: "_")
-        return "Mozilla/5.0 (iPad; CPU OS \(os) like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) AIOStreamsTV/\(version)"
-    }
 }
 
 /// The app's folders. tvOS keeps only caches on disk, which it may clear when space runs low.
@@ -59,57 +54,41 @@ enum MPVConfig {
 }
 
 /**
- * When the page's web process ended and what memory looked like then, to see
- * whether it runs out while browsing or while a video plays. The web process
- * is WebKit's own; its size comes from WebKit (`AIOWebView.webProcessMB`),
- * sampled every few seconds, as it's gone by the time it has ended.
+ * The app's memory, which holds the page too, as the renderer runs in the app's own process: sampled
+ * every few seconds for its largest, once a minute for the history (to see whether it keeps growing,
+ * and while doing what), and noted at a memory warning.
  */
 @MainActor
 enum MemoryLog {
     private(set) static var lines: [String] = []
-    private(set) static var pageEnds = 0
-
-    /// The page's web process in MB, or nil where WebKit doesn't say.
-    static var webMB: () -> Int? = { nil }
-    /// WebKit's graphics process in MB, which holds the page's decoded pictures and layers; nil where WebKit doesn't say.
-    static var gpuMB: () -> Int? = { nil }
-    /// How the last `webMB` and `gpuMB` got their figures, or why they got none.
-    static var routes: () -> (page: String?, gpu: String?) = { (nil, nil) }
-    private static var loggedRoutes: String?
-    private static var lastWebMB: Int?
-    private static var peakWebMB: Int?
-    private static var lastGpuMB: Int?
-    private static var peakGpuMB: Int?
+    private static var peakMB: Int?
     private static var sampler: Timer?
+    private static var started = Date()
+    /// The app's size each minute since launch, newest last, with where the page was.
+    private static var minutes: [String] = []
+    private static let keptMinutes = 30
+    private static var ticks = 0
+    /// Where the page is (`tvos-page-moved`, if it sends one) and whether a video is loaded, for the history.
+    static var doing: () -> String = { "" }
 
-    /// Samples the web process from now on, for its size before it ends and its largest.
     static func startSampling() {
         guard sampler == nil else { return }
+        started = Date()
+        sample()
         sampler = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
             MainActor.assumeIsolated { sample() }
         }
     }
 
     private static func sample() {
-        if let mb = webMB() {
-            lastWebMB = mb
-            peakWebMB = max(peakWebMB ?? 0, mb)
-        }
-        if let mb = gpuMB() {
-            lastGpuMB = mb
-            peakGpuMB = max(peakGpuMB ?? 0, mb)
-        }
-        // Logged when it changes, not every 5 s.
-        let text = routeText
-        if text != loggedRoutes {
-            loggedRoutes = text
-            NSLog("[memory] %@", text)
-        }
-    }
-
-    private static var routeText: String {
-        let (page, gpu) = routes()
-        return "Page memory from: \(page ?? "not asked yet"); WebKit graphics memory from: \(gpu ?? "not asked yet")"
+        guard let mb = appMB else { return }
+        peakMB = max(peakMB ?? 0, mb)
+        defer { ticks += 1 }
+        guard ticks % 12 == 0 else { return }
+        let minute = Int(Date().timeIntervalSince(started) / 60)
+        let what = doing()
+        minutes.append("\(minute) min: \(mb) MB\(what.isEmpty ? "" : ", \(what)")")
+        if minutes.count > keptMinutes { minutes.removeFirst(minutes.count - keptMinutes) }
     }
 
     /// This app's own memory, as tvOS counts it against the app's limit.
@@ -128,191 +107,7 @@ enum MemoryLog {
     static var leftMB: Int { Int(os_proc_available_memory() >> 20) }
 
     static var now: String {
-        let page = webMB().map { "page \($0) MB, " } ?? ""
-        let gpu = gpuMB().map { "WebKit graphics \($0) MB, " } ?? ""
-        return page + gpu + "app \(appMB.map { "\($0) MB" } ?? "?"), \(leftMB) MB left"
-    }
-
-    /// What ended the page's web process, from WebKit's reason (`AIOPageEnd`).
-    static func cause(_ reason: AIOPageEnd) -> String {
-        switch reason.rawValue {
-        case 0: return "out of memory"
-        case 1: return "too much processor time"
-        case 2: return "closed by WebKit"
-        // tvOS killing it for memory comes through as this too, as WebKit only sees its process die.
-        case 3: return "crashed or ran out of memory"
-        case 4: return "WebKit's graphics process crashing repeatedly"
-        default: return "no reason given"
-        }
-    }
-
-    /// When WebKit last said the page's process stopped answering, while it still hasn't.
-    private static var unresponsiveSince: Date?
-
-    /// The page's own count of what it holds, from its last `tvos-page-stats`, and the largest picture total seen.
-    private static var lastStats: String?
-    private static var lastStatsAt: Date?
-    /// The page's size and WebKit's own drawing scale, before the bridge reports 1 to the page.
-    private static var pageScale: String?
-
-    /// How sharply the screen draws: whether artwork past 1920 wide could show at all.
-    private static var screenText: String {
-        let screen = UIScreen.main
-        let size = screen.nativeBounds.size
-        var text = "Screen: \(Int(size.width))x\(Int(size.height)) pixels, scale \(String(format: "%g", screen.scale)) (native \(String(format: "%g", screen.nativeScale)))"
-        if let page = pageScale { text += "; \(page)" }
-        return text
-    }
-    private static var peakPictureMB: Int?
-
-    /// The page's last few moves from page to page, newest last, so an end can be put next to one.
-    private static var moves: [(at: Date, from: String, to: String)] = []
-
-    /// Full collections of the page's garbage the app asked WebKit for, or nil where it can't ask.
-    private static var collections: Int? = 0
-    private static var lastCollection: Date?
-
-    /// The app asked WebKit to collect the page's garbage; `done` is false where WebKit has no way.
-    static func pageGarbageCollected(_ done: Bool) {
-        guard done else {
-            collections = nil
-            return
-        }
-        collections = (collections ?? 0) + 1
-        lastCollection = Date()
-    }
-
-    private static var collectionText: String {
-        guard let collections else { return "the page's garbage can't be collected on demand by this WebKit" }
-        let last = lastCollection.map { ", last \(seconds($0)) ago" } ?? ""
-        return "the page's garbage collected on demand \(collections) times\(last)"
-    }
-
-    /// A `tvos-page-moved` message: the page went from one path to another, such as Back to `/`.
-    static func pageMoved(from: String, to: String) {
-        moves.append((Date(), from, to))
-        if moves.count > 4 { moves.removeFirst(moves.count - 4) }
-    }
-
-    /// A `tvos-page-stats` message: the pictures, canvases and elements the page holds, every 5 s.
-    static func pageStats(_ message: Message) {
-        func int(_ name: String) -> Int { Int(message.number(name) ?? 0) }
-        let pictureMB = int("pictureMB")
-        peakPictureMB = max(peakPictureMB ?? 0, pictureMB)
-        var text = "pictures \(pictureMB) MB in \(int("pictures"))"
-        text += " (artwork \(int("artworkMB")) MB in \(int("artwork")), \(int("released")) released"
-        if let largest = message.text("largest"), !largest.isEmpty {
-            text += ", largest \(largest)"
-            if let from = message.text("largestFrom"), !from.isEmpty { text += " (\(from))" }
-        }
-        text += ")"
-        if int("canvases") > 0 { text += ", canvases \(int("canvasMB")) MB in \(int("canvases"))" }
-        if int("videos") > 0 { text += ", \(int("videos")) videos" }
-        // Loaded but no longer on the page: let go of yet still held, or not yet collected.
-        if int("offPage") > 0 {
-            text += ", \(int("offPageLoaded")) pictures off the page still loaded (\(int("offPageMB")) MB"
-            text += ", \(int("offPage")) off the page in all, \(int("imagesMade")) made since load"
-            // Which closed pages are still held, and with what: a leak keeps one of each.
-            if let by = message.text("offPageBy"), !by.isEmpty {
-                text += "; from \(int("offPageRoutes")) pages, \(by)"
-            }
-            // Still carrying React's own properties: React never finished unmounting them.
-            text += "; \(int("offPageReact")) still tied to React"
-            text += "; \(int("pagesDismantled")) closed pages taken apart)"
-        }
-        // What may hold closed pages: what the page left listening, and its intervals.
-        if let listeners = message.text("listenersBy") {
-            text += ", listeners \(listeners), \(int("intervals")) intervals"
-            text += ", \(int("appListeners")) listening to the app"
-        }
-        // Animations, which WebKit's timeline holds with their element after they end.
-        if let animations = message.text("animationsBy") { text += ", animations \(animations)" }
-        // What the page keeps from the server (patches/web/0064), counted by its items.
-        if message.number("queries") != nil {
-            text += ", server data \(int("queryItems")) items in \(int("queries")) queries"
-            text += " (\(int("queryPages")) catalog pages"
-            if let key = message.text("queryLargest"), !key.isEmpty {
-                text += ", largest \(key) with \(int("queryLargestItems")) items"
-            }
-            text += ")"
-        }
-        text += ", \(int("cards")) cards, \(int("elements")) elements"
-        if let most = message.text("mostUi"), !most.isEmpty { text += " (most \(most))" }
-        if let path = message.text("path"), !path.isEmpty { text += " on \(path)" }
-        if int("episodes") > 0 { text += ", \(int("episodes")) episodes" }
-        if int("layers") > 0 { text += ", \(int("layers")) glide layers" }
-        if int("layerCount") > 0 {
-            text += ", drawing layers about \(int("layerMB")) MB in \(int("layerCount")) near the screen (\(int("blurCount")) blurred)"
-        }
-        if message.flag("artWash") == true { text += ", artwork background shown" }
-        if let marks = message.text("appArt"), !marks.isEmpty { text += " (page marks: \(marks))" }
-        if message.flag("cardPreview") == true { text += ", a card preview open" }
-        // The artwork workers decode inside the page's process, outside the picture counts above.
-        if int("artWorkers") > 0 {
-            text += ", artwork workers \(int("artWorkers")): \(int("artRunning")) running"
-            text += " (\(int("artSlow")) slow, most \(int("artPeak"))), \(int("artQueued")) queued"
-            text += ", \(int("artKeptMB")) MB kept in \(int("artKept"))"
-        } else {
-            text += ", no artwork workers"
-        }
-        // Pictures the app fitted to the width the page asked for (ImageFit), since launch, and why any weren't.
-        let fits = ImageFit.current
-        if fits.drawn + fits.passed + fits.failed > 0 {
-            text += ", pictures through the app \(fits.drawn) drawn down, \(fits.passed) as sent, \(fits.failed) failed"
-            if !fits.lastError.isEmpty { text += " (last: \(fits.lastError))" }
-        }
-        lastStats = text
-        lastStatsAt = Date()
-        if let viewport = message.text("viewport") {
-            pageScale = "the page is \(viewport) at a drawing scale of \(message.number("drawScale").map { String(format: "%g", $0) } ?? "?")"
-        }
-    }
-
-    /// WebKit's word that the page's process stopped answering it, or answers again.
-    static func pageResponsive(_ responsive: Bool, playing: Bool) {
-        let doing = playing ? "with a video loaded" : "while browsing"
-        if !responsive {
-            guard unresponsiveSince == nil else { return }
-            unresponsiveSince = Date()
-            note("page stopped responding \(doing)")
-        } else if let since = unresponsiveSince {
-            unresponsiveSince = nil
-            note("page responding again after \(seconds(since)) \(doing)")
-        }
-    }
-
-    private static func seconds(_ since: Date) -> String {
-        String(format: "%.1f s", Date().timeIntervalSince(since))
-    }
-
-    /// `path` is where the page was, such as `/discover`, so the log names the page that ended.
-    static func pageEnded(playing: Bool, reason: AIOPageEnd, at path: String?) {
-        pageEnds += 1
-        // Whether it was hung as it ended tells a hang from a crash or a memory kill.
-        var before = unresponsiveSince.map { "; not responding for \(seconds($0)) before" }
-            ?? "; responding up to the end"
-        unresponsiveSince = nil
-        var sizes = lastWebMB.map { "page \($0) MB" } ?? ""
-        if let gpu = lastGpuMB { sizes += (sizes.isEmpty ? "" : ", ") + "WebKit graphics \(gpu) MB" }
-        if !sizes.isEmpty { before += "; \(sizes) at most 5 s before" }
-        if let stats = lastStats {
-            let ago = lastStatsAt.map { "\(seconds($0)) before" } ?? "at most 5 s before"
-            before += "; the page held \(stats) \(ago)"
-        }
-        // Whether it ended as it moved between pages, such as Back to Home, and the moves before that.
-        if let last = moves.last {
-            before += "; \(seconds(last.at)) after going from \(last.from) to \(last.to)"
-            let earlier = moves.dropLast().reversed().map { "\($0.from) to \($0.to) \(seconds($0.at)) before" }
-            if !earlier.isEmpty { before += " (earlier: \(earlier.joined(separator: ", ")))" }
-        }
-        lastWebMB = nil
-        lastGpuMB = nil
-        lastStats = nil
-        lastStatsAt = nil
-        moves = []
-        before += "; \(collectionText)"
-        let page = path.map { " on \($0)" } ?? ""
-        note("page's web process ended (\(cause(reason)))\(page) \(playing ? "with a video loaded" : "while browsing")\(before)")
+        "app \(appMB.map { "\($0) MB" } ?? "?"), \(leftMB) MB left"
     }
 
     static func warning(playing: Bool) {
@@ -329,11 +124,9 @@ enum MemoryLog {
 
     /// For the app menu and the diagnostics.
     static var report: [String] {
-        var peak = peakWebMB.map { ", the page at most \($0) MB" } ?? ""
-        if let gpu = peakGpuMB { peak += ", WebKit graphics at most \(gpu) MB" }
-        if let pictures = peakPictureMB { peak += ", the page's pictures at most \(pictures) MB" }
-        var head = ["Memory: \(now); the page reloaded \(pageEnds) times since launch\(peak)", screenText, routeText, collectionText]
-        if let stats = lastStats { head.append("The page now holds \(stats)") }
+        let peak = peakMB.map { ", at most \($0) MB since launch" } ?? ""
+        var head = ["Memory: \(now)\(peak)"]
+        if !minutes.isEmpty { head += ["Memory each minute, newest last:"] + minutes.map { "  " + $0 } }
         return head + lines
     }
 }
@@ -421,7 +214,32 @@ enum AppAnswers {
     /// swift-libass bundles libass with FreeType, FriBidi, HarfBuzz, fontconfig and libpng (its README's
     /// prebuilt versions), and the engine compiles Anime4K's kernels into its line-art scaler. The MIT and Old MIT
     /// libraries carry their own licence files (`LicenceText`), as those licences ask.
-    static let licenses: Message = [
+    /// The app's own list, then the renderer's (`renderer-licenses.json`, from scripts/fetch-renderer.sh): the
+    /// renderer, AGPL-3.0, and what it's built with, in the same shape, its texts numbered on from the app's.
+    static let licenses: Message = {
+        var list = ownLicenses
+        guard let file = Bundle.main.url(forResource: "renderer-licenses", withExtension: "json"),
+              let data = try? Data(contentsOf: file),
+              let renderer = (try? JSONSerialization.jsonObject(with: data)) as? Message,
+              let texts = renderer["texts"] as? [String], let libraries = renderer["libraries"] as? [Message],
+              var ownTexts = list["texts"] as? [String], var ownLibraries = list["libraries"] as? [Message]
+        else {
+            NSLog("[app] the renderer's licences are missing from this build")
+            return list
+        }
+        let offset = ownTexts.count
+        ownTexts += texts
+        ownLibraries += libraries.map { library in
+            var library = library
+            library["texts"] = ((library["texts"] as? [Int]) ?? []).map { $0 + offset }
+            return library
+        }
+        list["texts"] = ownTexts
+        list["libraries"] = ownLibraries
+        return list
+    }()
+
+    private static let ownLicenses: Message = [
         "type": "licenses",
         "texts": [
             "GNU Lesser General Public License, version 3, with AetherEngine's Apple Store exception: https://github.com/mickey2266/AetherEngine/blob/b9f45e434808656b2b7361f4d4b1a71da30c77f1/LICENSE",

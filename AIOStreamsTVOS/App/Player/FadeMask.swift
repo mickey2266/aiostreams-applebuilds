@@ -2,10 +2,8 @@ import UIKit
 
 /**
  * A mask that shows only `clip` of a view `size` points big, its bottom and start fading out over the
- * given fractions of the clip's height and width: the page's soft holes (a trailer's or a backdrop's,
- * fading into the artwork wash), for when the app draws the wash beneath the page and the page's own
- * background, which the holes were cut in, is clear (WashStage). The two fades multiply, as the
- * page's masks do (`mask-composite: intersect`) and as its two hole edges over the background did.
+ * given fractions of the clip's height and width: a trailer behind the page, faded at the edges of the
+ * page's soft hole for it. The two fades multiply, as the page's masks do (`mask-composite: intersect`).
  *
  * Made of Core Animation's own gradients: the bottom fade in the clip, itself masked by the start
  * fade, so the two multiply. Nothing is drawn by hand, and the fades are smooth at any size.

@@ -3,11 +3,9 @@ import Foundation
 import UIKit
 
 /**
- * The page's font file for subtitles, on the Apple TV from a link (Settings > Subtitles > Font from a link,
- * patches/web/0178), as the iOS app keeps one from a file. The app downloads the link for the page
- * (`fetch`, `/font?u=<address>` on the app's scheme, so a host that blocks web pages doesn't matter), the
- * page checks and stores it as it does a picked file and sends it back as `subtitle-font`, base64, or
- * without data to drop it, and the app keeps it in its own storage, registered for this app alone, so the
+ * The page's font file for subtitles, as the iOS app keeps one from a file. The page sends it as
+ * `subtitle-font`, base64, or without data to drop it (the renderer spike has no Font from a link, which
+ * needed WebKit's scheme handler), and the app keeps it in its own storage, registered for this app alone, so the
  * overlay and libass's forced style draw in it by its family name. Kept across launches (`restore`).
  */
 @MainActor
@@ -130,38 +128,6 @@ final class SubtitleFontFile {
         if head == [0x00, 0x01, 0x00, 0x00] || head == Array("true".utf8) { return "ttf" }
         if head == Array("OTTO".utf8) { return "otf" }
         return nil
-    }
-
-    /**
-     * The font at `source` for the page (`/font?u=<address>`): `done` with its bytes and `ttf` or `otf`, or
-     * nils where the link gives no font of at most 20 MB. Only http and https. `done` may be called on any thread.
-     */
-    nonisolated static func fetch(_ source: URL, done: @escaping @Sendable (Data?, String?) -> Void) {
-        let scheme = source.scheme?.lowercased()
-        guard scheme == "https" || scheme == "http" else {
-            EngineLogBook.note("[subtitles] font file: link refused: only http and https")
-            return done(nil, nil)
-        }
-        var request = URLRequest(url: source, timeoutInterval: 30)
-        request.setValue("font/ttf, font/otf, application/octet-stream, */*", forHTTPHeaderField: "Accept")
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let host = source.host ?? "?"
-            guard let data, error == nil, (200..<300).contains(status) else {
-                EngineLogBook.note("[subtitles] font file: link from \(host): \(error?.localizedDescription ?? "HTTP \(status)")")
-                return done(nil, nil)
-            }
-            guard data.count <= Self.maxBytes else {
-                EngineLogBook.note("[subtitles] font file: link from \(host): \(data.count / 1024) KB, over 20 MB")
-                return done(nil, nil)
-            }
-            guard let kind = Self.kind(of: data) else {
-                EngineLogBook.note("[subtitles] font file: link from \(host): not a .ttf or .otf font (\(response?.mimeType ?? "no type"))")
-                return done(nil, nil)
-            }
-            EngineLogBook.note("[subtitles] font file: link from \(host): \(kind), \(data.count / 1024) KB")
-            done(data, kind)
-        }.resume()
     }
 
     struct Failure: LocalizedError {

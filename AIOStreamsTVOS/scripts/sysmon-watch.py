@@ -12,7 +12,7 @@ Then:
     uv run --python 3.13 --with pymobiledevice3 scripts/sysmon-watch.py | tee sysmon-timeline.txt
 
 Each line: time, the sum over all processes, then MB per watched process, with the session peak of
-WebContent. A line is printed when a value moves by 5 MB or more, and at least every 10 s.
+the app, which holds the page too (AIOStreams' renderer runs in the app's process). A line is printed when a value moves by 5 MB or more, and at least every 10 s.
 If the TV drops the connection it says so and reconnects. Ctrl+C stops it.
 """
 
@@ -23,12 +23,10 @@ import time
 
 MB = 1024 * 1024
 WATCH = {
-    "com.apple.WebKit.WebContent": "WebContent",
     "AIOStreams": "app",
     "backboardd": "backboardd",
     "mediaplaybackd": "mediaplaybackd",
     "videocodecd": "videocodecd",
-    "com.apple.WebKit.GPU": "WebKitGPU",
 }
 ORDER = list(WATCH.values())
 
@@ -51,16 +49,15 @@ class Printer:
             total += foot
             label = WATCH.get(p.get("name") or "")
             if label:
-                # several WebContent processes can exist; keep the biggest
                 vals[label] = max(vals.get(label, 0), foot // MB)
         vals["all"] = total // MB
-        self.peak = max(self.peak, vals.get("WebContent", 0))
+        self.peak = max(self.peak, vals.get("app", 0))
 
         moved = any(abs(vals.get(k, 0) - self.last.get(k, 0)) >= self.step for k in vals.keys() | self.last.keys())
         now = time.monotonic()
         if moved or now - self.last_print >= self.every:
             cells = [f"all={vals['all']}"] + [f"{k}={vals[k]}" for k in ORDER if k in vals]
-            print(time.strftime("%H:%M:%S"), " ".join(cells), f"(WebContent peak {self.peak})", flush=True)
+            print(time.strftime("%H:%M:%S"), " ".join(cells), f"(app peak {self.peak})", flush=True)
             self.last = vals
             self.last_print = now
 

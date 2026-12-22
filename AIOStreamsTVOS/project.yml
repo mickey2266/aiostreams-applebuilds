@@ -43,6 +43,10 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      # The renderer's licences, for the page's Licences list (AppAnswers.licenses), from scripts/fetch-renderer.sh.
+      - path: build/renderer-licenses.json
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_NAME: AIOStreams
@@ -54,11 +58,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         TARGETED_DEVICE_FAMILY: "3"
         CODE_SIGN_STYLE: Automatic
-        # The WKWebView wrapper is Objective-C, as WebKit is only reached through the runtime.
+        # libass's mask blend (App/Player/AssBlend.c), which the Swift code calls.
         SWIFT_OBJC_BRIDGING_HEADER: App/AIOStreamsTV-Bridging-Header.h
-        CLANG_ENABLE_OBJC_ARC: YES
-        # WebKit is loaded at runtime; nothing links against it.
-        GCC_WARN_UNDECLARED_SELECTOR: NO
     dependencies:
       # Continue Watching and Next Up on the home screen, embedded in PlugIns.
       - target: AIOStreamsTopShelf
@@ -68,7 +69,7 @@ targets:
       - package: AetherHost
       - package: AIOEngine
       - package: SwiftLibass
-      # The renderer spike's (App/Spike): AIOStreams' renderer, from scripts/fetch-renderer.sh.
+      # AIOStreams' renderer, which shows the page (App/Web/RendererPage.swift), from scripts/fetch-renderer.sh.
       - framework: build/Renderer.xcframework
         embed: true
       - sdk: MediaPlayer.framework

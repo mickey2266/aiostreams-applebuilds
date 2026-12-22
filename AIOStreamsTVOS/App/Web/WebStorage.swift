@@ -2,8 +2,8 @@ import Foundation
 
 /**
  * The app's copy of the page's localStorage, by origin, in the user defaults.
- * tvOS may drop a web view's data between launches, and the bridge script
- * puts back what is missing as the page starts. tvOS warns at 512 KB of an
+ * The renderer keeps the page's storage in Caches, which tvOS may empty, and the
+ * bridge (RendererBridge) puts back what is missing as the page starts. tvOS warns at 512 KB of an
  * app's user defaults and ends the app at 1 MB, so the copy is kept to a
  * budget in the bytes the defaults store, under that warning. As the working
  * aiostreams-tvos project keeps it.
@@ -48,7 +48,7 @@ final class WebStorage {
         if size > Self.maxBytes, freeCss(toFit: 0) { scheduleSave() }
     }
 
-    /// For the bridge script's `__STORAGE__`.
+    /// For the bridge's `__STORAGE__`.
     var json: String {
         JSON.string(items) ?? "null"
     }
@@ -93,7 +93,20 @@ final class WebStorage {
         costs[origin] = [:]
     }
 
-    /// A new page load, whose writes count from now on; the bridge script sends its id with each.
+    /// The copy kept for the page at `old` (the WebKit builds' `aiostv://localhost`) becomes the one for the page
+    /// at `new`, where it has none yet, so a sign-in carries over and the budget isn't spent on both.
+    func move(from old: String, to new: String) {
+        guard let entries = items[old], !entries.isEmpty else { return }
+        if items[new]?.isEmpty ?? true {
+            for (key, value) in entries { put(value, at: key, in: new) }
+        }
+        takeAll(old)
+        items[old] = nil
+        costs[old] = nil
+        scheduleSave()
+    }
+
+    /// A new page load, whose writes count from now on; the bridge sends its id with each.
     func begin() -> String {
         let id = UUID().uuidString
         load = id

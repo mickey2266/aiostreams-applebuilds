@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetches AIOStreams' renderer for the renderer spike (App/Spike): Renderer.xcframework from the renderer's
+# Fetches AIOStreams' renderer, which shows the page (App/Web/RendererPage.swift): Renderer.xcframework from the renderer's
 # release (renderer-apple.zip), checked against that release's SHA256SUMS, into build/Renderer.xcframework,
 # which project.yml embeds. The renderer's own build takes a Mac with Xcode and Rust nightly
 # (github.com/AIOStreams/renderer, scripts/apple.sh), so the app takes the released one.
@@ -28,7 +28,7 @@ found="$(find "$work/zip" -maxdepth 3 -type d -name Renderer.xcframework | head 
 mkdir -p "$out"
 rm -rf "$out/Renderer.xcframework"
 cp -R "$found" "$out/Renderer.xcframework"
-# Its licences, in the apps' list shape, for when the spike becomes more than one.
+# Its licences, in the apps' list shape, which the app adds to its own (AppAnswers.licenses).
 licences="$(find "$work/zip" -maxdepth 3 -name licenses.json | head -1)"
 [ -z "$licences" ] || cp "$licences" "$out/renderer-licenses.json"
 echo "Renderer $version: $out/Renderer.xcframework"

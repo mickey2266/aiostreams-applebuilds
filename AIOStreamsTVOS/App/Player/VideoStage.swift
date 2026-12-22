@@ -14,28 +14,27 @@ struct VideoFrame: Equatable {
     var bottomRadius: CGFloat
     /// Subtitles show in the box; trailer previews have none.
     var subtitles: Bool
-    /// Nothing of the page draws over the box while it shows (the mini player docked in a page's
-    /// preview, patches/web/0124): the video goes over the page rather than through a hole in it.
+    /// Nothing of the page draws over the box while it shows: the video goes over the page rather than
+    /// through a hole in it.
     var over = false
-    /// A trailer behind the page: the part of the box the page's hole shows (patches/web/0050). Over the
-    /// app's own wash the page's background is clear, so the video is clipped to it here, and with
-    /// `fade` its bottom and start fade out over that fraction of it, as the hole's edges did.
+    /// A trailer behind the page: the part of the box the page's hole shows. The video is clipped to it
+    /// here, and with `fade` its bottom and start fade out over that fraction of it, as the hole's edges do.
     var clip: CGRect?
     var fade: CGFloat = 0
     var rtl = false
-    /// A trailer behind the page has its picture (patches/web/0051). Until then its video shows nothing,
+    /// A trailer behind the page has its picture. Until then its video shows nothing,
     /// as the video view is black before its first frame, and with the app drawing the backdrop and the
     /// wash nothing of the page covers it any more; it fades in as the page's veil over it did.
     var playing = true
 
-    /// nil when the message holds no frame (`frame: null`), which fills the screen again. `webWidth` is the
-    /// web view's width in points: the frame is in the page's measure, and the bridge script sends the
-    /// page's width in that measure (`pageWidth`), so the two give the points per page pixel.
-    static func from(_ message: Message, webWidth: CGFloat) -> VideoFrame? {
+    /// nil when the message holds no frame (`frame: null`), which fills the screen again. `pageViewWidth` is
+    /// the page view's width in points: the frame is in the page's measure, and the bridge sends the page's
+    /// width in that measure (`pageWidth`, RendererBridge), so the two give the points per page pixel.
+    static func from(_ message: Message, pageViewWidth: CGFloat) -> VideoFrame? {
         guard let frame = message.object("frame") else { return nil }
         var scale: CGFloat = 1
-        if let page = message.number("pageWidth"), page.isFinite, page > 0, webWidth > 0 {
-            scale = webWidth / CGFloat(page)
+        if let page = message.number("pageWidth"), page.isFinite, page > 0, pageViewWidth > 0 {
+            scale = pageViewWidth / CGFloat(page)
         }
         func number(_ key: String) -> CGFloat {
             guard let value = frame.number(key), value.isFinite else { return 0 }
@@ -70,7 +69,7 @@ struct VideoFrame: Equatable {
  * preview, and trailers playing by themselves in cards, the hero and title pages (upstream's
  * `features/player/mini-player.tsx` and `features/trailers/preview.tsx`). As the Android app's
  * MiniPlayer does, the stage shrinks to the frame beneath the page, and while the frame isn't hidden a
- * rounded hole is cut through the page (a mask on the web view) so the video shows even where the
+ * rounded hole is cut through the page (the renderer's `cut`) so the video shows even where the
  * page draws. A TV has no corner card to drag (upstream's `canMinimise` is false on a TV), and the
  * remote's presses reach the page as keys, so no `player-frame` events go back to the page.
  */
@@ -79,17 +78,19 @@ final class VideoStage {
     /// Holds the video view and the subtitle overlay, which follow its bounds.
     let view = UIView()
     /// The page, which the hole is cut through.
-    weak var web: UIView? {
+    weak var page: UIView? {
         didSet { refresh(animated: false) }
     }
-    /// A trailer's shades, drawn over the trailer and under the page (ShadeStage): a video
-    /// beneath the page goes beneath them too.
-    weak var shades: UIView?
+    /// Cuts a hole in the page, in its points, with its top and bottom corner radii, or fills it in for nil.
+    var cut: (CGRect?, CGFloat, CGFloat) -> Void = { _, _, _ in }
     /// Picture in picture shows the video in the system's window, so the page keeps no hole for it.
     var pictureInPicture: () -> Bool = { false }
 
     private let subtitles: UIView
-    private let hole = CAShapeLayer()
+    /// The hole cut now, and its move to a new box, stepped with the stage's own (`cutHole`).
+    private var cutNow: CGRect?
+    private var holeMove: (from: CGRect, to: CGRect, top: CGFloat, bottom: CGFloat, start: CFTimeInterval)?
+    private var holeTicks: CADisplayLink?
     private var frame: VideoFrame?
     private var animator: UIViewPropertyAnimator?
     /// The video was last in a box the page gave: a trailer behind the page or in a card, or the docked preview.
@@ -112,8 +113,6 @@ final class VideoStage {
             pane.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(pane)
         }
-        hole.fillRule = .evenOdd
-        hole.fillColor = UIColor.black.cgColor
     }
 
     /// The page's `player-frame`; nil fills the screen again.
@@ -136,9 +135,8 @@ final class VideoStage {
     }
 
     /// The video stopped (`player-stop`). A boxed one ended: its last picture, or the black before one,
-    /// would fill the screen as its box goes, until the next video loads. Over the app's backdrop and
-    /// wash, which nothing hides then: after a trailer in a card, every title page's art was drawn
-    /// beneath it, and none showed. A trailer opened over the whole window plays on, unstopped.
+    /// would fill the screen as its box goes, until the next video loads, over the page's own art. A
+    /// trailer opened over the whole window plays on, unstopped.
     func stopped() {
         guard boxedLast, !afterTrailer else { return }
         afterTrailer = true
@@ -170,8 +168,8 @@ final class VideoStage {
         animator = nil
         let shown = frame.flatMap { pictureInPicture() ? nil : $0 }
         let target: CGRect
-        if let shown, let web {
-            target = container.convert(shown.rect, from: web)
+        if let shown, let page {
+            target = container.convert(shown.rect, from: page)
         } else {
             target = container.bounds
         }
@@ -194,8 +192,8 @@ final class VideoStage {
             view.frame = target
         }
         // A trailer behind the page, kept to its hole and faded at its edges as the hole was.
-        if let shown, shown.hidden, let clip = shown.clip, let web {
-            let inView = container.convert(clip, from: web).offsetBy(dx: -target.minX, dy: -target.minY)
+        if let shown, shown.hidden, let clip = shown.clip, let page {
+            let inView = container.convert(clip, from: page).offsetBy(dx: -target.minX, dy: -target.minY)
             view.layer.mask = FadeMask.layer(size: target.size, clip: inView,
                                              bottom: shown.fade, start: shown.fade, rtl: shown.rtl)
         } else {
@@ -215,20 +213,16 @@ final class VideoStage {
                 view.alpha = alpha
             }
         }
-        // A box nothing of the page covers goes over the page, with no hole cut. The hole is a mask on
-        // the web view, which has Core Animation draw the whole page off screen again every frame
-        // anything in it moves: Live TV's guide scrolling beside a playing channel stuttered with it.
+        // A box nothing of the page covers goes over the page, with no hole cut.
         let onTop = shown.map { $0.over && !$0.hidden } ?? false
-        if let web, web.superview === container {
+        if let page, page.superview === container {
             let above = { (other: UIView) -> Bool? in
                 container.subviews.firstIndex(of: self.view).flatMap { at in
                     container.subviews.firstIndex(of: other).map { at > $0 }
                 }
             }
-            // Beneath the page, beneath the trailer's shades too, which lie just under the page.
-            let floor = shades.flatMap { $0.superview === container ? $0 : nil } ?? web
-            if onTop, above(web) != true { container.insertSubview(view, aboveSubview: web) }
-            if !onTop, above(floor) != false { container.insertSubview(view, belowSubview: floor) }
+            if onTop, above(page) != true { container.insertSubview(view, aboveSubview: page) }
+            if !onTop, above(page) != false { container.insertSubview(view, belowSubview: page) }
         }
         cutHole(onTop ? nil : shown, animated: animated)
     }
@@ -243,39 +237,56 @@ final class VideoStage {
         return corners
     }
 
-    /// Cuts the frame's box out of the page, or puts the page back whole.
+    /// Cuts the frame's box out of the page, or puts the page back whole. The renderer's cut can't be animated,
+    /// so a box that moves has its hole stepped every frame along the stage's own move.
     private func cutHole(_ frame: VideoFrame?, animated: Bool) {
-        guard let web else { return }
+        guard page != nil else { return }
+        holeTicks?.invalidate()
+        holeTicks = nil
+        holeMove = nil
         guard let frame, !frame.hidden, frame.rect.width > 0, frame.rect.height > 0 else {
-            if web.layer.mask === hole { web.layer.mask = nil }
+            if cutNow != nil {
+                cutNow = nil
+                cut(nil, 0, 0)
+            }
             return
         }
-        let path = UIBezierPath(rect: web.bounds)
-        var corners: UIRectCorner = []
-        if frame.radius > 0 { corners.formUnion([.topLeft, .topRight]) }
-        if frame.bottomRadius > 0 { corners.formUnion([.bottomLeft, .bottomRight]) }
-        let radius = max(frame.radius, frame.bottomRadius)
-        path.append(UIBezierPath(
-            roundedRect: frame.rect,
-            byRoundingCorners: corners,
-            cornerRadii: CGSize(width: radius, height: radius)
-        ))
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        hole.frame = web.bounds
-        if animated, web.layer.mask === hole, let from = hole.path {
-            let move = CABasicAnimation(keyPath: "path")
-            move.fromValue = from
-            move.toValue = path.cgPath
-            move.duration = Self.moveSeconds
-            let (c1, c2) = Self.moveCurve
-            move.timingFunction = CAMediaTimingFunction(
-                controlPoints: Float(c1.x), Float(c1.y), Float(c2.x), Float(c2.y)
-            )
-            hole.add(move, forKey: "path")
+        let top = frame.radius, bottom = frame.bottomRadius
+        if animated, let from = cutNow, from != frame.rect {
+            holeMove = (from, frame.rect, top, bottom, CACurrentMediaTime())
+            let ticks = CADisplayLink(target: HoleTicks(self), selector: #selector(HoleTicks.tick))
+            ticks.add(to: .main, forMode: .common)
+            holeTicks = ticks
+            return stepHole()
         }
-        hole.path = path.cgPath
-        if web.layer.mask !== hole { web.layer.mask = hole }
-        CATransaction.commit()
+        cutNow = frame.rect
+        cut(frame.rect, top, bottom)
+    }
+
+    fileprivate func stepHole() {
+        guard let move = holeMove else { return }
+        let t = min(1, (CACurrentMediaTime() - move.start) / Self.moveSeconds)
+        // Near the stage's own ease out (`moveCurve`).
+        let eased = CGFloat(1 - pow(1 - t, 3))
+        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * eased }
+        let rect = CGRect(x: mix(move.from.minX, move.to.minX), y: mix(move.from.minY, move.to.minY),
+                          width: mix(move.from.width, move.to.width), height: mix(move.from.height, move.to.height))
+        cutNow = t >= 1 ? move.to : rect
+        cut(cutNow, move.top, move.bottom)
+        if t >= 1 {
+            holeTicks?.invalidate()
+            holeTicks = nil
+            holeMove = nil
+        }
+    }
+}
+
+/// The display link's target, so it doesn't hold the stage.
+private final class HoleTicks: NSObject {
+    weak var stage: VideoStage?
+    init(_ stage: VideoStage) { self.stage = stage }
+
+    @objc func tick() {
+        MainActor.assumeIsolated { stage?.stepHole() }
     }
 }

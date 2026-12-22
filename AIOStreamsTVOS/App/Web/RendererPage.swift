@@ -1,32 +1,24 @@
-#if canImport(Renderer)
 import Renderer
 import UIKit
 
-/// The renderer spike's switch (App/Spike), for the next launch: the page in AIOStreams' renderer, in place of WebKit.
-enum RendererSpike {
-    nonisolated static var isOn: Bool {
-        get { UserDefaults.standard.bool(forKey: "rendererSpike") }
-        set { UserDefaults.standard.set(newValue, forKey: "rendererSpike") }
-    }
+/// The renderer's own log, `renderer.log`, and the run before's beside it.
+enum RendererLog {
+    static let folder = AppFolders.caches.appendingPathComponent("renderer-log", isDirectory: true)
 
-    /// Where the renderer keeps its log, `renderer.log`, and the run before's beside it.
-    static let logFolder = AppFolders.caches.appendingPathComponent("renderer-spike", isDirectory: true)
-
-    /// The renderer's own log, its last lines, for the app menu's report.
-    static func logTail(_ count: Int) -> [String] {
-        guard let text = try? String(contentsOf: logFolder.appendingPathComponent("renderer.log"), encoding: .utf8) else { return [] }
+    /// Its last lines, for the app menu's report.
+    static func tail(_ count: Int) -> [String] {
+        guard let text = try? String(contentsOf: folder.appendingPathComponent("renderer.log"), encoding: .utf8) else { return [] }
         return text.split(separator: "\n").suffix(count).map { String($0.prefix(200)) }
     }
 }
 
 /**
- * The page in AIOStreams' renderer (github.com/AIOStreams/renderer, scripts/fetch-renderer.sh), where
- * MainViewController otherwise has WebKit (AIOWebView): see-through, over the player and its stages,
- * with this app's bridge for the renderer (`RendererBridge`), so the page plays through the app's player
- * and its messages reach the app as WebKit's do.
+ * The page in AIOStreams' renderer (github.com/AIOStreams/renderer, scripts/fetch-renderer.sh): see-through,
+ * over the player, with this app's bridge (`RendererBridge`), so the page plays through the app's player and
+ * its messages reach the app.
  *
- * The renderer runs no script the app hands it, as WebKit does: the app's calls into the page
- * (`window.__aioReceive(...)` and the like) go as messages, which the bridge runs (`evaluate`).
+ * The renderer runs no script the app hands it: the app's calls into the page (`window.__aioReceive(...)`
+ * and the like) go as messages, which the bridge runs (`evaluate`). It shows the page once a launch.
  */
 final class RendererPage: NSObject, RendererViewListener {
     let view = RendererView(frame: UIScreen.main.bounds)
@@ -42,7 +34,7 @@ final class RendererPage: NSObject, RendererViewListener {
         self.root = root
         super.init()
         view.backgroundColor = .clear
-        // What the page leaves unpainted shows the player and the stages beneath, as WebKit's page does.
+        // What the page leaves unpainted shows the player beneath.
         view.isSeeThrough = true
         view.listener = self
     }
@@ -50,16 +42,16 @@ final class RendererPage: NSObject, RendererViewListener {
     func start(startScript: String) {
         guard !started else { return }
         started = true
-        try? FileManager.default.createDirectory(at: RendererSpike.logFolder, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: RendererLog.folder, withIntermediateDirectories: true)
         // Before any page starts; the run before's crash, if one ended it, comes back as a report.
-        if let crash = RendererView.log(toFolder: RendererSpike.logFolder.path) {
+        if let crash = RendererView.log(toFolder: RendererLog.folder.path) {
             EngineLogBook.note("[renderer] the last run crashed: \(crash)")
         }
         EngineLogBook.note("[renderer] starting \(RendererBridge.address) from \(root.lastPathComponent)")
         view.startFolder(root.path, address: RendererBridge.address, port: RendererBridge.port, startScript: startScript)
     }
 
-    /// Runs `script` in the page, through the bridge, as WebKit's `evaluateJavaScript` would.
+    /// Runs `script` in the page, through the bridge.
     func evaluate(_ script: String) {
         guard started, let json = JSON.string(["__aioEval": script]) else { return }
         view.send(json)
@@ -68,6 +60,11 @@ final class RendererPage: NSObject, RendererViewListener {
     /// Whether the page takes `press`: OK, Play/Pause and the rest; the arrows go through tvOS's focus to it.
     func take(_ press: UIPress, isDown: Bool) -> Bool {
         view.take(press, isDown: isDown)
+    }
+
+    /// A hole in the page for the video beneath it, in the view's points, or none.
+    func cut(_ hole: CGRect?, top: CGFloat, bottom: CGFloat) {
+        view.cut(hole ?? .null, topRadius: top, bottomRadius: bottom)
     }
 
     var summary: String {
@@ -93,4 +90,3 @@ final class RendererPage: NSObject, RendererViewListener {
         onFailed?(reason)
     }
 }
-#endif

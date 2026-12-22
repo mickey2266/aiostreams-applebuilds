@@ -40,10 +40,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
-        // Takes the remote before WebKit's content view, which is first responder.
-        let window = AppWindow(windowScene: scene)
+        // The remote reaches the page through tvOS's focus and MainViewController's presses.
+        let window = UIWindow(windowScene: scene)
         window.rootViewController = main
-        window.remote = main
         window.backgroundColor = .black
         window.makeKeyAndVisible()
         self.window = window

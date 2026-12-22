@@ -12,13 +12,10 @@ import time
 
 MB = 1024 * 1024
 WANT = {
-    "com.apple.WebKit.WebContent": "WebContent",
     "AIOStreams": "app",
     "backboardd": "backboardd",
     "mediaplaybackd": "mediaplaybackd",
     "videocodecd": "videocodecd",
-    "com.apple.WebKit.GPU": "WebKitGPU",
-    "com.apple.WebKit.Networking": "WebKitNet",
 }
 
 try:

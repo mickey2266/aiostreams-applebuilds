@@ -1,0 +1,21 @@
+diff --git a/packages/web/src/lib/playback/player-choice.ts b/packages/web/src/lib/playback/player-choice.ts
+index b3890cc..5606fc0 100644
+--- a/packages/web/src/lib/playback/player-choice.ts
++++ b/packages/web/src/lib/playback/player-choice.ts
+@@ -1,5 +1,6 @@
+ import { t } from '@lingui/core/macro';
+ import { currentHost } from '@/lib/hosts';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { settings } from '@/lib/settings';
+ import { storage } from '@/lib/storage';
+ 
+@@ -135,6 +136,9 @@ migrate();
+ 
+ function platform(): Platform | null {
+   if (currentHost().app?.system === 'macos') return 'macos';
++  // The Apple TV app offers the iOS players (Infuse, VLC), which tvOS has too: in AIOStreams' renderer its
++  // user agent says Apple TV, not iPad (AIOStreamsTVOS).
++  if (appleTv()) return 'ios';
+   const ua = navigator.userAgent;
+   if (/android/i.test(ua)) return 'android';
+   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';

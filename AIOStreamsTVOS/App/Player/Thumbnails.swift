@@ -8,7 +8,8 @@ import QuartzCore
  * Seek-bar thumbnails, answering the page's `player-thumbnail` asks as
  * AIOStreams' desktop and Android apps do: a keyframe's picture for the
  * position, the newest ask wins, the picture in `showingMs` isn't sent again,
- * and each picture is a JPEG the page loads from `/thumbnail/<file>-<ms>.jpg`.
+ * and each picture is a JPEG sent to the page as a `data:` address, as the renderer serves nothing
+ * under the page's own address but the web build.
  *
  * Where the player already holds the position, the engine makes the picture
  * from that (`scrubThumbnail`), asking the source for nothing. Elsewhere
@@ -284,9 +285,9 @@ final class Thumbnails {
     private func answer(_ ms: Int64?) {
         guard let url else { return }
         var message: Message = ["type": "player-thumbnail", "url": url, "src": NSNull()]
-        if let ms {
+        if let ms, let jpeg = ThumbnailStore.image(path(ms)) {
             message["positionMs"] = Double(ms)
-            message["src"] = path(ms)
+            message["src"] = "data:image/jpeg;base64," + jpeg.base64EncodedString()
         }
         send(message)
     }
@@ -352,7 +353,7 @@ enum ThumbnailStore {
         while order.count > kept { images.removeValue(forKey: order.removeFirst()) }
     }
 
-    /// For the web view's scheme handler.
+    /// A kept picture, by its path.
     static func image(_ path: String) -> Data? {
         lock.lock()
         defer { lock.unlock() }
