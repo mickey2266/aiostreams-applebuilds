@@ -352,9 +352,10 @@ What changed from the WebKit builds, on this branch:
 - **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web
   app marks a grid's cards off the screen for the arrows to skip, and once more titles had loaded, the older cards
   kept the mark for good: on the way back up focus slipped sideways, then jumped to the page's top.
-- **Fast scrolling:** quick swipes bring up tvOS's bar at the right, which scrolls the renderer's invisible focus grid,
-  not the page, so the page stood still until it went. From the fork's `tv-0.6.0-6` the page follows the grid row by
-  row. The app logs how far the grid went (`[renderer] tvOS's fast scrolling moved the focus grid`).
+- **Fast scrolling:** quick swipes bring up a tvOS bar that scrolls the renderer's invisible focus grid, not the page, so
+  the page stood still until it went. In the fork (`tv-0.6.0-7`) the page follows the grid row by row, fast scrolling
+  ends once the grid has been still for 0.6 s, and the bar isn't drawn, as it was as long as the grid rather than the
+  page. The app logs how far the grid went (`[renderer] tvOS's fast scrolling moved the focus grid`).
 - **Scrolling by held or quick steps** goes at one even speed (`patches/web/0184-tvos-quick-steps-scroll-at-one-even-speed.patch`):
   the focus grid sends every step as a press of its own, never as a held key's repeat, so the page eased each
   row to rest and a long grid surged with every one. Steps under 320 ms apart now carry one motion on from its
@@ -405,7 +406,7 @@ What changed from the WebKit builds, on this branch:
     page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
     grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
-  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-6`): AIOStreams' v0.6.0 with the
+  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-7`): AIOStreams' v0.6.0 with the
   picture queue's fix (below) and the artwork background's wash, published by the fork's Apple TV
   workflow. It checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
   `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
