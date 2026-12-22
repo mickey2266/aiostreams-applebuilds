@@ -1009,6 +1009,34 @@ enum RendererBridge {
     });
   } catch (error) {}
 
+  /*
+   * The page's Casual and Cursive subtitle fonts are CSS stacks of faces tvOS doesn't have ("Comic Sans MS" and "Segoe
+   * Script" first), so its previews drew both in the sans serif. The app draws those subtitles with its own (App/Fonts,
+   * SIL Open Font License), which the web build carries in app-fonts/ (scripts/fetch-web.sh), under the names the page
+   * asks for.
+   */
+  try {
+    var face = function (family, file, weight, style) {
+      return (
+        '@font-face{font-family:"' + family + '";src:url("/app-fonts/' + file + '") format("truetype");' +
+        'font-weight:' + weight + ';font-style:' + style + '}'
+      );
+    };
+    var fonts = document.createElement('style');
+    fonts.textContent =
+      face('Comic Sans MS', 'ComicNeue-Regular.ttf', '100 600', 'normal') +
+      face('Comic Sans MS', 'ComicNeue-Bold.ttf', '700 900', 'normal') +
+      face('Comic Sans MS', 'ComicNeue-Italic.ttf', '100 600', 'italic') +
+      face('Comic Sans MS', 'ComicNeue-BoldItalic.ttf', '700 900', 'italic') +
+      face('Segoe Script', 'DancingScript.ttf', '400 700', 'normal');
+    (document.head || document.documentElement).appendChild(fonts);
+  } catch (error) {}
+
+  // A hook for custom CSS written for this app alone, as the page poses as the Android TV app (`data-host`).
+  try {
+    document.documentElement.setAttribute('data-tvos', '');
+  } catch (error) {}
+
   // The page's errors, for the app menu's report.
   window.addEventListener('error', function (event) {
     post({ type: 'web-error', message: String((event && (event.message || event.error)) || 'error') });

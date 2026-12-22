@@ -328,9 +328,13 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 110 that remain.
+  draws all its own art. See `patches/web` for the 111 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
+- **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
+  a row's cards are numbered (`data-index`) for themes, a catalog nothing shows keeps only its first two pages, and
+  the docked preview is measured only for scrolls that move it. In the bridge: `data-tvos` on the page for custom CSS,
+  and the Casual and Cursive subtitle fonts in the page's previews (`app-fonts/`, `scripts/fetch-web.sh`).
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
   shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). In a dialog (the versions dialog), its box
   is as tall as the screen from the dialog's top, trimmed by the dialog: stretched to the dialog's edges it
@@ -373,7 +377,8 @@ What changed from the WebKit builds, on this branch:
   highlighted entry, so the renderer never opens its keyboard there. As in the WebKit app, OK picks the
   highlighted entry, and with nothing highlighted opens tvOS's full-screen keyboard (`FieldKeyboard`); so does
   Up from the top entry, but not a held Up. The keyboard types into the field as it goes (`tvos-keyboard`).
-- **Not there yet:** Font from a link (it needed WebKit's scheme handler), and the app menu's Reload and
+- **Not there yet:** starting with custom CSS off after a theme keeps the page from loading (`?safe`), Font from a
+  link (it needed WebKit's scheme handler), and the app menu's Reload and
   Reload without custom CSS (the renderer shows one page a launch).
 - **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
   `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
