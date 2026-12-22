@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 112 that remain.
+  draws all its own art. See `patches/web` for the 113 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -349,6 +349,9 @@ What changed from the WebKit builds, on this branch:
   0.1 s over. The fork's does from `tv-0.6.0-5`; with any other the page makes its own.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
+- **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web
+  app marks a grid's cards off the screen for the arrows to skip, and once more titles had loaded, the older cards
+  kept the mark for good: on the way back up focus slipped sideways, then jumped to the page's top.
 - **Fast scrolling:** quick swipes bring up tvOS's bar at the right, which scrolls the renderer's invisible focus grid,
   not the page, so the page stood still until it went. From the fork's `tv-0.6.0-6` the page follows the grid row by
   row. The app logs how far the grid went (`[renderer] tvOS's fast scrolling moved the focus grid`).
