@@ -684,7 +684,9 @@ final class AetherPlayer {
         let passthrough = asksPassthrough(request)
         options.audioBitstreamPassthroughCodecs = passthrough ? Self.bitstreamCodecs(settings.bitstreamFormats) : []
         options.audioBitstreamDTSHDHighBitRate = passthrough && settings.bitstreamDtsHdHbr
-        // Remote IO's undocumented media clock (property 2024), which the engine leaves unset unless asked since #1377:
+        // Remote IO's undocumented media clock (property 2024), which the engine leaves unset unless asked since #1377,
+        // and compiles only with the BitstreamMediaClock trait (AetherHost/Package.swift) since #1384. Eight channels need it;
+        // stereo would get the HDMI clock without it from a silent Atmos clip, about two seconds later. It's
         // on for passthrough, as a Samsung HW-Q990F needed it to lock on the first play after a restart.
         options.audioBitstreamMediaClock = passthrough
         options.audioShaping = shaping

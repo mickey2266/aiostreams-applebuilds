@@ -9,8 +9,13 @@ import PackageDescription
  * A new pin also goes to the iOS packages (Packages/AetherEngineFeatures, Packages/AetherEngineHeights) and to
  * both apps' licence links, which name the commit (AppSupport.swift here, AIOStreams/Sources/Support.swift).
  *
- * The commit is the app's fork's `main` (mickey2266/AetherEngine, e31114e1): upstream's main (ffc58046, unreleased)
- * merged into the fork's commits. Since the last pin, Play/Pause on the Siri Remote resumes a paused bitstream title
+ * The commit is the app's fork's `main` (mickey2266/AetherEngine, bc7eb7f7): upstream's main (14cde3c5, unreleased)
+ * merged into the fork's commits. Since the last pin, Remote IO's media clock property is only compiled with the
+ * `BitstreamMediaClock` trait, which this package turns on (below), and stereo bitstreams can get the HDMI clock
+ * from a short silent Atmos clip instead. With the property set, as the app sets it, stereo skips that clip. A
+ * decoded title loaded right over a bitstream title also gets the old sample rate back (#1384, AE#1302). Before it,
+ * the fork's `main` (e31114e1) was upstream's main (ffc58046, unreleased) merged into the fork's commits. In it,
+ * Play/Pause on the Siri Remote resumes a paused bitstream title
  * (#1385), and a seek out of the buffer on open-GOP MP4 keeps the clock on the picture (#1379). Remote IO's media
  * clock stays opt-in, and the app still asks for it for passthrough. Before it, the fork's `main` (7ba8b911) was
  * upstream's main (6d693374, unreleased) merged into the fork's commits. That leaves Remote IO's undocumented media clock unset unless
@@ -80,7 +85,11 @@ import PackageDescription
  * `DolbyVisionFelCurves` is built in too, for the page's Dolby Vision profile 7
  * FEL switch (off by default, `AetherPlayer.options`): the engine's fold of a
  * FEL enhancement layer into the profile 8.1 curves is on by default with that
- * trait, so the app turns it off unless the switch is on. The other optional
+ * trait, so the app turns it off unless the switch is on. `BitstreamMediaClock`
+ * is built in too: it compiles Remote IO's undocumented clock property, which
+ * `audioBitstreamMediaClock` sets for passthrough. Without the trait TrueHD
+ * decodes and DTS-HD goes in stereo. It is not a public API, which is fine for
+ * a sideloaded app but not for an App Store build. The other optional
  * components (Dolby Vision dual layer, still reshaping) stay off. XcodeGen can't set a package's traits, which is why this package exists.
  */
 let package = Package(
@@ -90,8 +99,8 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "e31114e1826ee0af32a53ef66edf417d2ad957f1",
-                 traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves"]),
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "bc7eb7f706bc40865555cf59f81f7b050e242c62",
+                 traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves", "BitstreamMediaClock"]),
     ],
     targets: [
         .target(
