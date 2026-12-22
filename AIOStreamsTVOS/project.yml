@@ -68,6 +68,9 @@ targets:
       - package: AetherHost
       - package: AIOEngine
       - package: SwiftLibass
+      # The renderer spike's (App/Spike): AIOStreams' renderer, from scripts/fetch-renderer.sh.
+      - framework: build/Renderer.xcframework
+        embed: true
       - sdk: MediaPlayer.framework
       - sdk: AVFoundation.framework
       - sdk: AVKit.framework

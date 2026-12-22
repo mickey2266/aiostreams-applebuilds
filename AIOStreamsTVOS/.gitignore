@@ -5,6 +5,10 @@
 # The web app's build, from scripts/fetch-web.sh
 WebBuild/
 
+# The renderer spike's Renderer.xcframework, from scripts/fetch-renderer.sh
+build/Renderer.xcframework
+build/renderer-licenses.json
+
 # The engine's Rust build, and its xcframework, from scripts/build-engine.sh
 Engine/target/
 Engine/vendor/

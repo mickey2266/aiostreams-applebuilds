@@ -326,6 +326,25 @@ closes first, Back stops the test video, and the menu reports on it as on any vi
   SDR, trailers, and titles within the peak or without metadata keep their route; the engine logs
   one `[VideoProcessing]` line why, and turns the tone map off for a video the Apple TV falls behind on.
 
+### Renderer spike
+
+A trial of [AIOStreams' renderer](https://github.com/AIOStreams/renderer), which upstream's TV apps show the
+web app with instead of a browser, in place of WebKit (`App/Spike/RendererSpikeViewController.swift`). Off
+unless switched on: the app menu's **Spike: show the page in the new renderer from the next launch**, then
+close and open the app. Holding Play/Pause there opens the spike's menu, with the app's memory, the page's
+messages, the end of the renderer's log, and the way back to the web view from the next launch.
+
+- **What it is:** the app's web build in a `RendererView`, the remote's presses handed to it and the arrows
+  to its own focus grid. The page is told it's a TV app on the renderer (upstream's `bridge.js` with a TV's
+  facts), so it lays itself out for a TV and draws its own art.
+- **What it isn't, yet:** none of this app's bridge (`BridgeScript.swift`), so no player, settings of the
+  app's, Top Shelf or anything the page asks of the app; those go unanswered and are counted. Menu goes to the
+  page, so Home leaves the app.
+- **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from the renderer's
+  release (v0.6.0), checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` in `build/`,
+  which `project.yml` embeds; CI runs it before generating the project. The renderer's own build takes a Mac
+  with Xcode and Rust nightly. It's AGPL-3.0-only, like the torrent and usenet engine.
+
 ### Subtitles
 
 The engine decodes them, text, ASS and PGS, DVB and DVD pictures, and the app draws them over the

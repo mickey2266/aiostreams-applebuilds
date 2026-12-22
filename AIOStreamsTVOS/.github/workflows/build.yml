@@ -76,6 +76,9 @@ jobs:
           path: Engine/Cargo.lock
           if-no-files-found: warn
 
+      - name: Fetch the renderer
+        run: bash scripts/fetch-renderer.sh
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen

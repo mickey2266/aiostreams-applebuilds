@@ -519,11 +519,26 @@ final class MainViewController: UIViewController, RemoteReceiver {
                     : "Dolby primer on from the next video: for surround that plays as stereo")
             },
             AppMenu.Action(title: "Reset the app's data", destructive: true) { [weak self] in self?.confirmReset() },
+        ] + spikeActions + [
             AppMenu.Action(title: "Close", destructive: false) {},
         ])
         // However it closed: an action, Close or Menu.
         menu.closed = { [weak self] in self?.web?.focusPage() }
         present(menu, animated: true)
+    }
+
+    /// The renderer spike's switch (App/Spike), for the next launch; none in a build without the renderer.
+    private var spikeActions: [AppMenu.Action] {
+        #if canImport(Renderer)
+        return [AppMenu.Action(title: "Spike: show the page in the new renderer from the next launch", destructive: false) {
+            [weak self] in
+            RendererSpikeViewController.isOn = true
+            self?.flashStatus("The renderer spike shows the page from the next launch: close the app and open it again. "
+                + "Hold Play/Pause there for its menu and the way back.")
+        }]
+        #else
+        return []
+        #endif
     }
 
     /// The first line of a shared or sent report: the app, the system and when.

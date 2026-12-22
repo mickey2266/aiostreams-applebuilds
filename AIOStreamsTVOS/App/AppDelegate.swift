@@ -35,13 +35,32 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 /// The app's one window: the page, the player beneath it, and the remote.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private let main = MainViewController()
+    private lazy var main = MainViewController()
+    /// The renderer spike shows the page instead (App/Spike), switched on from the app menu. Read once, as the
+    /// launch starts: switched off in the spike, it takes effect from the next.
+    private let spike: Bool = {
+        #if canImport(Renderer)
+        return RendererSpikeViewController.isOn
+        #else
+        return false
+        #endif
+    }()
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         // Takes the remote before WebKit's content view, which is first responder.
         let window = AppWindow(windowScene: scene)
+        #if canImport(Renderer)
+        if spike {
+            // The remote goes the usual way, to the spike's view, with no page of this app's beneath it.
+            window.rootViewController = RendererSpikeViewController()
+            window.backgroundColor = .black
+            window.makeKeyAndVisible()
+            self.window = window
+            return
+        }
+        #endif
         window.rootViewController = main
         window.remote = main
         window.backgroundColor = .black
@@ -55,16 +74,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// `aiostreams://` links, such as an external player handing back where it stopped, or a Top Shelf title.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard !spike else { return }
         for context in URLContexts {
             main.receiveLink(context.url.absoluteString)
         }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
+        guard !spike else { return }
         main.appWillResignActive()
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        guard !spike else { return }
         main.appDidBecomeActive()
     }
 
@@ -74,6 +96,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
      * hands the answer on for the Top Shelf. A few seconds more awake let it.
      */
     func sceneDidEnterBackground(_ scene: UIScene) {
+        guard !spike else { return }
         main.appDidEnterBackground()
         endBackgroundTask()
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "top-shelf") { [weak self] in

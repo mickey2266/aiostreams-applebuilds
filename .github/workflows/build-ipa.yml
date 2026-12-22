@@ -161,6 +161,9 @@ jobs:
           export PATH="$HOME/.cargo/bin:$PATH"
           bash scripts/build-engine.sh
 
+      - name: Fetch the renderer
+        run: bash scripts/fetch-renderer.sh
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
