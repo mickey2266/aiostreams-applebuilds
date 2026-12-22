@@ -49,6 +49,25 @@ final class RendererPage: NSObject, RendererViewListener {
         }
         EngineLogBook.note("[renderer] starting \(RendererBridge.address) from \(root.lastPathComponent)")
         view.startFolder(root.path, address: RendererBridge.address, port: RendererBridge.port, startScript: startScript)
+        hideScrollBars()
+    }
+
+    /**
+     * The renderer's focus grid is a long, invisible collection view inside its view, which tvOS's focus moves
+     * through for the arrows. Pressed quickly, tvOS took that for fast scrolling and drew its fast-scroll bar (a
+     * dotted track with a knob) over the page, as the renderer leaves it on (renderer v0.6.0). Off here, and the
+     * ordinary scroll indicators with it.
+     */
+    private func hideScrollBars() {
+        var views: [UIView] = [view]
+        while let next = views.popLast() {
+            if let scroll = next as? UIScrollView {
+                scroll.indexDisplayMode = .alwaysHidden
+                scroll.showsVerticalScrollIndicator = false
+                scroll.showsHorizontalScrollIndicator = false
+            }
+            views += next.subviews
+        }
     }
 
     /// Runs `script` in the page, through the bridge.
