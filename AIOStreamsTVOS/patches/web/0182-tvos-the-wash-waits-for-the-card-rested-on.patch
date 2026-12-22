@@ -1,0 +1,29 @@
+diff --git a/packages/web/src/lib/artwork/background.ts b/packages/web/src/lib/artwork/background.ts
+index 16798a7..671c03c 100644
+--- a/packages/web/src/lib/artwork/background.ts
++++ b/packages/web/src/lib/artwork/background.ts
+@@ -198,14 +198,23 @@ let cut: string | undefined;
+ /** A dialog's title over the card rested on, over the page's own. */
+ const wanted = () => held ?? newest(true) ?? selectedSrc ?? newest(false);
+ 
++/**
++ * The card rested on last, once focus has moved to another card. Where no
++ * worker makes the wash it can take longer than the next card's rest, and
++ * shown then it trails one card behind; the next card's rest asks for its own.
++ */
++const leftBehind = (src: string) =>
++  src === selectedSrc && restingOn !== undefined && restingOn !== src;
++
+ function apply() {
+   const src = wanted();
+   // A page without art keeps the last.
+   if (paused || !src || src === frame?.src || src === making) return;
++  if (leftBehind(src)) return;
+   making = src;
+   void frameOf(src).then((next) => {
+     if (making === src) making = undefined;
+-    if (!next || paused || wanted() !== src) {
++    if (!next || paused || wanted() !== src || leftBehind(src)) {
+       if (next) retire(next);
+       if (next && wanted() !== src) apply();
+       return;

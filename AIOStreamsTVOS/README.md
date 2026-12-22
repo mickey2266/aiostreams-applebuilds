@@ -331,18 +331,18 @@ What changed from the WebKit builds, on this branch:
   draws all its own art. See `patches/web` for the 106 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
-- **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
-  renderer's layout) honours only among a stacking context's own children. The bridge makes the background's
-  box one (`z-index: 0`), or it showed the poster before the focused one. Its canvases are made as tall as
-  the screen and trimmed by their box: their `height: 100%` wasn't resolved in the versions dialog, and they
-  took their own 16:9 shape there, short of its bottom.
-- **The focus grid** the renderer turns tvOS's focus moves into arrows with reaches 100 rows from its middle
-  and goes back there only after 1.5 s without a move, so a fast scroll through a long grid ran into its edge
-  and stopped for those 1.5 s. Past halfway to an edge, the app sends it back at once (`RendererPage`).
-- **Shades over title art and the hero** are drawn as plain gradients of the theme's colour
-  (`patches/web/0181-tvos-shades-drawn-as-gradients.patch`) rather than the colour behind a gradient mask,
-  which the renderer drew short of full strength: a title page's art ended in a hard edge. A browser draws
-  the two the same.
+- **The artwork background** waits for the card focus rests on
+  (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). With no worker, the renderer makes
+  a wash on the page's thread, slowly enough that moving on about once a second showed each card's wash on
+  the next card. A wash finished after focus has moved to another card is kept for later, not shown.
+- **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
+  1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
+  inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
+  The app takes focus back to the grid's middle at once from the index, and from a cell past halfway to an
+  edge (`RendererPage.focusMoved`).
+- **Title art and the hero's art** lose the 2 px fade at their bottom: the renderer's gradient mask left the
+  3 rows above it unshaded, a bright line along the art's bottom. The fade is upstream's guard against GPUs
+  that draw the art's last row past the shade, which the renderer doesn't do.
 - **A trailer behind the page** (a card's, the hero's, a title page's): upstream masks a hole in the page's
   background for it with an SVG picture, which the renderer doesn't apply, so the theme's colour covered the
   trailer. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
@@ -388,16 +388,15 @@ proven out, and then out of the app:
 | Bug | Workaround in the app | Where the fix belongs |
 | --- | --- | --- |
 | tvOS's fast-scroll bar shows over the page on a quick Down | `RendererPage.hideScrollBars` | `apple/FocusGrid.m`: `indexDisplayMode` hidden |
-| A fast scroll reaches the focus grid's edge and stops for 1.5 s | `RendererPage.focusMoved` re-centres it past halfway | `apple/FocusGrid.m` |
+| Quick swipes put tvOS in fast-scroll mode, which takes focus from the grid's cells, so arrows do nothing for a couple of seconds | `RendererPage.focusMoved` takes focus back to the grid's middle (and re-centres past halfway to an edge) | `apple/FocusGrid.m` |
 | `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
-| `z-index` is ignored on positioned boxes whose parent isn't a stacking context | The bridge gives the artwork background's box `z-index: 0` | `patches/blitz.patch` (Blitz's paint order) |
-| `height: 100%` isn't resolved in a box sized by its insets (inferred) | The bridge makes the artwork background's canvases `100vh` | Blitz's layout |
-| A colour behind a gradient mask is drawn short of full strength | `patches/web/0181-tvos-shades-drawn-as-gradients.patch` | `crates/paint` (the mask's fast path) |
+| A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art | `crates/paint` (the mask's fast path) |
 | An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
-Not the renderer's: a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
+Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
+moved on; `patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`), a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
 app's; worked around in the bridge), and the iOS players, picked by a user agent the renderer reports as an
 Apple TV (`patches/web/0180-tvos-renderer-offers-the-ios-players.patch`).
 

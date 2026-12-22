@@ -915,23 +915,15 @@ enum RendererBridge {
   });
 
   /*
-   * The artwork background (`ArtWash`) keeps two canvases and brings the new one up with z-index 1 over the last's 0.
-   * Blitz, the renderer's layout, orders positioned boxes by z-index only within a stacking context's own children;
-   * elsewhere it paints them in tree order, so the second canvas always lay over the first, and every other wash went
-   * beneath the last one: the background showed the poster before. z-index 0 makes the background's box a stacking
-   * context there, as it changes nothing in a browser; in :where(), so a box's own z-index class still wins.
+   * The art behind a title page and Home's hero fades out over its last 2 px (a gradient mask), for GPUs that draw the
+   * art's last row past the shade over it. The renderer doesn't do that, but its mask leaves the 3 rows above those
+   * 2 px unshaded, a bright line along the art's bottom; without the mask there's none.
    */
   try {
-    var washStack = document.createElement('style');
-    /*
-     * And its canvases as tall as the screen, which its box (overflow hidden) trims: their height of 100% of a box sized
-     * only by its insets, in a dialog as tall as its content, wasn't resolved, and a canvas then took its own 16:9
-     * shape across the box, so the versions dialog's wash stopped short of its bottom. The screen is 16:9, so the
-     * page's own wash is as before.
-     */
-    washStack.textContent =
-      ":where([data-ui='art-wash']){z-index:0}" + "[data-ui='art-wash']>canvas{top:0!important;height:100vh!important}";
-    (document.head || document.documentElement).appendChild(washStack);
+    var artEdge = document.createElement('style');
+    artEdge.textContent =
+      "[data-ui='item-backdrop'],[data-ui='hero-art']{-webkit-mask-image:none!important;mask-image:none!important}";
+    (document.head || document.documentElement).appendChild(artEdge);
   } catch (error) {}
 
   /*

@@ -52,25 +52,33 @@ final class RendererPage: NSObject, RendererViewListener {
     private var recentring = false
 
     /**
-     * The renderer's focus grid (renderer v0.6.0) is a square of invisible cells that tvOS's focus moves through for the
-     * arrows, 100 rows and columns each way from its middle, and it goes back to the middle only after 1.5 s without a
-     * move. Scrolling quickly through a long grid, with swipes that move focus several cells at once, reached its edge
-     * first: Down went nowhere, and the page stopped until the 1.5 s had passed. Past halfway to an edge, it goes back to
-     * the middle at once, by a move of the app's own, which has no heading, so the page hears no arrow of it.
+     * The renderer's focus grid (renderer v0.6.0) is a collection view of invisible cells that tvOS's focus moves through
+     * for the arrows. Its moves to a cell are the page's steps, and it goes back to its middle only after 1.5 s resting on
+     * a cell. Two ways out of that, each taken back to the middle at once, by a move of the app's own, which has no
+     * heading, so the page hears no arrow of it:
+     * - Quick swipes down a long scroll view put tvOS in its fast-scroll mode, which moves focus to an index of its own
+     *   inside the grid, hidden or not (hiding it, `hideScrollBars`, only hides it). No cell has focus there, so the
+     *   page hears nothing and the 1.5 s never starts: every arrow did nothing until tvOS left the mode a couple of
+     *   seconds later. Focus on anything in the grid that isn't a cell is that index.
+     * - Past halfway to an edge, before swipes that move focus several cells at once reach it.
      */
     @MainActor private func focusMoved(_ note: Notification) {
         guard !recentring,
               let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext,
-              let cell = context.nextFocusedView as? UICollectionViewCell,
-              let grid = cell.superview as? UICollectionView, grid.isDescendant(of: view),
-              let at = grid.indexPath(for: cell)
+              let next = context.nextFocusedView, next.isDescendant(of: view),
+              let grid = Self.grid(holding: next)
         else { return }
         let count = grid.numberOfItems(inSection: 0)
         let across = Int(Double(count).squareRoot().rounded())
         guard across > 0, across * across == count else { return }
         let middle = across / 2
-        let row = at.item / across, column = at.item % across
-        guard abs(row - middle) > middle / 2 || abs(column - middle) > middle / 2 else { return }
+        if let cell = next as? UICollectionViewCell {
+            guard let at = grid.indexPath(for: cell) else { return }
+            let row = at.item / across, column = at.item % across
+            guard abs(row - middle) > middle / 2 || abs(column - middle) > middle / 2 else { return }
+        } else {
+            EngineLogBook.note("[renderer] tvOS's fast scrolling took focus; back to the focus grid")
+        }
         recentring = true
         // After this update has finished: a focus change from inside one is refused.
         DispatchQueue.main.async { [weak self, weak grid] in
@@ -81,6 +89,13 @@ final class RendererPage: NSObject, RendererViewListener {
             grid.setNeedsFocusUpdate()
             grid.updateFocusIfNeeded()
         }
+    }
+
+    /// The collection view a focused view is in: the focus grid, for its cells and for tvOS's fast-scroll index.
+    private static func grid(holding focused: UIView) -> UICollectionView? {
+        var above = focused.superview
+        while let view = above, !(view is UICollectionView) { above = view.superview }
+        return above as? UICollectionView
     }
 
     func start(startScript: String) {
