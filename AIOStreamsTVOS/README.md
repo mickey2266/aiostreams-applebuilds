@@ -331,17 +331,14 @@ What changed from the WebKit builds, on this branch:
   draws all its own art. See `patches/web` for the 106 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
-- **The artwork background** is made from the picture the card shows, not the title's backdrop
-  (`patches/web/0183-tvos-the-wash-comes-from-the-cards-own-picture.patch`). The renderer loads every
-  picture through one queue, four at a time, so a backdrop waited behind every poster still loading: up to
-  20 s on a TV. A picture the page already has skips the queue, and one it's still loading is shared. A wash
-  finished after focus has moved to another card is kept for later, not shown
-  (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`).
+- **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
+  shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). Its backdrop came up to 20 s
+  late behind the posters still loading, which the fork's picture queue fixes (below).
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
   1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
   inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
-  The app takes focus back to the grid's middle at once from the index, and from a cell past halfway to an
-  edge (`RendererPage.focusMoved`).
+  The fork puts a new grid in its place, which ends the mode. The app also tries to take focus back
+  (`RendererPage.focusMoved`), and logs `[renderer] tvOS's fast scrolling took focus` each time.
 - **Title art and the hero's art**, without the artwork background, lose the 2 px fade at their bottom: the
   renderer's gradient mask left the 3 rows above it unshaded, a bright line along the art's bottom. The fade
   is upstream's guard against GPUs that draw the art's last row past the shade, which the renderer doesn't
@@ -381,24 +378,26 @@ What changed from the WebKit builds, on this branch:
   - **Not embedded:** tvOS's grid keyboard (Settings → General → Keyboard) and the top tabs layout. There the
     page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
     grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
-- **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from the renderer's
-  release (v0.6.0), checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
+- **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
+  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-1`): AIOStreams' v0.6.0 with two
+  fixes for the Apple TV, the picture queue and fast scrolling (below), published by the fork's Apple TV
+  workflow. It checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
   `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
   project. The renderer's own build takes a Mac with Xcode and Rust nightly. It's AGPL-3.0-only, like the
   torrent and usenet engine.
 
 #### Renderer workarounds
 
-Bugs found in AIOStreams' renderer (v0.6.0) and worked around in the app, each to move into the renderer once it's
-proven out, and then out of the app:
+Bugs found in AIOStreams' renderer (v0.6.0), worked around in the app or fixed in the fork, each to go to
+AIOStreams once proven out:
 
 | Bug | Workaround in the app | Where the fix belongs |
 | --- | --- | --- |
 | tvOS's fast-scroll bar shows over the page on a quick Down | `RendererPage.hideScrollBars` | `apple/FocusGrid.m`: `indexDisplayMode` hidden |
-| Quick swipes put tvOS in fast-scroll mode, which takes focus from the grid's cells, so arrows do nothing for a couple of seconds | `RendererPage.focusMoved` takes focus back to the grid's middle (and re-centres past halfway to an edge) | `apple/FocusGrid.m` |
+| Quick swipes put tvOS in fast-scroll mode, which takes focus from the grid's cells, so arrows do nothing for a couple of seconds | Fixed in the fork (a new grid ends the mode; re-centred past halfway to an edge); `RendererPage.focusMoved` too | `apple/FocusGrid.m` |
 | `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
-| Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Patch 0183 makes the artwork background from the card's own picture, which skips the queue | `crates/browser/src/pictures` (a queue for pages' own pictures, or newest first) |
+| Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
 | An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
