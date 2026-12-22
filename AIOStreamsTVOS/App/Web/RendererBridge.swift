@@ -560,7 +560,28 @@ enum RendererBridge {
   var SEARCH_FIELD_TRIES = 40;
   var SEARCH_FIELD_WAIT = 50;
   var KEYS_PAGE_BODY = '[data-page="search"]:not([inert]) [data-ui="page-body"]';
-  var KEYS_PAGE = 'html[data-tvos-keys="linear"] ' + KEYS_PAGE_BODY;
+  var KEYS_PAGE = 'html[data-tvos-keys] ' + KEYS_PAGE_BODY;
+  /*
+   * Where the keys ended last time, in the page's pixels, or 'grid' if tvOS drew its grid keyboard instead: the page
+   * makes room for the keys as soon as it asks for them, not once the app has measured them, which took a couple of
+   * seconds with the page's own field showing meanwhile.
+   */
+  var KEYS_SAVED = 'aiostreams-tvos-keys-bottom';
+  /** How long the room is kept without the app's keys coming: then the page's own field shows again. */
+  var KEYS_WAIT = 3000;
+  var keysWait = null;
+  function savedKeys() {
+    try {
+      return localStorage.getItem(KEYS_SAVED);
+    } catch (error) {
+      return null;
+    }
+  }
+  function saveKeys(value) {
+    try {
+      localStorage.setItem(KEYS_SAVED, String(value));
+    } catch (error) {}
+  }
   function onSearchPage() {
     return location.hash.slice(1).split('?')[0] === '/search';
   }
@@ -678,6 +699,7 @@ enum RendererBridge {
     searchScreen = el;
     pageFocus = 'keys';
     leaveSidebar();
+    keysComing();
     var last = -1;
     function settle(tries) {
       if (searchScreen !== el) return;
@@ -761,8 +783,19 @@ enum RendererBridge {
     '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
     'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
   var keysStyle = null;
+  /** The keys are asked for: room for them where they ended last time, until the app's measure comes. */
+  function keysComing() {
+    var saved = savedKeys();
+    if (saved === 'grid') return;
+    keysRoom('coming', parseInt(saved, 10) || 0);
+    clearTimeout(keysWait);
+    keysWait = setTimeout(function () {
+      if (document.documentElement.dataset.tvosKeys === 'coming') searchKeys(null);
+    }, KEYS_WAIT);
+  }
   function searchKeys(geometry) {
     var root = document.documentElement;
+    clearTimeout(keysWait);
     if (!geometry || !geometry.width) {
       delete root.dataset.tvosKeys;
       root.style.removeProperty('--tvos-keys-bottom');
@@ -770,24 +803,30 @@ enum RendererBridge {
       setKeysInert(false);
       return;
     }
+    // The app measures in the screen's points; the page lays out in its own pixels.
+    var bottom = Math.round(geometry.bottom * (window.innerWidth / geometry.width));
+    saveKeys(bottom);
+    keysRoom(geometry.layout, bottom);
+  }
+  /** The page's title and field hidden, and its content below `bottom` (in its pixels; none known yet: 0). */
+  function keysRoom(layout, bottom) {
+    var root = document.documentElement;
     setKeysInert(true);
     if (!keysStyle) {
       keysStyle = document.createElement('style');
       keysStyle.textContent =
-        KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
+        KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom,0px) + 2rem)!important}' +
         KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
         // Nothing of the page drawn above the keys' bottom: its content scrolls up under a mask.
-        'html[data-tvos-keys="linear"] [data-page="search"]:not([inert]){' +
+        'html[data-tvos-keys] [data-page="search"]:not([inert]){' +
         '-webkit-mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px));' +
         'mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px))}';
     }
     // Last in the document, after any theme's style, each time the keys come.
     (document.body || root).appendChild(keysStyle);
-    // The app measures in the screen's points; the page lays out in its own pixels.
-    var scale = window.innerWidth / geometry.width;
-    keysBottom = Math.round(geometry.bottom * scale);
-    root.style.setProperty('--tvos-keys-bottom', keysBottom + 'px');
-    root.dataset.tvosKeys = geometry.layout;
+    keysBottom = bottom;
+    root.style.setProperty('--tvos-keys-bottom', bottom + 'px');
+    root.dataset.tvosKeys = layout;
     maskBelowKeys();
   }
   /*
@@ -900,6 +939,7 @@ enum RendererBridge {
       },
       /** The app gave the keys up (tvOS drew its grid keyboard): the page's own field, until Search is left. */
       searchKeysGone: function () {
+        saveKeys('grid');
         keysOff = true;
         searchScreen = null;
         pageFocus = 'keys';

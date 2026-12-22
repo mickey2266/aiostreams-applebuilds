@@ -366,6 +366,9 @@ What changed from the WebKit builds, on this branch:
   out above the keys' bottom with a gradient mask, so nothing scrolled up shows under them and the page's own
   background, artwork included, shows behind the keys. (The renderer draws no `clip-path`, which the WebKit
   branch used.)
+  - **No field before the keys:** the page hides its title and field as soon as it asks for the keys, with
+    its content where the keys ended last time (saved in the page's storage), rather than once the app has
+    measured tvOS's keyboard, a couple of seconds later. With no keys within 3 s, its field shows again.
   - **The remote:** Down goes from the keys to the first chip or result; Up from the results' top row comes
     back. Left from the keys' first key ("123") opens the sidebar, and the keys fade; Right from the sidebar,
     or Back from the results or the sidebar, comes back to the keys. Back over the keys leaves Search.
