@@ -684,6 +684,9 @@ final class AetherPlayer {
         let passthrough = asksPassthrough(request)
         options.audioBitstreamPassthroughCodecs = passthrough ? Self.bitstreamCodecs(settings.bitstreamFormats) : []
         options.audioBitstreamDTSHDHighBitRate = passthrough && settings.bitstreamDtsHdHbr
+        // Remote IO's undocumented media clock (property 2024), which the engine leaves unset unless asked since #1377:
+        // on for this test build, as a Samsung HW-Q990F needed it to lock on the first play after a restart.
+        options.audioBitstreamMediaClock = passthrough
         options.audioShaping = shaping
         options.audioDelaySeconds = settings.audioDelayMs / 1000
         // The page's Anime upscaling for anime, and its Upscale other video (patches/web/0033) for the rest:
