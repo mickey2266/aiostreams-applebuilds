@@ -9,9 +9,13 @@ import PackageDescription
  * A new pin also goes to the iOS packages (Packages/AetherEngineFeatures, Packages/AetherEngineHeights) and to
  * both apps' licence links, which name the commit (AppSupport.swift here, AIOStreams/Sources/Support.swift).
  *
- * The commit is the fork's `test/no-media-clock` (mickey2266/AetherEngine, f5af2fe4): upstream's main
- * (24cfdc9f, unreleased) merged into the fork's `main`. Since the last pin it leaves Remote IO's undocumented
- * media clock unset unless `LoadOptions.audioBitstreamMediaClock` asks for it, which the app doesn't, and adds
+ * The commit is the app's fork's `main` (mickey2266/AetherEngine, e31114e1): upstream's main (ffc58046, unreleased)
+ * merged into the fork's commits. Since the last pin, Play/Pause on the Siri Remote resumes a paused bitstream title
+ * (#1385), and a seek out of the buffer on open-GOP MP4 keeps the clock on the picture (#1379). Remote IO's media
+ * clock stays opt-in, and the app still asks for it for passthrough. Segments reused after a stop also report
+ * their frame times without shifting the clock (#1378, AE#1319). Before it, the fork's `test/no-media-clock` (f5af2fe4)
+ * was upstream's main (24cfdc9f, unreleased) merged into the fork's `main`. That leaves Remote IO's undocumented
+ * media clock unset unless `LoadOptions.audioBitstreamMediaClock` asks for it, and adds
  * `audioBitstreamDecodesDTSX`, off (#1377, AE#1302). Before it, the fork's `main` (b9f45e43) was upstream's
  * main after 7.85.0 (d2696427, unreleased) merged into the fork's commits. That adds TrueHD passthrough bursts kept
  * back to back, which ends the soundbar's dropouts at the same spots of a film (#1371, AE#1302), DTS-HD over
@@ -86,7 +90,7 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "f5af2fe47e6dee5e411c0f7e14d29edf58d5d28f",
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "e31114e1826ee0af32a53ef66edf417d2ad957f1",
                  traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves"]),
     ],
     targets: [
