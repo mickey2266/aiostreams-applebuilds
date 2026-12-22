@@ -345,8 +345,9 @@ What changed from the WebKit builds, on this branch:
   do. With the artwork background the shades are see-through and that mask is the art's whole fade into
   the wash, so it stays.
 - **A trailer behind the page** (a card's, the hero's, a title page's): upstream masks a hole in the page's
-  background for it with an SVG picture, which the renderer doesn't apply, so the theme's colour covered the
-  trailer. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
+  background for it with an SVG picture, and on the TV the theme's colour still covered the trailer. The
+  renderer draws that hole right when tested headless (soft edges and theme colours included), so the cause is
+  somewhere else, not yet found. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
   draws its colour behind the video (`tvos-page-color`); the artwork background goes too until the trailer ends.
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
@@ -399,10 +400,11 @@ AIOStreams once proven out:
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
 | Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
-| An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
-Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
+Not found to be the renderer's: a trailer covered by the theme's colour (upstream's hole draws right in the
+headless renderer; the bridge hides the page's background under a trailer and the app draws its colour, which
+stays). Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
 moved on; `patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`), a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
 app's; worked around in the bridge), and the iOS players, picked by a user agent the renderer reports as an
 Apple TV (`patches/web/0180-tvos-renderer-offers-the-ios-players.patch`).
