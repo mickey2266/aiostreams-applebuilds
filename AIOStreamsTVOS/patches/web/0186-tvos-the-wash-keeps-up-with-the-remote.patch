@@ -1,0 +1,253 @@
+diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
+index ef88fad4..a60295c9 100644
+--- a/packages/web/src/components/media/item-menu.tsx
++++ b/packages/web/src/components/media/item-menu.tsx
+@@ -223,6 +223,8 @@ export function ItemMenu({
+   const art = useArtTarget(target.item);
+   const open = React.useContext(OpenMenu);
+   const watched = {
++    // For the wash of the cards beside the one rested on (AIOStreamsTVOS).
++    'data-art-src': art?.src,
+     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+       heroTarget?.onPointerMove(e);
+       preview?.onPointerMove(e);
+diff --git a/packages/web/src/components/shell/art-wash.tsx b/packages/web/src/components/shell/art-wash.tsx
+index 7beb8a8c..b2de9346 100644
+--- a/packages/web/src/components/shell/art-wash.tsx
++++ b/packages/web/src/components/shell/art-wash.tsx
+@@ -1,9 +1,11 @@
+ import React from 'react';
+ import { cn } from '@aiostreams/ui/core/styling';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { currentWash, subscribeWash, takeCut } from '@/lib/artwork/background';
+ import { WASH_H, WASH_W } from '@/lib/artwork/wash';
+ 
+-const FADE_MS = 600;
++// Quicker on an Apple TV, to keep up with the remote (AIOStreamsTVOS).
++const FADE_MS = appleTv() ? 350 : 600;
+ 
+ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+ 
+@@ -16,6 +18,7 @@ export function ArtWash({ className }: { className?: string }) {
+   const first = React.useRef<HTMLCanvasElement>(null);
+   const second = React.useRef<HTMLCanvasElement>(null);
+   const front = React.useRef<HTMLCanvasElement | null>(null);
++  const fading = React.useRef<Animation | null>(null);
+   React.useLayoutEffect(() => {
+     const layers = [first.current!, second.current!];
+     if (!frame) {
+@@ -23,6 +26,10 @@ export function ArtWash({ className }: { className?: string }) {
+       front.current = null;
+       return;
+     }
++    // One still fading in is whole at once, as the layer under it is the one drawn over next: the page's
++    // colour would show through it (AIOStreamsTVOS).
++    fading.current?.finish();
++    fading.current = null;
+     const old = front.current;
+     const next = old === layers[0] ? layers[1] : layers[0];
+     // Opaque, so whatever lies beneath isn't drawn.
+@@ -38,12 +45,12 @@ export function ArtWash({ className }: { className?: string }) {
+       if (front.current === next) old.style.visibility = 'hidden';
+     };
+     if (still() || takeCut(frame.src)) return hide();
+-    next
+-      .animate([{ opacity: 0 }, { opacity: 1 }], {
+-        duration: FADE_MS,
+-        easing: 'ease-out',
+-      })
+-      .finished.then(hide, hide);
++    const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
++      duration: FADE_MS,
++      easing: 'ease-out',
++    });
++    fading.current = fade;
++    fade.finished.then(hide, hide);
+   }, [frame]);
+   return (
+     <div
+diff --git a/packages/web/src/lib/artwork/background.ts b/packages/web/src/lib/artwork/background.ts
+index 671c03cc..578692c1 100644
+--- a/packages/web/src/lib/artwork/background.ts
++++ b/packages/web/src/lib/artwork/background.ts
+@@ -3,6 +3,7 @@ import { themeVariables } from '@aiostreams/ui/utils/palette';
+ import type { JellyfinClient } from '@/lib/jellyfin/client';
+ import { useSession } from '@/lib/jellyfin/session';
+ import type { BaseItemDto } from '@/lib/jellyfin/types';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { usePageShown } from '@/lib/page-shown';
+ import { settings, useSetting, type ArtPage } from '@/lib/settings';
+ import { inPieces } from './pieces';
+@@ -48,6 +49,8 @@ function paintPanels(panel: string | null) {
+ 
+ /** Made on the page where no worker can draw. */
+ const madeHere = new Map<string, Wash>();
++/** Only the last few: they were kept for as long as the app ran, 60 KB each (AIOStreamsTVOS). */
++const MADE_KEPT = 40;
+ 
+ async function washHere(src: string): Promise<WashFrame | null> {
+   let wash = madeHere.get(src);
+@@ -82,6 +85,8 @@ async function washHere(src: string): Promise<WashFrame | null> {
+       makeWash(ctx.getImageData(0, 0, GRID_W, GRID_H).data)
+     );
+     madeHere.set(src, wash);
++    if (madeHere.size > MADE_KEPT)
++      madeHere.delete(madeHere.keys().next().value!);
+   }
+   const image = document.createElement('canvas');
+   image.width = WASH_W;
+@@ -105,9 +110,33 @@ function retire(was: WashFrame) {
+   }
+ }
+ 
++/**
++ * Washes made before they're wanted, oldest first, on an Apple TV, where the page makes them itself: the
++ * card focus lands on, while it's still to be rested on, and then the cards a press away from it. Asked
++ * for only once rested on, a wash came the picture's whole way from the server later (AIOStreamsTVOS).
++ */
++const ahead = new Map<string, Promise<WashFrame | null>>();
++const AHEAD_KEPT = 8;
++
++function makeAhead(src: string | undefined) {
++  if (!src || src === frame?.src || ahead.has(src)) return;
++  if (recent.some((f) => f.src === src)) return;
++  ahead.set(
++    src,
++    washHere(src).catch(() => null)
++  );
++  if (ahead.size > AHEAD_KEPT) ahead.delete(ahead.keys().next().value!);
++}
++
+ async function frameOf(src: string): Promise<WashFrame | null> {
+   const kept = recent.findIndex((f) => f.src === src);
+   if (kept !== -1) return recent.splice(kept, 1)[0];
++  const early = ahead.get(src);
++  if (early) {
++    ahead.delete(src);
++    const next = await early;
++    if (next) return next;
++  }
+   const made = await washArtwork(src);
+   if (made === undefined) return washHere(src).catch(() => null);
+   return (
+@@ -123,7 +152,13 @@ const shown: Shown[] = [];
+ let selectedSrc: string | undefined;
+ let restTimer: ReturnType<typeof setTimeout> | undefined;
+ let restingOn: string | undefined;
+-const REST_MS = 500;
++// Shorter on an Apple TV, and no shorter than the wash's fade there (art-wash.tsx), so one is whole before
++// the next comes over it (AIOStreamsTVOS).
++const REST_MS = appleTv() ? 350 : 500;
++/** Focus going on this soon is passing the card by, so its wash isn't made yet (AIOStreamsTVOS). */
++const PASSING_MS = 150;
++let aheadTimer: ReturnType<typeof setTimeout> | undefined;
++let landedAt = -Infinity;
+ /** Held while something plays, so the wash takes nothing from it. */
+ let paused = false;
+ let making: string | undefined;
+@@ -226,6 +261,7 @@ function apply() {
+     // The layers draw it as they hear of it, so the last can go.
+     for (const listener of listeners) listener();
+     if (was) retire(was);
++    if (src === selectedSrc) readyBeside();
+   });
+ }
+ 
+@@ -304,33 +340,95 @@ export function useArtBackground(
+   }, [src, over]);
+ }
+ 
++/** The card focus landed on before this one. */
++let landedOn: Element | undefined;
++
++/** The artwork of the card the next press the same way goes to, in a row or a grid (AIOStreamsTVOS). */
++function onward(card: Element): string | undefined {
++  const from = landedOn;
++  landedOn = card;
++  const box = card.closest('[data-nav-wrap], [data-nav-row]');
++  if (!from || !box?.contains(from)) return undefined;
++  const cards = [...box.querySelectorAll<HTMLElement>('[data-art-src]')];
++  const at = cards.indexOf(card as HTMLElement);
++  const was = cards.indexOf(from as HTMLElement);
++  if (at < 0 || was < 0) return undefined;
++  return cards[2 * at - was]?.dataset.artSrc;
++}
++
++/** The artwork of the cards a press away from `card` in its row or grid (AIOStreamsTVOS). */
++function besides(card: Element): (string | undefined)[] {
++  const box = card.closest('[data-nav-wrap], [data-nav-row]');
++  if (!box) return [];
++  const cards = [...box.querySelectorAll<HTMLElement>('[data-art-src]')];
++  const at = cards.indexOf(card as HTMLElement);
++  if (at < 0) return [];
++  const near = [at + 1, at - 1];
++  if (box.hasAttribute('data-nav-wrap')) {
++    const { left } = card.getBoundingClientRect();
++    // The next one under it, a line on.
++    const under = cards.findIndex(
++      (el, i) => i > at && Math.abs(el.getBoundingClientRect().left - left) < 2
++    );
++    if (under > at) near.push(under, 2 * at - under);
++  }
++  return near.map((i) => cards[i]?.dataset.artSrc);
++}
++
++let restedCard: Element | undefined;
++
++/** Once the wash of the card rested on shows, so they never hold it up. */
++function readyBeside() {
++  const card = restedCard;
++  restedCard = undefined;
++  if (card?.isConnected && restingOn === undefined)
++    besides(card).forEach(makeAhead);
++}
++
+ /** A card's handlers that put its artwork behind the pages once it is rested on. */
+ export function useArtTarget(item: BaseItemDto) {
+   const { client } = useSession();
+   const [pages] = useSetting(settings.theme.artBackground);
+   const src = pages.length ? artSrc(client, item) : undefined;
+   if (!src) return undefined;
+-  const rest = () => {
++  const rest = (card?: Element) => {
+     if (!visible || selectedSrc === src || restingOn === src) return;
+     clearTimeout(restTimer);
+     restingOn = src;
++    if (appleTv()) {
++      const now = performance.now();
++      const passing = now - landedAt < REST_MS;
++      landedAt = now;
++      clearTimeout(aheadTimer);
++      if (passing) aheadTimer = setTimeout(() => makeAhead(src), PASSING_MS);
++      else {
++        makeAhead(src);
++        if (card) makeAhead(onward(card));
++      }
++    }
+     restTimer = setTimeout(() => {
+       restingOn = undefined;
+       selectedSrc = src;
+       apply();
++      restedCard = appleTv() ? card : undefined;
++      if (frame?.src === src) readyBeside();
+     }, REST_MS);
+   };
+   const leave = () => {
+     clearTimeout(restTimer);
++    clearTimeout(aheadTimer);
+     restingOn = undefined;
+   };
+   return {
++    /** For its element's `data-art-src`. */
++    src,
+     onPointerMove: (e: React.PointerEvent) => {
+       if (e.pointerType === 'mouse') rest();
+     },
+     onPointerLeave: leave,
+     onFocus: (e: React.FocusEvent) => {
+-      if ((e.target as Element).matches(':focus-visible')) rest();
++      if ((e.target as Element).matches(':focus-visible'))
++        rest(e.currentTarget);
+     },
+     onBlur: leave,
+   };
