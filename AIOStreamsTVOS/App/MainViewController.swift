@@ -95,10 +95,7 @@ final class MainViewController: UIViewController, PressWatcher {
         view.addSubview(status)
         self.page = page
         stage.page = page.view
-        stage.cut = { [weak self] hole, top, bottom in
-            self?.stageHole = (hole, top, bottom)
-            self?.applyCut()
-        }
+        stage.cut = { [weak page] hole, top, bottom in page?.cut(hole, top: top, bottom: bottom) }
         page.onMessage = { [weak self] in self?.receive($0) }
         page.onOpenLink = { [weak self] in self?.open($0) }
         page.onFailed = { [weak self] reason in
@@ -674,8 +671,8 @@ final class MainViewController: UIViewController, PressWatcher {
     /*
      * The Search page's keyboard in the page (`SearchScreen`): tvOS's linear search keyboard embedded over the page,
      * beside its sidebar, for as long as the Search page shows, as Tubi's and Prime Video's are. The page lays its
-     * results out below the keys and hides its own field (RendererBridge's search part), and the renderer leaves the
-     * keys' area clear (`keysHole`), with the page's colour behind it. The remote goes between the keys, the results
+     * results out below the keys, hides its own field, and masks its content out above the keys' bottom
+     * (RendererBridge's search part). The remote goes between the keys, the results
      * (Down from the keys, Up from the results' top row) and the sidebar (Left from the keys' first key, Back);
      * Right from the sidebar, or Back, comes back to the keys. tvOS's grid keyboard isn't embedded: the page keeps its
      * own field, which opens the renderer's keyboard on OK.
@@ -688,12 +685,8 @@ final class MainViewController: UIViewController, PressWatcher {
     /// Where the Search page's content starts beside the sidebar, and the page's width, in the page's pixels.
     private var searchLeft: CGFloat = 0
     private var searchPageWidth: CGFloat = 0
-    /// The page's colour, drawn behind the keys where the renderer leaves the page clear.
-    private var searchColour: UIColor?
     /// The keys have the remote, rather than the page: false while its results or sidebar have it.
     private var searchKeysActive = true
-    /// The keys show: false while faded for the sidebar.
-    private var searchKeysShown = true
     /// A Left click over the keys not yet followed by a move: from the first key ("123"), the sidebar (`noticed`).
     private var searchLeftClick = 0
     /// How long a Left click's move has to come before it counts as Left from the first key.
@@ -707,20 +700,6 @@ final class MainViewController: UIViewController, PressWatcher {
      * tvOS's search field starts about where Tubi's does on the same Apple TV (judged from a photo of each).
      */
     private static let searchTop: CGFloat = 72
-
-    /// The page's hole for a video (VideoStage), and the keys', which takes its place while the keys show.
-    private var stageHole: (CGRect?, CGFloat, CGFloat) = (nil, 0, 0)
-    private var keysHole: CGRect?
-
-    private func applyCut() {
-        if let keysHole {
-            page?.cut(keysHole, top: 0, bottom: 0)
-        } else {
-            page?.cut(stageHole.0, top: stageHole.1, bottom: stageHole.2)
-        }
-        // The page's colour where the renderer leaves the keys' area clear; black again for the video.
-        view.backgroundColor = keysHole != nil ? (searchColour ?? .black) : .black
-    }
 
     /**
      * The page reaches the screen's edges (`viewSafeAreaInsetsDidChange`), but the keys are laid out inside the margins
@@ -859,7 +838,6 @@ final class MainViewController: UIViewController, PressWatcher {
         guard message.flag("open") == true else { return closeSearchScreen() }
         let left = message.number("left").map { CGFloat($0) }
         searchPageWidth = message.number("pageWidth").map { CGFloat($0) } ?? searchPageWidth
-        if let colour = message.text("background").flatMap(Self.pageColor) { searchColour = colour }
         if let searchScreen {
             if let value = message.text("value") { searchScreen.setText(value) }
             // Where the page's content starts moved: tvOS lays its keyboard out once, so the keys are built again there.
@@ -896,7 +874,6 @@ final class MainViewController: UIViewController, PressWatcher {
         screen.controller.didMove(toParent: self)
         searchScreen = screen
         searchKeysActive = true
-        searchKeysShown = true
         searchLeftClick += 1
         placeSearchScreen()
         restoreSafeArea()
@@ -922,9 +899,6 @@ final class MainViewController: UIViewController, PressWatcher {
     private func searchToPage(sidebar: Bool) {
         guard let searchScreen else { return }
         searchScreen.setKeysShown(!sidebar)
-        searchKeysShown = !sidebar
-        keysHole = sidebar ? nil : keysArea
-        applyCut()
         guard searchKeysActive else { return }
         searchKeysActive = false
         keysPlayPause?.invalidate()
@@ -937,21 +911,8 @@ final class MainViewController: UIViewController, PressWatcher {
         guard let searchScreen, !searchKeysActive else { return }
         searchKeysActive = true
         searchScreen.setKeysShown(true)
-        searchKeysShown = true
-        keysHole = keysArea
-        applyCut()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
-    }
-
-    /// Where the linear keys end, from the screen's top, in points; nil until tvOS has laid them out.
-    private var keysBottom: CGFloat?
-
-    /// The keys' area, which the renderer leaves clear: beside the sidebar, from the top down to below the keys.
-    private var keysArea: CGRect? {
-        guard let keysBottom else { return nil }
-        let left = searchLeftPoints
-        return CGRect(x: left, y: 0, width: view.bounds.width - left, height: keysBottom)
     }
 
     /**
@@ -963,9 +924,6 @@ final class MainViewController: UIViewController, PressWatcher {
         switch layout {
         case let .linear(bottom):
             KeyboardMemory.grid = false
-            keysBottom = bottom
-            if searchKeysShown { keysHole = keysArea }
-            applyCut()
             callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(view.bounds.width))})")
         case .grid:
             KeyboardMemory.grid = true
@@ -988,26 +946,7 @@ final class MainViewController: UIViewController, PressWatcher {
         screen.controller.willMove(toParent: nil)
         screen.controller.view.removeFromSuperview()
         screen.controller.removeFromParent()
-        keysHole = nil
-        keysBottom = nil
-        applyCut()
         focusPage()
-    }
-
-    /// `rgb(r, g, b)` or `#rrggbb`, as the page gives its colour, or nil.
-    static func pageColor(_ text: String) -> UIColor? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        if trimmed.hasPrefix("#"), trimmed.count == 7, let value = UInt32(trimmed.dropFirst(), radix: 16) {
-            return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255,
-                           blue: CGFloat(value & 0xff) / 255, alpha: 1)
-        }
-        guard trimmed.hasPrefix("rgb"), let open = trimmed.firstIndex(of: "("),
-              let close = trimmed.lastIndex(of: ")"), open < close else { return nil }
-        let parts = trimmed[trimmed.index(after: open)..<close]
-            .split(whereSeparator: { $0 == "," || $0 == " " || $0 == "/" })
-            .compactMap { Double($0) }
-        guard parts.count >= 3, parts.prefix(3).allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return nil }
-        return UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1)
     }
 
     /**

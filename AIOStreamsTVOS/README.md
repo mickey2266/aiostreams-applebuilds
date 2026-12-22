@@ -351,9 +351,11 @@ What changed from the WebKit builds, on this branch:
   Reload without custom CSS (the renderer shows one page a launch).
 - **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
   `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
-  for as long as Search shows. The page lays its results out below the keys and hides its own title and field
-  (the search part of `RendererBridge.swift`); the renderer leaves the keys' area clear (its `cut`), with the
-  page's colour behind it, so nothing scrolled up shows under them.
+  for as long as Search shows, starting at the sidebar's right edge. The page lays its results out below the
+  keys and hides its own title and field (the search part of `RendererBridge.swift`), and its content is masked
+  out above the keys' bottom with a gradient mask, so nothing scrolled up shows under them and the page's own
+  background, artwork included, shows behind the keys. (The renderer draws no `clip-path`, which the WebKit
+  branch used.)
   - **The remote:** Down goes from the keys to the first chip or result; Up from the results' top row comes
     back. Left from the keys' first key ("123") opens the sidebar, and the keys fade; Right from the sidebar,
     or Back from the results or the sidebar, comes back to the keys. Back over the keys leaves Search.

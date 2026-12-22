@@ -534,7 +534,9 @@ enum RendererBridge {
    * the page while the Search page shows, beside the sidebar, which keeps the screen's whole height. The keys type into
    * the page's field (`input`). The app says where the keys end (`searchKeys`), and the page's content goes below
    * them, its title and own field hidden, as the keys and their field stand for them, in a style that comes after a
-   * theme's. The renderer leaves the keys' area clear (the app's `cut`), so nothing scrolled up is drawn under them.
+   * theme's. The page's content is masked out above the keys' bottom (a gradient mask, which the renderer draws; it
+   * has no clip-path), so nothing scrolled up shows under them, and the page's own background, artwork included,
+   * shows behind the keys.
    * With the top tabs, and with tvOS's grid keyboard, the page keeps its own field, which opens the renderer's keyboard.
    */
   var NOT_TEXT = ['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file', 'image', 'hidden'];
@@ -568,31 +570,25 @@ enum RendererBridge {
       document.querySelector('[data-ui="search-input"]');
     return box && (isTextField(box) ? box : box.querySelector('input'));
   }
-  /** Where the Search page's content starts, beside the sidebar, in the page's pixels: the keys start there. */
+  /**
+   * Where the Search page's content starts, beside the sidebar, in the page's pixels: the keys start there. Read from
+   * where it is on screen, and never left of the sidebar's right edge: the renderer gives offsetLeft from the page's own
+   * box, not the screen, which put the keys over the sidebar. Coming back from a title page the page slides in, so the
+   * reads repeat until two agree (`openSearchScreen`).
+   */
   function searchLeft() {
     var body = document.querySelector(KEYS_PAGE_BODY);
     if (!body) return 0;
-    /*
-     * By layout, not by where it's drawn: coming back from a title page, the page was still sliding in. Up to the
-     * body and no further: the renderer gives every element the body as its offsetParent, the body included (a
-     * browser gives it none), so walking on past it never ended and hung the page, and with it the app.
-     */
-    var left = 0;
-    var el = body;
-    for (var steps = 0; el && el !== document.body && steps < 64; steps++) {
-      left += el.offsetLeft;
-      el = el.offsetParent;
-    }
-    return Math.round(left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
-  }
-  /** The page's colour, which the app draws behind the keys where the renderer leaves the page clear. */
-  function pageBackground() {
+    var left = body.getBoundingClientRect().left;
     try {
-      var el = document.querySelector('[data-ui="page-background"]') || document.body;
-      return getComputedStyle(el).backgroundColor || '';
-    } catch (error) {
-      return '';
+      left += parseFloat(getComputedStyle(body).paddingLeft) || 0;
+    } catch (error) {}
+    var rail = document.querySelector('[data-ui="tv-rail"]');
+    if (rail) {
+      var edge = rail.getBoundingClientRect();
+      if (edge.width > 0) left = Math.max(left, edge.right);
     }
+    return Math.round(Math.max(0, left));
   }
   // The keys have the remote, so the page's focus leaves its sidebar, which stays open while it holds focus.
   function leaveSidebar() {
@@ -702,7 +698,6 @@ enum RendererBridge {
         label: el.getAttribute('aria-label') || el.placeholder || '',
         left: Math.max(0, left),
         pageWidth: window.innerWidth,
-        background: pageBackground(),
       });
       // Once more later, for the app to build the keys again should the content have moved after all.
       setTimeout(function () {
@@ -771,6 +766,7 @@ enum RendererBridge {
     if (!geometry || !geometry.width) {
       delete root.dataset.tvosKeys;
       root.style.removeProperty('--tvos-keys-bottom');
+      root.style.removeProperty('--tvos-keys-clip');
       setKeysInert(false);
       return;
     }
@@ -779,15 +775,45 @@ enum RendererBridge {
       keysStyle = document.createElement('style');
       keysStyle.textContent =
         KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
-        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
+        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
+        // Nothing of the page drawn above the keys' bottom: its content scrolls up under a mask.
+        'html[data-tvos-keys="linear"] [data-page="search"]:not([inert]){' +
+        '-webkit-mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px));' +
+        'mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px))}';
     }
     // Last in the document, after any theme's style, each time the keys come.
     (document.body || root).appendChild(keysStyle);
     // The app measures in the screen's points; the page lays out in its own pixels.
     var scale = window.innerWidth / geometry.width;
-    root.style.setProperty('--tvos-keys-bottom', Math.round(geometry.bottom * scale) + 'px');
+    keysBottom = Math.round(geometry.bottom * scale);
+    root.style.setProperty('--tvos-keys-bottom', keysBottom + 'px');
     root.dataset.tvosKeys = geometry.layout;
+    maskBelowKeys();
   }
+  /*
+   * Where the mask starts, in the Search page's own box: the keys' bottom on the screen, less where the page's top is
+   * on it, as the document scrolls the page up beneath the keys.
+   */
+  var keysBottom = 0;
+  var maskQueued = false;
+  function maskBelowKeys() {
+    var page = document.querySelector('[data-page="search"]:not([inert])');
+    if (!page || !document.documentElement.dataset.tvosKeys) return;
+    var clip = Math.max(0, Math.round(keysBottom - page.getBoundingClientRect().top));
+    document.documentElement.style.setProperty('--tvos-keys-clip', clip + 'px');
+  }
+  addEventListener(
+    'scroll',
+    function () {
+      if (!searchScreen || maskQueued) return;
+      maskQueued = true;
+      requestAnimationFrame(function () {
+        maskQueued = false;
+        maskBelowKeys();
+      });
+    },
+    { passive: true, capture: true }
+  );
   /*
    * The page's router (TanStack's hash history) moves between pages with history.pushState and replaceState, which
    * fire no hashchange, so both are wrapped here, before the page's scripts run; Back and Forward come as popstate.
