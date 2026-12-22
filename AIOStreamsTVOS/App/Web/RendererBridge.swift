@@ -353,6 +353,289 @@ enum RendererBridge {
       }
     } catch (error) {}
   }
+  /*
+   * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's linear search keyboard embedded over
+   * the page while the Search page shows, beside the sidebar, which keeps the screen's whole height. The keys type into
+   * the page's field (`input`). The app says where the keys end (`searchKeys`), and the page's content goes below
+   * them, its title and own field hidden, as the keys and their field stand for them, in a style that comes after a
+   * theme's. The renderer leaves the keys' area clear (the app's `cut`), so nothing scrolled up is drawn under them.
+   * With the top tabs, and with tvOS's grid keyboard, the page keeps its own field, which opens the renderer's keyboard.
+   */
+  var NAV_SIDE = '[data-ui="tv-rail"], [data-ui="sidebar"], [data-ui="corner-menu"]';
+  var NOT_TEXT = ['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file', 'image', 'hidden'];
+  function isTextField(el) {
+    return (
+      !!el &&
+      (el.tagName === 'TEXTAREA' ||
+        (el.tagName === 'INPUT' && NOT_TEXT.indexOf((el.type || 'text').toLowerCase()) < 0))
+    );
+  }
+  // React tracks the value it last set, so set it as a browser would.
+  function setValue(el, value) {
+    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function fromNav() {
+    return document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  }
+  function focusNav(to) {
+    to.focus({ preventScroll: true, focusVisible: true });
+  }
+
+  var searchScreen = null;
+  /** The app gave the keys up for this visit (tvOS drew its grid keyboard): the page's own field until Search is left. */
+  var keysOff = false;
+  var SEARCH_FIELD_TRIES = 40;
+  var SEARCH_FIELD_WAIT = 50;
+  var KEYS_PAGE_BODY = '[data-page="search"]:not([inert]) [data-ui="page-body"]';
+  var KEYS_PAGE = 'html[data-tvos-keys="linear"] ' + KEYS_PAGE_BODY;
+  function onSearchPage() {
+    return location.hash.slice(1).split('?')[0] === '/search';
+  }
+  function findSearchField() {
+    var box =
+      document.querySelector('[data-page="search"]:not([inert]) [data-ui="search-input"]') ||
+      document.querySelector('[data-ui="search-input"]');
+    return box && (isTextField(box) ? box : box.querySelector('input'));
+  }
+  /** Where the Search page's content starts, beside the sidebar, in the page's pixels: the keys start there. */
+  function searchLeft() {
+    var body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return 0;
+    // By layout, not by where it's drawn: coming back from a title page, the page was still sliding in.
+    var left = 0;
+    for (var el = body; el; el = el.offsetParent) left += el.offsetLeft;
+    return Math.round(left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
+  }
+  /** The page's colour, which the app draws behind the keys where the renderer leaves the page clear. */
+  function pageBackground() {
+    try {
+      var el = document.querySelector('[data-ui="page-background"]') || document.body;
+      return getComputedStyle(el).backgroundColor || '';
+    } catch (error) {
+      return '';
+    }
+  }
+  // The keys have the remote, so the page's focus leaves its sidebar, which stays open while it holds focus.
+  function leaveSidebar() {
+    var active = document.activeElement;
+    if (active && active.closest && active.closest(NAV_SIDE)) active.blur();
+  }
+  /*
+   * Where the remote is on the Search page while the keys show: 'keys', 'results' (Down from the keys: the keys
+   * stay) or 'sidebar' (Left from their first key, or Left from the results: the keys fade). Up from the results'
+   * top row, Right from the sidebar, or Back from either gives it back to the keys.
+   */
+  var pageFocus = 'keys';
+  function setPageFocus(where) {
+    if (pageFocus === where) return;
+    pageFocus = where;
+    post({ type: 'tvos-search-owner', owner: where });
+  }
+  function searchToKeys() {
+    leaveSidebar();
+    // No focus ring left on a result behind the keys.
+    var active = document.activeElement;
+    if (active && active !== document.body && active.closest && active.closest('[data-page="search"]')) active.blur();
+    pageFocus = 'keys';
+    post({ type: 'tvos-search-owner', owner: 'keys' });
+  }
+  document.addEventListener('focusin', function () {
+    if (!searchScreen) return;
+    var active = document.activeElement;
+    if (!active || !active.closest) return;
+    // Into the sidebar, from the results (Left from them) or by the app (Left from the keys' first key).
+    if (active.closest(NAV_SIDE)) return setPageFocus('sidebar');
+    // Out of the sidebar into the page's results.
+    if (pageFocus === 'sidebar' && active.closest('[data-page="search"]')) setPageFocus('results');
+  });
+  /** What the remote can reach on the Search page below the keys, in the page's order: chips, then results. */
+  function searchTargets() {
+    var body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return [];
+    return Array.prototype.filter.call(
+      body.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"]), input, select, textarea'),
+      function (el) {
+        var hidden = keysInert.some(function (inert) {
+          return inert.contains(el);
+        });
+        return !hidden && !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0;
+      }
+    );
+  }
+  /*
+   * Up from the results: after the page's own move, if focus stayed (the top row: the page's own field and title
+   * above it are inert while the keys stand for them) or left the results, back to the keys.
+   */
+  function searchUpCheck(from) {
+    setTimeout(function () {
+      if (!searchScreen || pageFocus !== 'results') return;
+      var now = document.activeElement;
+      var inResults = now && now !== document.body && searchTargets().indexOf(now) >= 0;
+      if (now === from || !inResults) searchToKeys();
+    }, 120);
+  }
+  /*
+   * The keys' part of the remote, from the page's own key events (the renderer's arrows come to the page as keys):
+   * Right from the sidebar back to the keys, taken before the page sees it; Up in the results checked after.
+   */
+  addEventListener(
+    'keydown',
+    function (event) {
+      if (!searchScreen) return;
+      var active = document.activeElement;
+      if (pageFocus === 'sidebar' && event.key === fromNav() && !event.repeat && active && active.closest && active.closest(NAV_SIDE)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        searchToKeys();
+        return;
+      }
+      if (pageFocus === 'results' && event.key === 'ArrowUp') searchUpCheck(active);
+    },
+    true
+  );
+  /*
+   * The keys open once the Search page shows and where its content starts has settled: tvOS lays the keyboard out
+   * once, not following its container as it moves. Read each 100 ms, up to 1.5 s, until two reads agree.
+   */
+  var SETTLE_EVERY = 100;
+  var SETTLE_TRIES = 15;
+  function openSearchScreen(el) {
+    searchScreen = el;
+    pageFocus = 'keys';
+    leaveSidebar();
+    var last = -1;
+    function settle(tries) {
+      if (searchScreen !== el) return;
+      var shown = document.querySelector('[data-page="search"]:not([inert])');
+      var left = shown ? searchLeft() : -1;
+      if (tries < SETTLE_TRIES && (left <= 0 || left !== last)) {
+        last = left;
+        setTimeout(function () {
+          settle(tries + 1);
+        }, SETTLE_EVERY);
+        return;
+      }
+      if (pageFocus === 'keys') leaveSidebar();
+      post({
+        type: 'tvos-search-screen',
+        open: true,
+        value: el.value || '',
+        label: el.getAttribute('aria-label') || el.placeholder || '',
+        left: Math.max(0, left),
+        pageWidth: window.innerWidth,
+        background: pageBackground(),
+      });
+      // Once more later, for the app to build the keys again should the content have moved after all.
+      setTimeout(function () {
+        if (searchScreen !== el) return;
+        post({ type: 'tvos-search-screen', open: true, resend: true, left: searchLeft(), pageWidth: window.innerWidth });
+      }, 1000);
+    }
+    settle(0);
+  }
+  function closeSearchScreen() {
+    if (!searchScreen) return;
+    searchScreen = null;
+    searchKeys(null);
+    post({ type: 'tvos-search-screen', open: false });
+  }
+  function openSearchKeyboard(tries) {
+    tries = tries || 0;
+    if (!onSearchPage()) {
+      keysOff = false;
+      return closeSearchScreen();
+    }
+    if (keysOff) return;
+    var el = findSearchField();
+    if (!el || !el.isConnected) {
+      // The page draws its field a moment after the address changes.
+      if (tries < SEARCH_FIELD_TRIES) {
+        setTimeout(function () {
+          openSearchKeyboard(tries + 1);
+        }, SEARCH_FIELD_WAIT);
+      }
+      return;
+    }
+    // With the top tabs, the page's own field.
+    if (document.querySelector('[data-ui="top-tabs"]')) return;
+    if (el === searchScreen) return;
+    // The page drew its field again: the keys type into the new one.
+    if (searchScreen && !searchScreen.isConnected) {
+      searchScreen = el;
+      return;
+    }
+    openSearchScreen(el);
+  }
+  /** The page's title and field row, hidden while the keys show, and out of the remote's reach (inert). */
+  var keysInert = [];
+  function setKeysInert(on) {
+    keysInert.forEach(function (el) {
+      el.inert = false;
+    });
+    keysInert = [];
+    if (!on) return;
+    var body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return;
+    Array.prototype.forEach.call(body.children, function (el) {
+      if (el.matches('[data-ui="page-title"]') || el.querySelector('[data-ui="search-input"]')) {
+        el.inert = true;
+        keysInert.push(el);
+      }
+    });
+  }
+  var KEYS_HIDDEN =
+    '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
+    'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
+  var keysStyle = null;
+  function searchKeys(geometry) {
+    var root = document.documentElement;
+    if (!geometry || !geometry.width) {
+      delete root.dataset.tvosKeys;
+      root.style.removeProperty('--tvos-keys-bottom');
+      setKeysInert(false);
+      return;
+    }
+    setKeysInert(true);
+    if (!keysStyle) {
+      keysStyle = document.createElement('style');
+      keysStyle.textContent =
+        KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
+        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
+    }
+    // Last in the document, after any theme's style, each time the keys come.
+    (document.body || root).appendChild(keysStyle);
+    // The app measures in the screen's points; the page lays out in its own pixels.
+    var scale = window.innerWidth / geometry.width;
+    root.style.setProperty('--tvos-keys-bottom', Math.round(geometry.bottom * scale) + 'px');
+    root.dataset.tvosKeys = geometry.layout;
+  }
+  /*
+   * The page's router (TanStack's hash history) moves between pages with history.pushState and replaceState, which
+   * fire no hashchange, so both are wrapped here, before the page's scripts run; Back and Forward come as popstate.
+   */
+  ['pushState', 'replaceState'].forEach(function (name) {
+    var original = history[name];
+    if (typeof original !== 'function') return;
+    history[name] = function () {
+      var result = original.apply(this, arguments);
+      setTimeout(function () {
+        openSearchKeyboard();
+      });
+      return result;
+    };
+  });
+  addEventListener('popstate', function () {
+    openSearchKeyboard();
+  });
+  addEventListener('hashchange', function () {
+    openSearchKeyboard();
+  });
+  addEventListener('load', function () {
+    openSearchKeyboard();
+  });
+
   Object.defineProperty(window, '__aioTV', {
     value: Object.freeze({
       /** Whether the player's picture-in-picture button shows. */
@@ -360,6 +643,55 @@ enum RendererBridge {
         pipOffered = !!offered;
         watchPip(pipOffered);
         queuePip();
+      },
+      /** Each change on the Search page's keys, into the page's field. */
+      input: function (value) {
+        var el = searchScreen;
+        // The Search page drew its field again since the keys came: into the new one.
+        if (el && !el.isConnected) {
+          var now = findSearchField();
+          if (now) searchScreen = el = now;
+        }
+        if (el && el.isConnected) setValue(el, value);
+      },
+      /** Left from the keys' first key: the sidebar opens on the current page's entry. */
+      searchSidebar: function () {
+        var side = document.querySelector('[data-ui="tv-rail"]') || document.querySelector(NAV_SIDE);
+        if (!side) return;
+        var to = side.querySelector('[aria-current="page"]') || side.querySelector('a[href], button');
+        if (!to) return;
+        pageFocus = 'sidebar';
+        focusNav(to);
+      },
+      /** Back in the Search page's results or sidebar: back to the keys. */
+      searchToKeys: function () {
+        if (searchScreen && pageFocus !== 'keys') searchToKeys();
+      },
+      /** Down from the keys: the first chip or result, in the page's order, if it has one. */
+      searchResults: function () {
+        if (!searchScreen || pageFocus !== 'keys') return;
+        var first = searchTargets()[0];
+        if (!first) return;
+        pageFocus = 'results';
+        post({ type: 'tvos-search-owner', owner: 'results' });
+        first.focus({ focusVisible: true });
+      },
+      /** Where the keys end (`SearchScreen`), or null as they go. */
+      searchKeys: function (geometry) {
+        searchKeys(geometry);
+      },
+      /** The app gave the keys up (tvOS drew its grid keyboard): the page's own field, until Search is left. */
+      searchKeysGone: function () {
+        keysOff = true;
+        searchScreen = null;
+        pageFocus = 'keys';
+        searchKeys(null);
+      },
+      /** The keys' Search key, where tvOS gives one: the page searches for what's typed, as Enter in its field. */
+      submitSearch: function () {
+        var el = searchScreen && searchScreen.isConnected ? searchScreen : findSearchField();
+        if (!el) return;
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
       },
     }),
   });

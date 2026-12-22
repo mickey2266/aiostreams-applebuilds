@@ -40,9 +40,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
-        // The remote reaches the page through tvOS's focus and MainViewController's presses.
-        let window = UIWindow(windowScene: scene)
+        // The remote reaches the page through tvOS's focus and MainViewController's presses; the window sees them
+        // first, for the Search page's keys (`AppWindow`).
+        let window = AppWindow(windowScene: scene)
         window.rootViewController = main
+        window.presses = main
         window.backgroundColor = .black
         window.makeKeyAndVisible()
         self.window = window

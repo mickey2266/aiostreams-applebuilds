@@ -336,6 +336,19 @@ What changed from the WebKit builds, on this branch:
 - **Not there yet:** Font from a link (it needed WebKit's scheme handler), the app menu's Reload and
   Reload without custom CSS (the renderer shows one page a launch), and the old bridge's remote extras
   (Left from a row's first poster into the navigation, searchable lists' Up, marked swipes for Live TV).
+- **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
+  `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
+  for as long as Search shows. The page lays its results out below the keys and hides its own title and field
+  (the search part of `RendererBridge.swift`); the renderer leaves the keys' area clear (its `cut`), with the
+  page's colour behind it, so nothing scrolled up shows under them.
+  - **The remote:** Down goes from the keys to the first chip or result; Up from the results' top row comes
+    back. Left from the keys' first key ("123") opens the sidebar, and the keys fade; Right from the sidebar,
+    or Back from the results or the sidebar, comes back to the keys. Back over the keys leaves Search.
+    Play/Pause switches tvOS's keyboard, and held it opens the app menu. The window sees these presses first
+    (`AppWindow`), as tvOS's keyboard has them otherwise.
+  - **Not embedded:** tvOS's grid keyboard (Settings → General → Keyboard) and the top tabs layout. There the
+    page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
+    grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from the renderer's
   release (v0.6.0), checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
   `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
