@@ -380,6 +380,27 @@ What changed from the WebKit builds, on this branch:
   project. The renderer's own build takes a Mac with Xcode and Rust nightly. It's AGPL-3.0-only, like the
   torrent and usenet engine.
 
+#### Renderer workarounds
+
+Bugs found in AIOStreams' renderer (v0.6.0) and worked around in the app, each to move into the renderer once it's
+proven out, and then out of the app:
+
+| Bug | Workaround in the app | Where the fix belongs |
+| --- | --- | --- |
+| tvOS's fast-scroll bar shows over the page on a quick Down | `RendererPage.hideScrollBars` | `apple/FocusGrid.m`: `indexDisplayMode` hidden |
+| A fast scroll reaches the focus grid's edge and stops for 1.5 s | `RendererPage.focusMoved` re-centres it past halfway | `apple/FocusGrid.m` |
+| `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
+| `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
+| `z-index` is ignored on positioned boxes whose parent isn't a stacking context | The bridge gives the artwork background's box `z-index: 0` | `patches/blitz.patch` (Blitz's paint order) |
+| `height: 100%` isn't resolved in a box sized by its insets (inferred) | The bridge makes the artwork background's canvases `100vh` | Blitz's layout |
+| A colour behind a gradient mask is drawn short of full strength | `patches/web/0181-tvos-shades-drawn-as-gradients.patch` | `crates/paint` (the mask's fast path) |
+| An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
+| `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
+
+Not the renderer's: a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
+app's; worked around in the bridge), and the iOS players, picked by a user agent the renderer reports as an
+Apple TV (`patches/web/0180-tvos-renderer-offers-the-ios-players.patch`).
+
 ### Subtitles
 
 The engine decodes them, text, ASS and PGS, DVB and DVD pictures, and the app draws them over the
