@@ -823,8 +823,10 @@ leaves the one it had, so a full copy never loses the sign-in or the settings by
 again. The page's copies of community and URL CSS items (`aiostreams-web-css:<hash>`) only take the
 room that's left, and any other value pushes them out first.
 
-The first launch of this build moves the WebKit builds' copy (kept for `aiostv://localhost`) to the
-renderer's page, so you stay signed in (`WebStorage.move`).
+Once, the app takes in the WebKit builds' copy, under whatever origin WebKit gave it (the largest
+other origin in the copy), and the bridge puts its values back over what the renderer's page holds, so
+you stay signed in (`WebStorage.adopt`). The app menu's report shows the copy's origins, how many keys
+each holds, and how many the bridge put back as the page started.
 
 **Reset the app's data** in the app menu clears the copy and the page's storage. Close the app and open
 it again afterwards: the renderer shows one page a launch.

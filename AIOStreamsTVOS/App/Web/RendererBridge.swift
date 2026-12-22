@@ -19,19 +19,19 @@ enum RendererBridge {
     static let port = "aiostreamsRendererPort"
     /// The page's origin, which the app's copy of its storage (WebStorage) is kept under.
     static let origin = "https://aiostreams.localhost"
-    /// Where the WebKit builds' page was, whose copy of the storage moves to `origin` (`WebStorage.move`).
-    static let webKitOrigin = "aiostv://localhost"
 
     /// `storage` is the app's copy of localStorage by origin, as JSON; `load` the page load whose
-    /// storage writes it takes (WebStorage's `begin`), sent with each.
+    /// storage writes it takes (WebStorage's `begin`), sent with each. With `replace`, the copy's values go
+    /// over the page's own, as on the launch that takes in the WebKit builds' copy (`WebStorage.adopt`).
     static func make(version: String, device: String, deviceId: String, hours24: Bool, storage: String,
-                     load: String) -> String {
+                     load: String, replace: Bool) -> String {
         template
             .replacingOccurrences(of: "__PORT__", with: literal(port))
             .replacingOccurrences(of: "__VERSION__", with: literal(version))
             .replacingOccurrences(of: "__DEVICE__", with: literal(device))
             .replacingOccurrences(of: "__DEVICE_ID__", with: literal(deviceId))
             .replacingOccurrences(of: "__HOURS24__", with: hours24 ? "true" : "false")
+            .replacingOccurrences(of: "__STORAGE_REPLACE__", with: replace ? "true" : "false")
             .replacingOccurrences(of: "__STORAGE_LOAD__", with: literal(load))
             .replacingOccurrences(of: "__ORIGIN__", with: literal(origin))
             // Last, as the copy can hold any of the names above.
@@ -125,13 +125,21 @@ enum RendererBridge {
   var origin = __ORIGIN__;
   try {
     var saved = (__STORAGE__ || {})[origin];
+    var replace = __STORAGE_REPLACE__;
+    var restored = 0;
     if (saved && typeof saved === 'object') {
       Object.keys(saved).forEach(function (key) {
         var value = saved[key];
-        if (typeof value === 'string' && localStorage.getItem(key) === null) localStorage.setItem(key, value);
+        if (typeof value !== 'string') return;
+        if (!replace && localStorage.getItem(key) !== null) return;
+        localStorage.setItem(key, value);
+        restored++;
       });
     }
-  } catch (error) {}
+    post({ type: 'tvos-storage-restored', count: restored, replace: replace });
+  } catch (error) {
+    post({ type: 'tvos-storage-restored', error: String(error) });
+  }
 
   var UPDATE_NOTICE = 'aiostreams-web-app-update-notice';
   var toldNotice = null;

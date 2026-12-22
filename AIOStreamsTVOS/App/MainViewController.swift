@@ -75,8 +75,6 @@ final class MainViewController: UIViewController {
         }
         // The subtitle font kept at an earlier launch, registered again before anything plays.
         SubtitleFontFile.shared.restore()
-        // A WebKit build's copy of the page's storage, sign-in included, for the renderer's page.
-        storage.move(from: RendererBridge.webKitOrigin, to: RendererBridge.origin)
 
         startPlayer()
         startPage()
@@ -119,7 +117,9 @@ final class MainViewController: UIViewController {
             hours24: Identity.hours24,
             storage: storage.json,
             // The page loading now is the one whose storage writes count, from here on.
-            load: storage.begin()
+            load: storage.begin(),
+            // The WebKit builds' copy, sign-in included, taken in once, over what a first renderer page wrote.
+            replace: storage.adopt(into: RendererBridge.origin)
         ))
         focusPage()
     }
@@ -303,7 +303,8 @@ final class MainViewController: UIViewController {
         // In steps: as one expression, the compiler gives up type-checking it.
         var lines: [String] = [
             "App commit: \(WebApp.appCommit)",
-            "App \(Identity.version) · web app \(WebApp.commit) · \(storage.keyCount) saved keys", "",
+            "App \(Identity.version) · web app \(WebApp.commit) · \(storage.keyCount) saved keys",
+            "Saved data copy: \(storage.summary); put back as the page started: \(storageRestored)", "",
         ]
         if !pageErrors.isEmpty {
             lines.append("Page errors, newest last:")
@@ -433,6 +434,9 @@ final class MainViewController: UIViewController {
         present(confirm, animated: true)
     }
 
+    /// What the bridge put back of the copy as the page started (`tvos-storage-restored`).
+    private var storageRestored = "not told yet"
+
     /// The page's language as it last said (`tvos-language`), for the app's own screens.
     private var pageLanguage = "en-GB"
 
@@ -552,6 +556,14 @@ final class MainViewController: UIViewController {
             leaveApp()
         case "tvos-storage":
             storage.apply(message)
+        case "tvos-storage-restored":
+            // How many of the copy's keys the bridge put back as the page started, for the app menu.
+            if let error = message.text("error") {
+                storageRestored = "failed: \(error.prefix(200))"
+            } else {
+                let count = Int(message.number("count") ?? 0)
+                storageRestored = "\(count) keys" + (message.flag("replace") == true ? ", over the page's own" : "")
+            }
         case "tvos-update-notice":
             // Settings > About > Update notices, kept for the next launch's notice (`offerUpdate`).
             if let on = message.flag("on") { UserDefaults.standard.set(on, forKey: "update.notice") }

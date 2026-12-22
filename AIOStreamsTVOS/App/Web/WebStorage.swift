@@ -93,17 +93,41 @@ final class WebStorage {
         costs[origin] = [:]
     }
 
-    /// The copy kept for the page at `old` (the WebKit builds' `aiostv://localhost`) becomes the one for the page
-    /// at `new`, where it has none yet, so a sign-in carries over and the budget isn't spent on both.
-    func move(from old: String, to new: String) {
-        guard let entries = items[old], !entries.isEmpty else { return }
-        if items[new]?.isEmpty ?? true {
-            for (key, value) in entries { put(value, at: key, in: new) }
+    private static let adoptedKey = "aiostreams.webStorageAdopted"
+
+    /**
+     * Once: the WebKit builds' copy becomes the renderer page's (`new`), whatever origin WebKit gave it (it
+     * may not be `aiostv://localhost`: the URL standard gives a custom scheme the origin "null"). The largest
+     * other origin's values go over what a first renderer page wrote, and every other origin goes, so the
+     * budget isn't spent twice. True when it took one: the bridge then puts its values back over the page's
+     * own, not only where the page has none (`RendererBridge.make`'s `replace`).
+     */
+    func adopt(into new: String) -> Bool {
+        guard !UserDefaults.standard.bool(forKey: Self.adoptedKey) else { return false }
+        UserDefaults.standard.set(true, forKey: Self.adoptedKey)
+        let others = items.filter { $0.key != new && !$0.value.isEmpty }
+        guard let old = others.max(by: { $0.value.count < $1.value.count }) else { return false }
+        for (key, value) in old.value { put(value, at: key, in: new) }
+        for origin in items.keys where origin != new {
+            takeAll(origin)
+            items[origin] = nil
+            costs[origin] = nil
         }
-        takeAll(old)
-        items[old] = nil
-        costs[old] = nil
+        adopted = "\(old.value.count) keys from \(old.key)"
+        if size > Self.maxBytes { _ = freeCss(toFit: 0) }
         scheduleSave()
+        return true
+    }
+
+    /// What `adopt` took this launch, for the app menu.
+    private(set) var adopted: String?
+
+    /// The copy's origins and how many keys each holds, for the app menu; no values.
+    var summary: String {
+        let origins = items.filter { !$0.value.isEmpty }.map { "\($0.key) \($0.value.count) keys" }.sorted()
+        var text = origins.isEmpty ? "empty" : origins.joined(separator: ", ")
+        if let adopted { text += "; took the WebKit builds' copy this launch (\(adopted))" }
+        return text
     }
 
     /// A new page load, whose writes count from now on; the bridge sends its id with each.
