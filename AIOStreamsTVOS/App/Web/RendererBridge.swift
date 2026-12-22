@@ -160,9 +160,26 @@ enum RendererBridge {
     var setItem = proto.setItem;
     var removeItem = proto.removeItem;
     var clear = proto.clear;
+    /*
+     * The renderer's localStorage is a Proxy whose methods are bound to the Storage inside it, so `this` in
+     * them is that Storage, never `window.localStorage`. A method of our own, called through the Proxy, hands
+     * back the Storage inside, to tell localStorage's writes from sessionStorage's.
+     */
+    var inner = null;
+    try {
+      proto.__aioSelf = function () {
+        return this;
+      };
+      inner = window.localStorage.__aioSelf();
+    } catch (error) {
+    } finally {
+      try {
+        delete proto.__aioSelf;
+      } catch (error) {}
+    }
     var local = function (store) {
       try {
-        return store === window.localStorage;
+        return store === window.localStorage || (inner !== null && store === inner);
       } catch (error) {
         return false;
       }
