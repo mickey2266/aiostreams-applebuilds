@@ -16,12 +16,13 @@ on:
         type: boolean
         default: true
       runner:
-        description: Runner image (xcode-27 has Xcode 27.1, for iPhone Duo's full inner display)
+        description: Runner (getmac, or one of GitHub's own Macs)
         type: choice
         options:
+          - getmac
           - xcode-27
           - macos-26
-        default: xcode-27
+        default: getmac
 
 permissions:
   contents: write
@@ -33,7 +34,7 @@ concurrency:
 jobs:
   build:
     # Xcode 27.1 builds against the iOS 27.1 SDK, which iPhone Duo's inner display needs to be used whole.
-    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    runs-on: ${{ inputs.runner || 'getmac' }}
     timeout-minutes: 60
     env:
       AIOSTREAMS_REF: ${{ inputs.aiostreams_ref }}
@@ -109,8 +110,8 @@ jobs:
   # The Apple TV app: Mickey's AIOStreamsTVOS (AIOStreamsTVOS/), built as its own workflow builds it,
   # with its own web app commit and patches, torrent and usenet engine and AetherEngine.
   tvos:
-    # AetherEngine supports Xcode 27 (Swift 6.4); GitHub's xcode-27 image is the one its own CI uses.
-    runs-on: xcode-27
+    # AetherEngine supports Xcode 27 (Swift 6.4).
+    runs-on: getmac
     timeout-minutes: 60
     defaults:
       run:
