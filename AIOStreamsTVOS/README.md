@@ -349,8 +349,9 @@ What changed from the WebKit builds, on this branch:
   0.1 s over. The fork's does from `tv-0.6.0-5`; with any other the page makes its own.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
-- **Fast scrolling** is left to tvOS: quick swipes bring up its bar at the right, and the page stands still until it
-  goes. The bar is for the renderer's invisible focus grid, which tvOS's focus moves through for the arrows.
+- **Fast scrolling:** quick swipes bring up tvOS's bar at the right, which scrolls the renderer's invisible focus grid,
+  not the page, so the page stood still until it went. From the fork's `tv-0.6.0-6` the page follows the grid row by
+  row. The app logs how far the grid went (`[renderer] tvOS's fast scrolling moved the focus grid`).
 - **Scrolling by held or quick steps** goes at one even speed (`patches/web/0184-tvos-quick-steps-scroll-at-one-even-speed.patch`):
   the focus grid sends every step as a press of its own, never as a held key's repeat, so the page eased each
   row to rest and a long grid surged with every one. Steps under 320 ms apart now carry one motion on from its
@@ -401,7 +402,7 @@ What changed from the WebKit builds, on this branch:
     page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
     grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
-  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-5`): AIOStreams' v0.6.0 with the
+  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-6`): AIOStreams' v0.6.0 with the
   picture queue's fix (below) and the artwork background's wash, published by the fork's Apple TV
   workflow. It checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
   `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the

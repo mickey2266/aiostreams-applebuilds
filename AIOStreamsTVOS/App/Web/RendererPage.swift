@@ -37,6 +37,46 @@ final class RendererPage: NSObject, RendererViewListener {
         // What the page leaves unpainted shows the player beneath.
         view.isSeeThrough = true
         view.listener = self
+        focusWatch = NotificationCenter.default.addObserver(
+            forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            MainActor.assumeIsolated { self?.focusMoved(note) }
+        }
+    }
+
+    deinit {
+        if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
+    }
+
+    private var focusWatch: NSObjectProtocol?
+    /// tvOS's fast scrolling under way: the grid it moves, from where, and since when.
+    private var fastScroll: (grid: UICollectionView, from: CGPoint, began: Date)?
+
+    /**
+     * Notes how far tvOS's fast-scroll bar took the renderer's focus grid. The fork's grid (`apple/FocusGrid.m`) has the
+     * page follow it row by row, so this tells whether there were any to follow. Focus on anything in the grid that
+     * isn't a cell is that bar.
+     */
+    @MainActor private func focusMoved(_ note: Notification) {
+        guard let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+        else { return }
+        if let next = context.nextFocusedView, next.isDescendant(of: view), !(next is UICollectionViewCell),
+           let grid = Self.grid(holding: next) {
+            guard fastScroll == nil else { return }
+            fastScroll = (grid, grid.contentOffset, Date())
+        } else if let was = fastScroll {
+            fastScroll = nil
+            let down = Int(was.grid.contentOffset.y - was.from.y), across = Int(was.grid.contentOffset.x - was.from.x)
+            let seconds = String(format: "%.1f", Date().timeIntervalSince(was.began))
+            EngineLogBook.note("[renderer] tvOS's fast scrolling moved the focus grid \(down) pt down, \(across) across in \(seconds) s")
+        }
+    }
+
+    /// The collection view a focused view is in: the focus grid, for its cells and for tvOS's fast-scroll bar.
+    private static func grid(holding focused: UIView) -> UICollectionView? {
+        var above = focused.superview
+        while let view = above, !(view is UICollectionView) { above = view.superview }
+        return above as? UICollectionView
     }
 
     func start(startScript: String) {
