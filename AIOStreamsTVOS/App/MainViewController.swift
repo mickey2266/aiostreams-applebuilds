@@ -994,9 +994,13 @@ final class MainViewController: UIViewController, PressWatcher {
         focusPage()
     }
 
-    /// `rgb(r, g, b)` as the page gives its colour, or nil.
+    /// `rgb(r, g, b)` or `#rrggbb`, as the page gives its colour, or nil.
     static func pageColor(_ text: String) -> UIColor? {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("#"), trimmed.count == 7, let value = UInt32(trimmed.dropFirst(), radix: 16) {
+            return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255,
+                           blue: CGFloat(value & 0xff) / 255, alpha: 1)
+        }
         guard trimmed.hasPrefix("rgb"), let open = trimmed.firstIndex(of: "("),
               let close = trimmed.lastIndex(of: ")"), open < close else { return nil }
         let parts = trimmed[trimmed.index(after: open)..<close]
