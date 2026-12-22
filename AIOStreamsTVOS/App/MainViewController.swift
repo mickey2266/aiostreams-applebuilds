@@ -757,6 +757,10 @@ final class MainViewController: UIViewController, PressWatcher {
     // MARK: PressWatcher
 
     func noticed(_ press: UIPress) {
+        // A click on the clickpad's edge: its arrow isn't a swipe's.
+        if press.phase == .began, [.upArrow, .downArrow, .leftArrow, .rightArrow].contains(press.type) {
+            tellSwipe(false)
+        }
         guard let screen = searchScreen, searchKeysActive, presentedViewController == nil else { return }
         switch (press.type, press.phase) {
         case (.downArrow, .began):
@@ -790,6 +794,42 @@ final class MainViewController: UIViewController, PressWatcher {
         default:
             break
         }
+    }
+
+    /*
+     * The renderer's arrows come the same from a swipe on the clickpad and from a click on its edge, as tvOS's focus
+     * moves; the page tells them apart on a live channel, where a click changes channel and a swipe shows or hides
+     * the controls (patches/web/0135, 0164, `__aioTV.swiping`). A finger moving on the clickpad makes the arrows
+     * after it a swipe's, until a click's press, which always comes before its own arrow.
+     */
+    /// Where the finger is measured from: its first move, as tvOS reports a touch coming down at the clickpad's middle.
+    private var swipeAnchor: CGPoint?
+    /// What the page was last told.
+    private var swipeSaid = false
+    /// How far a finger moves before its arrows count as a swipe's, in the touch's points.
+    private static let swipeDistance: CGFloat = 20
+
+    func noticedTouches(_ touches: Set<UITouch>) {
+        guard let touch = touches.first else { return }
+        let at = touch.location(in: nil)
+        switch touch.phase {
+        case .began:
+            swipeAnchor = nil
+        case .moved:
+            guard let anchor = swipeAnchor else {
+                swipeAnchor = at
+                return
+            }
+            if hypot(at.x - anchor.x, at.y - anchor.y) >= Self.swipeDistance { tellSwipe(true) }
+        default:
+            swipeAnchor = nil
+        }
+    }
+
+    private func tellSwipe(_ on: Bool) {
+        guard on != swipeSaid else { return }
+        swipeSaid = on
+        callTV("swipe(\(on))")
     }
 
     /// Over the keys, Menu is the page's Back (it leaves Search), not tvOS's, which would close the keyboard.

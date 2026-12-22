@@ -333,9 +333,13 @@ What changed from the WebKit builds, on this branch:
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
+- **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
+  goes into the navigation rather than to the end of the line above, and Right comes back to that poster. A
+  swipe's arrows are told from a click's for Live TV (`__aioTV.swiping`, patches/web/0135 and 0164): the app
+  sees the finger move on the clickpad and a click's press (`AppWindow`), and says which (`swipe`).
 - **Not there yet:** Font from a link (it needed WebKit's scheme handler), the app menu's Reload and
-  Reload without custom CSS (the renderer shows one page a launch), and the old bridge's remote extras
-  (Left from a row's first poster into the navigation, searchable lists' Up, marked swipes for Live TV).
+  Reload without custom CSS (the renderer shows one page a launch), and the old bridge's searchable lists
+  (OK picking the highlighted entry, Up from the top entry to the keyboard).
 - **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
   `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
   for as long as Search shows. The page lays its results out below the keys and hides its own title and field

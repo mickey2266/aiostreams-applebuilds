@@ -354,6 +354,108 @@ enum RendererBridge {
     } catch (error) {}
   }
   /*
+   * The remote's extras over upstream's own TV navigation, from the WebKit app's bridge:
+   * - A catalog or collection is a grid (`data-nav-wrap`), where toward the navigation from the first poster of a
+   *   line wraps to the end of the line above, as text does. From a line's first poster it goes into the navigation
+   *   instead, and Right (Left right to left) from there comes back to that poster.
+   * - A swipe's arrows are told from a click's (`swiping`), which the app says as the finger moves (`swipe`).
+   */
+  var NAV_SIDE = '[data-ui="tv-rail"], [data-ui="sidebar"], [data-ui="corner-menu"]';
+  var OWN_KEYS =
+    '[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=slider], [role=combobox], ' +
+    'input, textarea, select, [contenteditable=""], [contenteditable=true], [data-ui="player-controls"]';
+  function rtl() {
+    return document.documentElement.dir === 'rtl';
+  }
+  function towardNav() {
+    return rtl() ? 'ArrowRight' : 'ArrowLeft';
+  }
+  function fromNav() {
+    return rtl() ? 'ArrowLeft' : 'ArrowRight';
+  }
+  function focusNav(to) {
+    to.focus({ preventScroll: true, focusVisible: true });
+  }
+  function shownEl(el) {
+    return !!el && el.isConnected && el.getClientRects().length > 0;
+  }
+  /** Where the navigation is entered: its own entry for the page, the page a link came from, or its first. */
+  function navEntry() {
+    var nav = Array.prototype.find.call(document.querySelectorAll(NAV_SIDE), shownEl);
+    if (!nav) return null;
+    var named = nav.dataset.navEnter && nav.querySelector(nav.dataset.navEnter);
+    if (shownEl(named)) return named;
+    var current = nav.querySelector('[aria-current="page"]');
+    if (shownEl(current)) return current;
+    var origin = document.documentElement.dataset.navOrigin;
+    var from =
+      origin &&
+      Array.prototype.find.call(nav.querySelectorAll('[data-ui="nav-item"]'), function (el) {
+        return el.dataset.name === origin;
+      });
+    if (shownEl(from)) return from;
+    return Array.prototype.find.call(nav.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])'), shownEl) || null;
+  }
+  function inRow(el) {
+    return (
+      !!el &&
+      el !== document.body &&
+      !!el.closest('[data-nav-row], [data-nav-group]') &&
+      !el.closest(NAV_SIDE) &&
+      !el.closest(OWN_KEYS) &&
+      !document.querySelector('[role=dialog][data-state=open], [role=alertdialog][data-state=open]')
+    );
+  }
+  /** `el` is the first poster of its grid line: the poster before it sits at or past its start edge, a line up. */
+  function startsGridLine(el) {
+    var grid = el.closest('[data-nav-wrap]');
+    if (!grid) return false;
+    var backwards = getComputedStyle(grid).direction === 'rtl';
+    var cell = el;
+    while (cell && cell.parentElement !== grid) cell = cell.parentElement;
+    if (!cell) return false;
+    var at = cell.getBoundingClientRect();
+    for (var prev = cell.previousElementSibling; prev; prev = prev.previousElementSibling) {
+      var r = prev.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      return backwards ? r.right <= at.right + 1 : r.left >= at.left - 1;
+    }
+    return true;
+  }
+  /** The poster focus left for the navigation, which the way back returns to. */
+  var leftFrom = null;
+  document.addEventListener('focusin', function () {
+    var active = document.activeElement;
+    if (leftFrom && !(active && active.closest && active.closest(NAV_SIDE))) leftFrom = null;
+  });
+  addEventListener(
+    'keydown',
+    function (event) {
+      if (event.repeat) return;
+      var el = document.activeElement;
+      if (!el || !el.closest) return;
+      if (event.key === fromNav() && leftFrom && el.closest(NAV_SIDE) && shownEl(leftFrom)) {
+        var card = leftFrom;
+        leftFrom = null;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        focusNav(card);
+        return;
+      }
+      if (event.key === towardNav() && inRow(el) && startsGridLine(el)) {
+        var to = navEntry();
+        if (!to) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        leftFrom = el;
+        focusNav(to);
+      }
+    },
+    true
+  );
+  var swiping = false;
+
+  /*
    * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's linear search keyboard embedded over
    * the page while the Search page shows, beside the sidebar, which keeps the screen's whole height. The keys type into
    * the page's field (`input`). The app says where the keys end (`searchKeys`), and the page's content goes below
@@ -361,7 +463,6 @@ enum RendererBridge {
    * theme's. The renderer leaves the keys' area clear (the app's `cut`), so nothing scrolled up is drawn under them.
    * With the top tabs, and with tvOS's grid keyboard, the page keeps its own field, which opens the renderer's keyboard.
    */
-  var NAV_SIDE = '[data-ui="tv-rail"], [data-ui="sidebar"], [data-ui="corner-menu"]';
   var NOT_TEXT = ['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file', 'image', 'hidden'];
   function isTextField(el) {
     return (
@@ -375,12 +476,6 @@ enum RendererBridge {
     var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  function fromNav() {
-    return document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  }
-  function focusNav(to) {
-    to.focus({ preventScroll: true, focusVisible: true });
   }
 
   var searchScreen = null;
@@ -638,6 +733,14 @@ enum RendererBridge {
 
   Object.defineProperty(window, '__aioTV', {
     value: Object.freeze({
+      /** The app's word on the arrows to come: a swipe's on the clickpad, or a click's on its edge. */
+      swipe: function (on) {
+        swiping = !!on;
+      },
+      /** Read by the page as it handles an arrow (patches/web/0135, 0164): whether a swipe sent it. */
+      swiping: function () {
+        return swiping;
+      },
       /** Whether the player's picture-in-picture button shows. */
       pip: function (offered) {
         pipOffered = !!offered;
