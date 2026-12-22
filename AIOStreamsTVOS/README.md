@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 106 that remain.
+  draws all its own art. See `patches/web` for the 107 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
@@ -350,7 +350,11 @@ What changed from the WebKit builds, on this branch:
   background for it with an SVG picture, and on the TV the theme's colour still covered the trailer. The
   renderer draws that hole right when tested headless (soft edges and theme colours included), so the cause is
   somewhere else, not yet found. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
-  draws its colour behind the video (`tvos-page-color`); the artwork background goes too until the trailer ends.
+  draws its colour behind the video (`tvos-page-color`); the artwork background goes too until the trailer ends. That
+  background also bounded the trailer, which upstream makes larger than its spot (2.39:1 across the hero, to crop
+  a trailer's own bars), so it showed under the sidebar and below the hero: the page sends the spot's box with
+  the frame and the app clips the video to it, softened at its bottom and start with the artwork background on
+  (`patches/web/0183-tvos-trailers-clipped-to-their-box.patch`, `VideoStage`, `FadeMask`).
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
