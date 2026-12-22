@@ -955,14 +955,14 @@ enum RendererBridge {
   });
 
   /*
-   * The art behind a title page and Home's hero fades out over its last 2 px (a gradient mask), for GPUs that draw the
-   * art's last row past the shade over it. The renderer doesn't do that, but its mask leaves the 3 rows above those
-   * 2 px unshaded, a bright line along the art's bottom; without the mask there's none.
+   * The art behind a title page fades out over its last 2 px (a gradient mask), for GPUs that draw the art's last row
+   * past the shade over it. The renderer doesn't do that, but its mask leaves the 3 rows above those 2 px unshaded, a
+   * bright line along the art's bottom; without the mask there's none. Not Home's hero, which has the same mask: there
+   * the renderer drew the shades inside only while it was there, and without it the art ended in a hard edge.
    */
   try {
     var artEdge = document.createElement('style');
-    artEdge.textContent =
-      "[data-ui='item-backdrop'],[data-ui='hero-art']{-webkit-mask-image:none!important;mask-image:none!important}";
+    artEdge.textContent = "[data-ui='item-backdrop']{-webkit-mask-image:none!important;mask-image:none!important}";
     (document.head || document.documentElement).appendChild(artEdge);
   } catch (error) {}
 

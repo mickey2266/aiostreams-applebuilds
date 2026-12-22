@@ -342,9 +342,10 @@ What changed from the WebKit builds, on this branch:
   inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
   The app takes focus back to the grid's middle at once from the index, and from a cell past halfway to an
   edge (`RendererPage.focusMoved`).
-- **Title art and the hero's art** lose the 2 px fade at their bottom: the renderer's gradient mask left the
-  3 rows above it unshaded, a bright line along the art's bottom. The fade is upstream's guard against GPUs
-  that draw the art's last row past the shade, which the renderer doesn't do.
+- **Title art** loses the 2 px fade at its bottom: the renderer's gradient mask left the 3 rows above it
+  unshaded, a bright line along the art's bottom. The fade is upstream's guard against GPUs that draw the
+  art's last row past the shade, which the renderer doesn't do. Home's hero keeps its own: without it, the
+  renderer drew none of the masked shades inside it, and the art ended in a hard edge.
 - **A trailer behind the page** (a card's, the hero's, a title page's): upstream masks a hole in the page's
   background for it with an SVG picture, which the renderer doesn't apply, so the theme's colour covered the
   trailer. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
@@ -397,7 +398,7 @@ proven out, and then out of the app:
 | `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
 | Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Patch 0183 makes the artwork background from the card's own picture, which skips the queue | `crates/browser/src/pictures` (a queue for pages' own pictures, or newest first) |
-| A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art | `crates/paint` (the mask's fast path) |
+| A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art (not the hero's, where the shades inside need it) | `crates/paint` (the mask's fast path) |
 | An SVG picture as `mask-image` isn't applied (a trailer's hole) | The bridge hides the page's background under a trailer; the app draws its colour | Blitz's mask painting and the renderer's scene |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
