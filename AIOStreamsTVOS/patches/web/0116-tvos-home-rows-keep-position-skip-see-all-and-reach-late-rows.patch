@@ -1,3 +1,16 @@
+diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
+index 66981cc..2a817cf 100644
+--- a/packages/web/src/components/media/items-row.tsx
++++ b/packages/web/src/components/media/items-row.tsx
+@@ -142,6 +142,8 @@ export function ItemsRow({
+       action={
+         <Button
+           data-ui="media-row-see-all"
++          // Reached from its row's cards or from below, never by Down from the row above.
++          data-nav-up-only
+           size="sm"
+           intent="gray-subtle"
+           className="rounded-full"
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
 index 5670931..cf7a312 100644
 --- a/packages/web/src/lib/input/focus.ts

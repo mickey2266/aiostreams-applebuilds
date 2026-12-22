@@ -327,8 +327,8 @@ What changed from the WebKit builds, on this branch:
 
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
-  screens, and the 43 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 103 that remain.
+  screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
+  draws all its own art. See `patches/web` for the 105 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
@@ -747,9 +747,16 @@ Back behaviour and the bundled-player path. It also means:
   cards only once a scroll has stopped, or after 0.7 seconds of a held key
   (`patches/web/0016-tvos-home-rows-draw-between-scrolls.patch`), rather than all twenty at once in
   the middle of one.
+- A library row on Home, and each part of a collection, shows its first 10 titles and a **See all**
+  button at the right of its header, which opens the whole list where its name leads: the catalog in
+  Discover, or the collection's part. The button has the look of the rows' own actions (Upcoming's
+  Calendar, Live TV's All channels), and its text is in the app's own catalog. The row's name is
+  skipped by the remote, as upstream has it, and shows no chevron on a TV
+  (`patches/web/0115-tvos-rows-show-ten-and-see-all.patch`).
 - Moving between Home's rows keeps focus at the same place across the screen: Up or Down lands on the
   poster in the next row that lies in line with the one left, rather than on the row's first poster
-  or the one that last had focus there. Up straight after a Down that passed rows still loading
+  or the one that last had focus there. Down from a row skips the next row's **See all**, which is
+  reached by Up from that row's posters. Up straight after a Down that passed rows still loading
   stops at them once they have drawn, rather than going back to where it came from, as it did for
   Continue watching, Next up and Upcoming
   (`patches/web/0116-tvos-home-rows-keep-position-skip-see-all-and-reach-late-rows.patch`).

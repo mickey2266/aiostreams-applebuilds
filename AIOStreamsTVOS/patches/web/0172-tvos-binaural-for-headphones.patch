@@ -40,10 +40,10 @@ index 44d57ab..1b09233 100644
        bitstreamPassthrough: audio.bitstreamPassthrough.read(),
        // The formats it sends whole, as mpv names them, and DTS-HD over eight channels.
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 515b86b..51a349d 100644
+index 30a822e..25a4df1 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -23,6 +23,8 @@ const TEXT = {
+@@ -24,6 +24,8 @@ const TEXT = {
      "credit.libass": "Draws ASS and SSA subtitles with their styles.",
      "credit.videotoolbox": "Apple's hardware decoder, for HEVC, H.264 and the Apple TV's other formats.",
      "credit.anime4k": "Upscales anime in the engine's line-art scaler.",
@@ -52,7 +52,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Object audio for TrueHD Atmos and DTS:X",
      "objectAudio.help": "Keeps their heights and objects, rendered for your speakers, instead of playing their 7.1. Needs tvOS 26 and an Atmos receiver or soundbar on HDMI. It keeps working with dialogue boost and night mode on.",
      "objectAudio.layoutLabel": "Speakers",
-@@ -90,6 +92,8 @@ const TEXT = {
+@@ -92,6 +94,8 @@ const TEXT = {
      "credit.libass": "يرسم ترجمة ASS وSSA بأنماطها.",
      "credit.videotoolbox": "مفكّ الترميز العتادي من Apple، لصيغ HEVC وH.264 وصيغ Apple TV الأخرى.",
      "credit.anime4k": "يحسّن دقة الأنمي في أداة تكبير الخطوط الخاصة بالمحرّك.",
@@ -61,7 +61,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "الصوت القائم على الكائنات لـ TrueHD Atmos وDTS:X",
      "objectAudio.help": "يحتفظ بالارتفاعات والكائنات ويعرضها على مكبرات الصوت لديك بدل تشغيل نسخة 7.1. يتطلب tvOS 26 وجهاز استقبال أو مكبر صوت شريطي (soundbar) يدعم Atmos عبر HDMI. يستمر في العمل مع تعزيز الحوار والوضع الليلي.",
      "objectAudio.layoutLabel": "مكبرات الصوت",
-@@ -157,6 +161,8 @@ const TEXT = {
+@@ -160,6 +164,8 @@ const TEXT = {
      "credit.libass": "Dibuixa els subtítols ASS i SSA amb els seus estils.",
      "credit.videotoolbox": "El descodificador de maquinari d'Apple, per a HEVC, H.264 i els altres formats de l'Apple TV.",
      "credit.anime4k": "Escala l'anime amb l'escalador de línies del motor.",
@@ -70,7 +70,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Àudio d'objectes per a TrueHD Atmos i DTS:X",
      "objectAudio.help": "Conserva els canals d'alçada i els objectes i els renderitza per als teus altaveus, en lloc de reproduir-ne la mescla 7.1. Necessita tvOS 26 i un receptor o una barra de so Atmos per HDMI. Continua funcionant amb la millora del diàleg i el mode nocturn.",
      "objectAudio.layoutLabel": "Altaveus",
-@@ -224,6 +230,8 @@ const TEXT = {
+@@ -228,6 +234,8 @@ const TEXT = {
      "credit.libass": "Zeichnet ASS- und SSA-Untertitel mit ihren Stilen.",
      "credit.videotoolbox": "Der Hardware-Decoder von Apple, für HEVC, H.264 und die anderen Formate des Apple TV.",
      "credit.anime4k": "Skaliert Anime im Linienzeichnungs-Scaler der Engine hoch.",
@@ -79,7 +79,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objektaudio für TrueHD Atmos und DTS:X",
      "objectAudio.help": "Behält Höhenkanäle und Objekte bei und rendert sie für deine Lautsprecher, statt das 7.1 abzuspielen. Erfordert tvOS 26 sowie einen Atmos-Receiver oder eine Soundbar über HDMI. Es funktioniert auch mit Dialogverstärkung und Nachtmodus.",
      "objectAudio.layoutLabel": "Lautsprecher",
-@@ -291,6 +299,8 @@ const TEXT = {
+@@ -296,6 +304,8 @@ const TEXT = {
      "credit.libass": "Σχεδιάζει υπότιτλους ASS και SSA με τα στιλ τους.",
      "credit.videotoolbox": "Ο αποκωδικοποιητής υλικού της Apple, για HEVC, H.264 και τις άλλες μορφές του Apple TV.",
      "credit.anime4k": "Αναβαθμίζει την εικόνα των anime στον scaler γραμμών της μηχανής.",
@@ -88,7 +88,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Ήχος βάσει αντικειμένων για TrueHD Atmos και DTS:X",
      "objectAudio.help": "Διατηρεί τα ύψη και τα αντικείμενα, αποδίδοντάς τα για τα ηχεία σου, αντί να παίζει το 7.1 τους. Απαιτεί tvOS 26 και ενισχυτή ή soundbar Atmos μέσω HDMI. Λειτουργεί και με την ενίσχυση διαλόγων και τη νυχτερινή λειτουργία.",
      "objectAudio.layoutLabel": "Ηχεία",
-@@ -358,6 +368,8 @@ const TEXT = {
+@@ -364,6 +374,8 @@ const TEXT = {
      "credit.libass": "Dibuja los subtítulos ASS y SSA con sus estilos.",
      "credit.videotoolbox": "El decodificador por hardware de Apple, para HEVC, H.264 y los demás formatos del Apple TV.",
      "credit.anime4k": "Escala el anime con el escalador de dibujo lineal del motor.",
@@ -97,7 +97,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Audio de objetos para TrueHD Atmos y DTS:X",
      "objectAudio.help": "Conserva sus alturas y objetos, renderizados para tus altavoces, en lugar de reproducir su 7.1. Requiere tvOS 26 y un receptor o una barra de sonido Atmos por HDMI. Sigue funcionando con el realce de diálogos y el modo noche.",
      "objectAudio.layoutLabel": "Altavoces",
-@@ -425,6 +437,8 @@ const TEXT = {
+@@ -432,6 +444,8 @@ const TEXT = {
      "credit.libass": "Piirtää ASS- ja SSA-tekstitykset tyyleineen.",
      "credit.videotoolbox": "Applen laitteistopurkain HEVC:lle, H.264:lle ja Apple TV:n muille formaateille.",
      "credit.anime4k": "Skaalaa animea moottorin viivaskaalaimessa.",
@@ -106,7 +106,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objektiääni TrueHD Atmosille ja DTS:X:lle",
      "objectAudio.help": "Säilyttää korkeuskanavat ja objektit ja renderöi ne kaiuttimillesi sen sijaan, että toistaisi 7.1-miksauksen. Vaatii tvOS 26:n sekä Atmos-vastaanottimen tai soundbarin HDMI-liitännässä. Se toimii myös dialogin korostuksen ja yötilan kanssa.",
      "objectAudio.layoutLabel": "Kaiuttimet",
-@@ -492,6 +506,8 @@ const TEXT = {
+@@ -500,6 +514,8 @@ const TEXT = {
      "credit.libass": "Affiche les sous-titres ASS et SSA avec leurs styles.",
      "credit.videotoolbox": "Le décodeur matériel d'Apple, pour HEVC, H.264 et les autres formats de l'Apple TV.",
      "credit.anime4k": "Agrandit les animes avec le scaler de dessins au trait du moteur.",
@@ -115,7 +115,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Audio objet pour TrueHD Atmos et DTS:X",
      "objectAudio.help": "Conserve les canaux de hauteur et les objets, rendus pour vos haut-parleurs, au lieu de lire le 7.1. Nécessite tvOS 26 et un ampli ou une barre de son Atmos sur HDMI. Il fonctionne aussi avec l'amplification des dialogues et le mode nuit.",
      "objectAudio.layoutLabel": "Haut-parleurs",
-@@ -559,6 +575,8 @@ const TEXT = {
+@@ -568,6 +584,8 @@ const TEXT = {
      "credit.libass": "מצייר כתוביות ASS ו־SSA עם הסגנונות שלהן.",
      "credit.videotoolbox": "המפענח החומרתי של Apple, עבור HEVC,‏ H.264 ושאר הפורמטים של Apple TV.",
      "credit.anime4k": "משפר את הרזולוציה של אנימה במגדיל הקווים של המנוע.",
@@ -124,7 +124,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "שמע מבוסס אובייקטים עבור TrueHD Atmos ו־DTS:X",
      "objectAudio.help": "שומר על ערוצי הגובה והאובייקטים ומעבד אותם עבור הרמקולים במקום לנגן את מיקס ה־7.1. נדרשים tvOS 26 ומקלט או מקרן קול (סאונדבר) עם Atmos דרך HDMI. היא ממשיכה לפעול גם עם הגברת הדיאלוג ומצב הלילה.",
      "objectAudio.layoutLabel": "רמקולים",
-@@ -626,6 +644,8 @@ const TEXT = {
+@@ -636,6 +654,8 @@ const TEXT = {
      "credit.libass": "Menampilkan subtitel ASS dan SSA beserta gayanya.",
      "credit.videotoolbox": "Dekoder perangkat keras Apple, untuk HEVC, H.264, dan format lain di Apple TV.",
      "credit.anime4k": "Meningkatkan resolusi anime dengan pengskala line-art milik mesin.",
@@ -133,7 +133,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Audio objek untuk TrueHD Atmos dan DTS:X",
      "objectAudio.help": "Mempertahankan tinggi dan objeknya, lalu merendernya untuk speaker Anda, bukan memutar versi 7.1. Memerlukan tvOS 26 dan penerima audio atau soundbar Atmos lewat HDMI. Tetap berfungsi dengan penguatan dialog dan mode malam.",
      "objectAudio.layoutLabel": "Speaker",
-@@ -693,6 +713,8 @@ const TEXT = {
+@@ -704,6 +724,8 @@ const TEXT = {
      "credit.libass": "Disegna i sottotitoli ASS e SSA con i loro stili.",
      "credit.videotoolbox": "Il decoder hardware di Apple, per HEVC, H.264 e gli altri formati dell'Apple TV.",
      "credit.anime4k": "Esegue l'upscaling degli anime con lo scaler per il tratto delle linee del motore.",
@@ -142,7 +142,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Audio a oggetti per TrueHD Atmos e DTS:X",
      "objectAudio.help": "Mantiene altezze e oggetti, renderizzati per i tuoi altoparlanti, invece di riprodurne il 7.1. Richiede tvOS 26 e un ricevitore o una soundbar Atmos su HDMI. Funziona anche con il potenziamento dei dialoghi e la modalità notte.",
      "objectAudio.layoutLabel": "Altoparlanti",
-@@ -760,6 +782,8 @@ const TEXT = {
+@@ -772,6 +794,8 @@ const TEXT = {
      "credit.libass": "Melukis sarikata ASS dan SSA dengan gayanya.",
      "credit.videotoolbox": "Penyahkod perkakasan Apple, untuk HEVC, H.264 dan format lain Apple TV.",
      "credit.anime4k": "Meningkatkan skala anime dalam penskala seni garis enjin.",
@@ -151,7 +151,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Audio objek untuk TrueHD Atmos dan DTS:X",
      "objectAudio.help": "Mengekalkan ketinggian dan objeknya, diterjemah untuk pembesar suara anda, dan bukannya memainkan versi 7.1. Memerlukan tvOS 26 dan penerima atau bar bunyi Atmos pada HDMI. Ia tetap berfungsi dengan peningkatan dialog dan mod malam.",
      "objectAudio.layoutLabel": "Pembesar suara",
-@@ -827,6 +851,8 @@ const TEXT = {
+@@ -840,6 +864,8 @@ const TEXT = {
      "credit.libass": "Tegner ASS- og SSA-undertekster med stilene sine.",
      "credit.videotoolbox": "Apples maskinvaredekoder, for HEVC, H.264 og de andre formatene til Apple TV.",
      "credit.anime4k": "Skalerer opp anime i linjeskaleren til motoren.",
@@ -160,7 +160,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objektlyd for TrueHD Atmos og DTS:X",
      "objectAudio.help": "Beholder høydekanaler og objekter og rendrer dem for høyttalerne dine, i stedet for å spille av 7.1-miksen. Krever tvOS 26 og en Atmos-receiver eller soundbar på HDMI. Det fungerer også med dialogforsterkning og nattmodus.",
      "objectAudio.layoutLabel": "Høyttalere",
-@@ -894,6 +920,8 @@ const TEXT = {
+@@ -908,6 +934,8 @@ const TEXT = {
      "credit.libass": "Tekent ASS- en SSA-ondertitels met hun stijlen.",
      "credit.videotoolbox": "De hardwaredecoder van Apple, voor HEVC, H.264 en de andere formaten van de Apple TV.",
      "credit.anime4k": "Schaalt anime op in de lijnenschaler van de engine.",
@@ -169,7 +169,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objectaudio voor TrueHD Atmos en DTS:X",
      "objectAudio.help": "Behoudt de hoogtekanalen en objecten en rendert ze voor je luidsprekers, in plaats van de 7.1-mix af te spelen. Vereist tvOS 26 en een Atmos-receiver of soundbar via HDMI. Het werkt ook met dialoogversterking en nachtmodus.",
      "objectAudio.layoutLabel": "Luidsprekers",
-@@ -961,6 +989,8 @@ const TEXT = {
+@@ -976,6 +1004,8 @@ const TEXT = {
      "credit.libass": "Rysuje napisy ASS i SSA wraz z ich stylami.",
      "credit.videotoolbox": "Sprzętowy dekoder Apple, obsługujący HEVC, H.264 i inne formaty Apple TV.",
      "credit.anime4k": "Poprawia jakość anime w skalerze linii silnika.",
@@ -178,7 +178,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Dźwięk obiektowy dla TrueHD Atmos i DTS:X",
      "objectAudio.help": "Zachowuje kanały wysokości i obiekty, renderując je pod Twoje głośniki, zamiast odtwarzać ich ścieżkę 7.1. Wymaga tvOS 26 oraz odbiornika lub soundbara z Atmos podłączonego przez HDMI. Działa również ze wzmocnieniem dialogów i trybem nocnym.",
      "objectAudio.layoutLabel": "Głośniki",
-@@ -1028,6 +1058,8 @@ const TEXT = {
+@@ -1044,6 +1074,8 @@ const TEXT = {
      "credit.libass": "Desenha as legendas ASS e SSA com os seus estilos.",
      "credit.videotoolbox": "O descodificador de hardware da Apple, para HEVC, H.264 e os outros formatos da Apple TV.",
      "credit.anime4k": "Amplia anime com o ampliador de traço do motor.",
@@ -187,7 +187,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Áudio de objetos para TrueHD Atmos e DTS:X",
      "objectAudio.help": "Mantém as alturas e os objetos, processados para as suas colunas, em vez de reproduzir o 7.1. Requer o tvOS 26 e um recetor ou soundbar Atmos por HDMI. Continua a funcionar com o realce dos diálogos e o modo noturno.",
      "objectAudio.layoutLabel": "Colunas",
-@@ -1095,6 +1127,8 @@ const TEXT = {
+@@ -1112,6 +1144,8 @@ const TEXT = {
      "credit.libass": "Desenha as legendas ASS e SSA com seus estilos.",
      "credit.videotoolbox": "O decodificador de hardware da Apple, para HEVC, H.264 e os outros formatos da Apple TV.",
      "credit.anime4k": "Melhora a imagem de animes com o escalador de traços do mecanismo.",
@@ -196,7 +196,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Áudio de objetos para TrueHD Atmos e DTS:X",
      "objectAudio.help": "Mantém as alturas e os objetos, renderizados para suas caixas de som, em vez de reproduzir o 7.1. Requer tvOS 26 e um receiver ou soundbar Atmos via HDMI. Continua funcionando com o realce de diálogos e o modo noturno.",
      "objectAudio.layoutLabel": "Caixas de som",
-@@ -1162,6 +1196,8 @@ const TEXT = {
+@@ -1180,6 +1214,8 @@ const TEXT = {
      "credit.libass": "Desenează subtitrările ASS și SSA cu stilurile lor.",
      "credit.videotoolbox": "Decodorul hardware Apple, pentru HEVC, H.264 și celelalte formate ale Apple TV.",
      "credit.anime4k": "Mărește rezoluția animeurilor în scalerul de linii al motorului.",
@@ -205,7 +205,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Sunet pe obiecte pentru TrueHD Atmos și DTS:X",
      "objectAudio.help": "Păstrează canalele de înălțime și obiectele, redate pentru boxele tale, în loc să redea varianta 7.1. Necesită tvOS 26 și un receiver sau o soundbar Atmos conectat prin HDMI. Funcționează și cu amplificarea dialogului și modul de noapte.",
      "objectAudio.layoutLabel": "Boxe",
-@@ -1229,6 +1265,8 @@ const TEXT = {
+@@ -1248,6 +1284,8 @@ const TEXT = {
      "credit.libass": "Отображает субтитры ASS и SSA с их стилями.",
      "credit.videotoolbox": "Аппаратный декодер Apple для HEVC, H.264 и других форматов Apple TV.",
      "credit.anime4k": "Повышает разрешение аниме в масштабировщике линий движка.",
@@ -214,7 +214,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Объектный звук для TrueHD Atmos и DTS:X",
      "objectAudio.help": "Сохраняет каналы высоты и объекты, отображая их для ваших колонок, вместо воспроизведения 7.1. Требуется tvOS 26 и ресивер или саундбар с Atmos, подключённый по HDMI. Работает и при усилении диалогов и ночном режиме.",
      "objectAudio.layoutLabel": "Колонки",
-@@ -1296,6 +1334,8 @@ const TEXT = {
+@@ -1316,6 +1354,8 @@ const TEXT = {
      "credit.libass": "Izrisuje podnapise ASS in SSA z njihovimi slogi.",
      "credit.videotoolbox": "Applov strojni dekodirnik za HEVC, H.264 in druge formate naprave Apple TV.",
      "credit.anime4k": "Poveča ločljivost animeja v pretvorniku črtne risbe pogona.",
@@ -223,7 +223,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objektni zvok za TrueHD Atmos in DTS:X",
      "objectAudio.help": "Ohrani višinske kanale in objekte ter jih izriše za vaše zvočnike, namesto da bi predvajal njihov zvok 7.1. Potrebuje tvOS 26 ter sprejemnik ali zvočno vrstico z Atmosom, priključeno prek HDMI. Deluje tudi z ojačitvijo dialoga in nočnim načinom.",
      "objectAudio.layoutLabel": "Zvočniki",
-@@ -1363,6 +1403,8 @@ const TEXT = {
+@@ -1384,6 +1424,8 @@ const TEXT = {
      "credit.libass": "Ritar ut ASS- och SSA-undertexter med deras stilar.",
      "credit.videotoolbox": "Apples hårdvaruavkodare, för HEVC, H.264 och Apple TV:s andra format.",
      "credit.anime4k": "Skalar upp anime i motorns linjeskalare.",
@@ -232,7 +232,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Objektljud för TrueHD Atmos och DTS:X",
      "objectAudio.help": "Behåller höjdkanaler och objekt och renderar dem för dina högtalare, i stället för att spela upp 7.1-mixen. Kräver tvOS 26 och en Atmos-receiver eller soundbar via HDMI. Det fungerar även med dialogförstärkning och nattläge.",
      "objectAudio.layoutLabel": "Högtalare",
-@@ -1430,6 +1472,8 @@ const TEXT = {
+@@ -1452,6 +1494,8 @@ const TEXT = {
      "credit.libass": "ASS ve SSA altyazılarını stilleriyle çizer.",
      "credit.videotoolbox": "Apple'ın donanım çözücüsü; HEVC, H.264 ve Apple TV'nin diğer biçimleri için.",
      "credit.anime4k": "Motorun çizgi sanatı ölçekleyicisinde animeyi yüksek çözünürlüğe yükseltir.",
@@ -241,7 +241,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "TrueHD Atmos ve DTS:X için nesne tabanlı ses",
      "objectAudio.help": "7.1 sürümünü oynatmak yerine yükseklikleri ve nesneleri korur ve hoparlörlerinize göre işler. tvOS 26 ve HDMI üzerinden bir Atmos alıcı veya soundbar gerekir. Diyalogları güçlendir ve gece modu açıkken de çalışır.",
      "objectAudio.layoutLabel": "Hoparlörler",
-@@ -1497,6 +1541,8 @@ const TEXT = {
+@@ -1520,6 +1564,8 @@ const TEXT = {
      "credit.libass": "Vẽ phụ đề ASS và SSA cùng với kiểu của chúng.",
      "credit.videotoolbox": "Bộ giải mã phần cứng của Apple, cho HEVC, H.264 và các định dạng khác của Apple TV.",
      "credit.anime4k": "Phóng to anime trong bộ phóng to nét vẽ của engine.",
@@ -250,7 +250,7 @@ index 515b86b..51a349d 100644
      "objectAudio.label": "Âm thanh đối tượng cho TrueHD Atmos và DTS:X",
      "objectAudio.help": "Giữ lại kênh độ cao và các đối tượng âm thanh, được kết xuất cho loa của bạn, thay vì phát bản 7.1. Cần tvOS 26 và một bộ thu hoặc loa thanh hỗ trợ Atmos qua HDMI. Tính năng này vẫn hoạt động khi bật tăng cường hội thoại và chế độ ban đêm.",
      "objectAudio.layoutLabel": "Loa",
-@@ -1564,6 +1610,8 @@ const TEXT = {
+@@ -1588,6 +1634,8 @@ const TEXT = {
      "credit.libass": "按样式绘制 ASS 和 SSA 字幕。",
      "credit.videotoolbox": "Apple 的硬件解码器，支持 HEVC、H.264 以及 Apple TV 的其他格式。",
      "credit.anime4k": "在引擎的线条艺术缩放器中放大动漫画面。",

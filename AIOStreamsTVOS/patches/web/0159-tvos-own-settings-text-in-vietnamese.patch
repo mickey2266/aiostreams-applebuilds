@@ -1,12 +1,13 @@
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 70b270c..d15f37d 100644
+index 39eb080..686e45a 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -954,6 +954,49 @@ const TEXT = {
+@@ -976,6 +976,50 @@ const TEXT = {
      "liveTv.playFromStart": "Baştan oynat",
      "engineCache.help": "Oynatılanın ne kadarının kayıtlı kalacağı; böylece geri dönmek, yeniden izlemek veya uygulamaya dönmek indirme gerektirmez. En eskisi önce silinir. Bu Apple TV'deki boş alanın en fazla dörtte birini kullanır; tvOS yer azaldığında bunu temizleyebilir.",
    },
 +  "vi": {
++    "row.seeAll": "Xem tất cả",
 +    "about.tvosApp": "Ứng dụng tvOS",
 +    "credit.ffmpeg": "Đọc mọi tệp và giải mã những định dạng mà Apple TV không có bộ giải mã.",
 +    "credit.dav1d": "Giải mã AV1, bên trong FFmpeg.",
@@ -50,5 +51,5 @@ index 70b270c..d15f37d 100644
 +    "engineCache.help": "Lượng nội dung đã phát được lưu lại, để quay lại, xem lại hoặc trở lại ứng dụng mà không cần tải xuống. Nội dung cũ nhất bị xóa trước. Dùng tối đa một phần tư dung lượng còn trống của Apple TV này, và tvOS có thể xóa khi sắp hết chỗ.",
 +  },
    "zh-Hans": {
+     "row.seeAll": "查看全部",
      "about.tvosApp": "tvOS 应用",
-     "credit.ffmpeg": "读取所有文件，并解码 Apple TV 没有解码器的格式。",

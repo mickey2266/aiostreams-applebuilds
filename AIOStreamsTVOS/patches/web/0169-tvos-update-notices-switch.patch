@@ -32,219 +32,219 @@ index 8db76be..64bc26e 100644
            <SettingsRow
              label={t`Desktop app`}
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 751f4d1..990e08d 100644
+index 218089d..c196f50 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -10,6 +10,8 @@ import { i18n } from '@lingui/core';
- const TEXT = {
+@@ -11,6 +11,8 @@ const TEXT = {
    "en-GB": {
+     "row.seeAll": "See all",
      "about.tvosApp": "tvOS app",
 +    "about.updateNoticeLabel": "Update notices",
 +    "about.updateNoticeHelp": "Tells you when a newer version of the app is out, as it opens.",
      "credit.ffmpeg": "Reads every file and decodes what the Apple TV has no decoder for.",
      "credit.dav1d": "Decodes AV1, inside FFmpeg.",
      "credit.libdovi": "Reads and converts the Dolby Vision metadata.",
-@@ -72,6 +74,8 @@ const TEXT = {
-   },
+@@ -74,6 +76,8 @@ const TEXT = {
    "ar": {
+     "row.seeAll": "عرض الكل",
      "about.tvosApp": "تطبيق tvOS",
 +    "about.updateNoticeLabel": "إشعارات التحديث",
 +    "about.updateNoticeHelp": "يخبرك عند صدور إصدار أحدث من التطبيق، عند فتحه.",
      "credit.ffmpeg": "يقرأ كل الملفات ويفك ترميز ما لا يملك Apple TV مفكّ ترميز له.",
      "credit.dav1d": "يفك ترميز AV1 داخل FFmpeg.",
      "credit.libdovi": "يقرأ بيانات Dolby Vision الوصفية ويحوّلها.",
-@@ -134,6 +138,8 @@ const TEXT = {
-   },
+@@ -137,6 +141,8 @@ const TEXT = {
    "ca": {
+     "row.seeAll": "Mostra-ho tot",
      "about.tvosApp": "Aplicació de tvOS",
 +    "about.updateNoticeLabel": "Avisos d'actualització",
 +    "about.updateNoticeHelp": "T'avisa quan surt una versió més nova de l'app, en obrir-la.",
      "credit.ffmpeg": "Llegeix tots els fitxers i descodifica allò que l'Apple TV no sap descodificar.",
      "credit.dav1d": "Descodifica AV1, dins de FFmpeg.",
      "credit.libdovi": "Llegeix i converteix les metadades de Dolby Vision.",
-@@ -196,6 +202,8 @@ const TEXT = {
-   },
+@@ -200,6 +206,8 @@ const TEXT = {
    "de": {
+     "row.seeAll": "Alle anzeigen",
      "about.tvosApp": "tvOS-App",
 +    "about.updateNoticeLabel": "Update-Hinweise",
 +    "about.updateNoticeHelp": "Zeigt beim Öffnen, wenn eine neuere Version der App erschienen ist.",
      "credit.ffmpeg": "Liest jede Datei und dekodiert, wofür der Apple TV keinen Decoder hat.",
      "credit.dav1d": "Dekodiert AV1, innerhalb von FFmpeg.",
      "credit.libdovi": "Liest und konvertiert die Dolby-Vision-Metadaten.",
-@@ -258,6 +266,8 @@ const TEXT = {
-   },
+@@ -263,6 +271,8 @@ const TEXT = {
    "el": {
+     "row.seeAll": "Προβολή όλων",
      "about.tvosApp": "Εφαρμογή tvOS",
 +    "about.updateNoticeLabel": "Ειδοποιήσεις ενημέρωσης",
 +    "about.updateNoticeHelp": "Σας ενημερώνει, όταν ανοίγει, ότι κυκλοφόρησε νεότερη έκδοση της εφαρμογής.",
      "credit.ffmpeg": "Διαβάζει κάθε αρχείο και αποκωδικοποιεί ό,τι δεν διαθέτει αποκωδικοποιητή το Apple TV.",
      "credit.dav1d": "Αποκωδικοποιεί AV1, μέσα στο FFmpeg.",
      "credit.libdovi": "Διαβάζει και μετατρέπει τα μεταδεδομένα Dolby Vision.",
-@@ -320,6 +330,8 @@ const TEXT = {
-   },
+@@ -326,6 +336,8 @@ const TEXT = {
    "es": {
+     "row.seeAll": "Ver todo",
      "about.tvosApp": "App de tvOS",
 +    "about.updateNoticeLabel": "Avisos de actualización",
 +    "about.updateNoticeHelp": "Te avisa al abrirla cuando hay una versión más reciente de la app.",
      "credit.ffmpeg": "Lee todos los archivos y decodifica lo que el Apple TV no sabe decodificar.",
      "credit.dav1d": "Decodifica AV1, dentro de FFmpeg.",
      "credit.libdovi": "Lee y convierte los metadatos de Dolby Vision.",
-@@ -382,6 +394,8 @@ const TEXT = {
-   },
+@@ -389,6 +401,8 @@ const TEXT = {
    "fi": {
+     "row.seeAll": "Näytä kaikki",
      "about.tvosApp": "tvOS-sovellus",
 +    "about.updateNoticeLabel": "Päivitysilmoitukset",
 +    "about.updateNoticeHelp": "Kertoo avattaessa, kun sovelluksesta on julkaistu uudempi versio.",
      "credit.ffmpeg": "Lukee jokaisen tiedoston ja purkaa sen, mitä Apple TV ei itse osaa purkaa.",
      "credit.dav1d": "Purkaa AV1:n FFmpegin sisällä.",
      "credit.libdovi": "Lukee ja muuntaa Dolby Visionin metadatan.",
-@@ -444,6 +458,8 @@ const TEXT = {
-   },
+@@ -452,6 +466,8 @@ const TEXT = {
    "fr": {
+     "row.seeAll": "Tout voir",
      "about.tvosApp": "App tvOS",
 +    "about.updateNoticeLabel": "Avis de mise à jour",
 +    "about.updateNoticeHelp": "Vous prévient à l'ouverture quand une version plus récente de l'app est disponible.",
      "credit.ffmpeg": "Lit chaque fichier et décode ce pour quoi l'Apple TV n'a pas de décodeur.",
      "credit.dav1d": "Décode l'AV1, au sein de FFmpeg.",
      "credit.libdovi": "Lit et convertit les métadonnées Dolby Vision.",
-@@ -506,6 +522,8 @@ const TEXT = {
-   },
+@@ -515,6 +531,8 @@ const TEXT = {
    "he": {
+     "row.seeAll": "הצג הכול",
      "about.tvosApp": "אפליקציית tvOS",
 +    "about.updateNoticeLabel": "הודעות עדכון",
 +    "about.updateNoticeHelp": "מודיע לך בפתיחה כשיצאה גרסה חדשה יותר של האפליקציה.",
      "credit.ffmpeg": "קורא כל קובץ ומפענח את מה שאין ל־Apple TV מפענח עבורו.",
      "credit.dav1d": "מפענח AV1, בתוך FFmpeg.",
      "credit.libdovi": "קורא וממיר את המטא־נתונים של Dolby Vision.",
-@@ -568,6 +586,8 @@ const TEXT = {
-   },
+@@ -578,6 +596,8 @@ const TEXT = {
    "id": {
+     "row.seeAll": "Lihat semua",
      "about.tvosApp": "Aplikasi tvOS",
 +    "about.updateNoticeLabel": "Pemberitahuan pembaruan",
 +    "about.updateNoticeHelp": "Memberi tahu saat dibuka jika versi aplikasi yang lebih baru sudah tersedia.",
      "credit.ffmpeg": "Membaca semua file dan mendekode format yang tidak punya dekoder di Apple TV.",
      "credit.dav1d": "Mendekode AV1, di dalam FFmpeg.",
      "credit.libdovi": "Membaca dan mengonversi metadata Dolby Vision.",
-@@ -630,6 +650,8 @@ const TEXT = {
-   },
+@@ -641,6 +661,8 @@ const TEXT = {
    "it": {
+     "row.seeAll": "Mostra tutto",
      "about.tvosApp": "App tvOS",
 +    "about.updateNoticeLabel": "Avvisi di aggiornamento",
 +    "about.updateNoticeHelp": "Ti avvisa all'apertura quando è disponibile una versione più recente dell'app.",
      "credit.ffmpeg": "Legge ogni file e decodifica ciò per cui l'Apple TV non ha un decoder.",
      "credit.dav1d": "Decodifica AV1, all'interno di FFmpeg.",
      "credit.libdovi": "Legge e converte i metadati Dolby Vision.",
-@@ -692,6 +714,8 @@ const TEXT = {
-   },
+@@ -704,6 +726,8 @@ const TEXT = {
    "ms": {
+     "row.seeAll": "Lihat semua",
      "about.tvosApp": "Aplikasi tvOS",
 +    "about.updateNoticeLabel": "Notis kemas kini",
 +    "about.updateNoticeHelp": "Memberitahu anda semasa dibuka apabila versi apl yang lebih baharu sudah keluar.",
      "credit.ffmpeg": "Membaca semua fail dan menyahkod format yang tiada penyahkod pada Apple TV.",
      "credit.dav1d": "Menyahkod AV1, di dalam FFmpeg.",
      "credit.libdovi": "Membaca dan menukar metadata Dolby Vision.",
-@@ -754,6 +778,8 @@ const TEXT = {
-   },
+@@ -767,6 +791,8 @@ const TEXT = {
    "nb": {
+     "row.seeAll": "Se alle",
      "about.tvosApp": "tvOS-app",
 +    "about.updateNoticeLabel": "Oppdateringsvarsler",
 +    "about.updateNoticeHelp": "Sier fra når appen åpnes hvis en nyere versjon er ute.",
      "credit.ffmpeg": "Leser hver fil og dekoder det Apple TV ikke har noen dekoder for.",
      "credit.dav1d": "Dekoder AV1, inne i FFmpeg.",
      "credit.libdovi": "Leser og konverterer Dolby Vision-metadataene.",
-@@ -816,6 +842,8 @@ const TEXT = {
-   },
+@@ -830,6 +856,8 @@ const TEXT = {
    "nl": {
+     "row.seeAll": "Alles bekijken",
      "about.tvosApp": "tvOS-app",
 +    "about.updateNoticeLabel": "Updatemeldingen",
 +    "about.updateNoticeHelp": "Laat bij het openen weten wanneer er een nieuwere versie van de app is.",
      "credit.ffmpeg": "Leest elk bestand en decodeert wat de Apple TV zelf niet kan decoderen.",
      "credit.dav1d": "Decodeert AV1, binnen FFmpeg.",
      "credit.libdovi": "Leest en converteert de Dolby Vision-metadata.",
-@@ -878,6 +906,8 @@ const TEXT = {
-   },
+@@ -893,6 +921,8 @@ const TEXT = {
    "pl": {
+     "row.seeAll": "Zobacz wszystko",
      "about.tvosApp": "Aplikacja tvOS",
 +    "about.updateNoticeLabel": "Powiadomienia o aktualizacji",
 +    "about.updateNoticeHelp": "Informuje przy otwarciu, gdy dostępna jest nowsza wersja aplikacji.",
      "credit.ffmpeg": "Odczytuje każdy plik i dekoduje to, do czego Apple TV nie ma dekodera.",
      "credit.dav1d": "Dekoduje AV1 wewnątrz FFmpeg.",
      "credit.libdovi": "Odczytuje i konwertuje metadane Dolby Vision.",
-@@ -940,6 +970,8 @@ const TEXT = {
-   },
+@@ -956,6 +986,8 @@ const TEXT = {
    "pt": {
+     "row.seeAll": "Ver tudo",
      "about.tvosApp": "App tvOS",
 +    "about.updateNoticeLabel": "Avisos de atualização",
 +    "about.updateNoticeHelp": "Avisa ao abrir quando há uma versão mais recente da app.",
      "credit.ffmpeg": "Lê todos os ficheiros e descodifica o que a Apple TV não consegue descodificar.",
      "credit.dav1d": "Descodifica AV1, dentro do FFmpeg.",
      "credit.libdovi": "Lê e converte os metadados Dolby Vision.",
-@@ -1002,6 +1034,8 @@ const TEXT = {
-   },
+@@ -1019,6 +1051,8 @@ const TEXT = {
    "pt-BR": {
+     "row.seeAll": "Ver tudo",
      "about.tvosApp": "App tvOS",
 +    "about.updateNoticeLabel": "Avisos de atualização",
 +    "about.updateNoticeHelp": "Avisa ao abrir quando há uma versão mais recente do app.",
      "credit.ffmpeg": "Lê todos os arquivos e decodifica o que a Apple TV não tem decodificador para tratar.",
      "credit.dav1d": "Decodifica AV1, dentro do FFmpeg.",
      "credit.libdovi": "Lê e converte os metadados do Dolby Vision.",
-@@ -1064,6 +1098,8 @@ const TEXT = {
-   },
+@@ -1082,6 +1116,8 @@ const TEXT = {
    "ro": {
+     "row.seeAll": "Vezi tot",
      "about.tvosApp": "Aplicația tvOS",
 +    "about.updateNoticeLabel": "Notificări de actualizare",
 +    "about.updateNoticeHelp": "Te anunță la deschidere când a apărut o versiune mai nouă a aplicației.",
      "credit.ffmpeg": "Citește fiecare fișier și decodează ceea ce Apple TV nu are cu ce decoda.",
      "credit.dav1d": "Decodează AV1, în interiorul FFmpeg.",
      "credit.libdovi": "Citește și convertește metadatele Dolby Vision.",
-@@ -1126,6 +1162,8 @@ const TEXT = {
-   },
+@@ -1145,6 +1181,8 @@ const TEXT = {
    "ru": {
+     "row.seeAll": "Показать все",
      "about.tvosApp": "Приложение tvOS",
 +    "about.updateNoticeLabel": "Уведомления об обновлениях",
 +    "about.updateNoticeHelp": "При запуске сообщает, что вышла более новая версия приложения.",
      "credit.ffmpeg": "Читает любые файлы и декодирует то, для чего в Apple TV нет декодера.",
      "credit.dav1d": "Декодирует AV1 внутри FFmpeg.",
      "credit.libdovi": "Читает и преобразует метаданные Dolby Vision.",
-@@ -1188,6 +1226,8 @@ const TEXT = {
-   },
+@@ -1208,6 +1246,8 @@ const TEXT = {
    "sl": {
+     "row.seeAll": "Prikaži vse",
      "about.tvosApp": "Aplikacija tvOS",
 +    "about.updateNoticeLabel": "Obvestila o posodobitvah",
 +    "about.updateNoticeHelp": "Ob odprtju vas obvesti, ko je na voljo novejša različica aplikacije.",
      "credit.ffmpeg": "Prebere vsako datoteko in dekodira to, za kar Apple TV nima dekodirnika.",
      "credit.dav1d": "Dekodira AV1 znotraj FFmpeg.",
      "credit.libdovi": "Prebere in pretvori metapodatke Dolby Vision.",
-@@ -1250,6 +1290,8 @@ const TEXT = {
-   },
+@@ -1271,6 +1311,8 @@ const TEXT = {
    "sv": {
+     "row.seeAll": "Visa alla",
      "about.tvosApp": "tvOS-app",
 +    "about.updateNoticeLabel": "Uppdateringsmeddelanden",
 +    "about.updateNoticeHelp": "Talar om när appen öppnas om en nyare version har kommit ut.",
      "credit.ffmpeg": "Läser alla filer och avkodar det som Apple TV saknar avkodare för.",
      "credit.dav1d": "Avkodar AV1, inuti FFmpeg.",
      "credit.libdovi": "Läser och konverterar metadata för Dolby Vision.",
-@@ -1312,6 +1354,8 @@ const TEXT = {
-   },
+@@ -1334,6 +1376,8 @@ const TEXT = {
    "tr": {
+     "row.seeAll": "Tümünü gör",
      "about.tvosApp": "tvOS uygulaması",
 +    "about.updateNoticeLabel": "Güncelleme bildirimleri",
 +    "about.updateNoticeHelp": "Açılırken uygulamanın daha yeni bir sürümü çıktığında size haber verir.",
      "credit.ffmpeg": "Tüm dosyaları okur ve Apple TV'nin çözücüsü olmayan biçimleri çözer.",
      "credit.dav1d": "FFmpeg içinde AV1'i çözer.",
      "credit.libdovi": "Dolby Vision meta verilerini okur ve dönüştürür.",
-@@ -1374,6 +1418,8 @@ const TEXT = {
-   },
+@@ -1397,6 +1441,8 @@ const TEXT = {
    "vi": {
+     "row.seeAll": "Xem tất cả",
      "about.tvosApp": "Ứng dụng tvOS",
 +    "about.updateNoticeLabel": "Thông báo cập nhật",
 +    "about.updateNoticeHelp": "Cho bạn biết khi mở ứng dụng nếu đã có phiên bản mới hơn.",
      "credit.ffmpeg": "Đọc mọi tệp và giải mã những định dạng mà Apple TV không có bộ giải mã.",
      "credit.dav1d": "Giải mã AV1, bên trong FFmpeg.",
      "credit.libdovi": "Đọc và chuyển đổi siêu dữ liệu Dolby Vision.",
-@@ -1436,6 +1482,8 @@ const TEXT = {
-   },
+@@ -1460,6 +1506,8 @@ const TEXT = {
    "zh-Hans": {
+     "row.seeAll": "查看全部",
      "about.tvosApp": "tvOS 应用",
 +    "about.updateNoticeLabel": "更新提醒",
 +    "about.updateNoticeHelp": "打开应用时，如有更新的版本会告诉你。",

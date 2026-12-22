@@ -55,10 +55,10 @@ index 5296bf7..44d57ab 100644
        // Only with Dolby Vision on: the switch is hidden without it, and a stored choice is ignored.
        dolbyVisionFel: video.dolbyVision.read() && video.dolbyVisionFel.read(),
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 1f339be..751f4d1 100644
+index 3a37d13..218089d 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -33,6 +33,11 @@ const TEXT = {
+@@ -34,6 +34,11 @@ const TEXT = {
      "bitstream.warningTitle": "Enable bitstream passthrough?",
      "bitstream.warning": "Bitstream passthrough sends audio directly to your receiver or soundbar over HDMI. If your receiver or soundbar doesn't decode a specific format, it will play as loud static. Turn your volume down before enabling, and turn off passthrough for any format that plays as loud static.",
      "bitstream.warningConfirm": "Turn on",
@@ -70,7 +70,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream passthrough already sends TrueHD and DTS.",
      "objectAudio.notPassedThrough": "With Bitstream passthrough on, it renders only the formats not picked in Formats.",
      "tvOutput.needsAutomatic": "Needs Channels on Automatic.",
-@@ -90,6 +95,11 @@ const TEXT = {
+@@ -92,6 +97,11 @@ const TEXT = {
      "bitstream.warningTitle": "تفعيل تمرير Bitstream؟",
      "bitstream.warning": "يرسل تمرير Bitstream الصوت مباشرةً إلى جهاز الاستقبال أو مكبر الصوت الشريطي عبر HDMI. إذا لم يفك جهاز الاستقبال أو مكبر الصوت الشريطي ترميز صيغة معيّنة، فستُسمع كتشويش عالٍ. اخفض مستوى الصوت قبل التفعيل، وأوقف التمرير لأي صيغة تُسمع كتشويش عالٍ.",
      "bitstream.warningConfirm": "تشغيل",
@@ -82,7 +82,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "يرسل تمرير Bitstream بالفعل TrueHD وDTS.",
      "objectAudio.notPassedThrough": "عند تشغيل تمرير Bitstream، يعرض فقط الصيغ غير المختارة في الصيغ.",
      "tvOutput.needsAutomatic": "يتطلب ضبط القنوات على تلقائي.",
-@@ -147,6 +157,11 @@ const TEXT = {
+@@ -150,6 +160,11 @@ const TEXT = {
      "bitstream.warningTitle": "Vols activar el pas directe del bitstream?",
      "bitstream.warning": "El pas directe del bitstream envia l'àudio directament al receptor o a la barra de so per HDMI. Si el receptor o la barra de so no descodifica un format concret, sonarà com a soroll estàtic fort. Abaixa el volum abans d'activar-lo i desactiva el pas directe per a qualsevol format que soni com a soroll estàtic fort.",
      "bitstream.warningConfirm": "Activa",
@@ -94,7 +94,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "El pas directe del bitstream ja envia TrueHD i DTS.",
      "objectAudio.notPassedThrough": "Amb el pas directe del bitstream activat, només renderitza els formats que no s'han triat a Formats.",
      "tvOutput.needsAutomatic": "Necessita Canals en Automàtic.",
-@@ -204,6 +219,11 @@ const TEXT = {
+@@ -208,6 +223,11 @@ const TEXT = {
      "bitstream.warningTitle": "Bitstream-Passthrough aktivieren?",
      "bitstream.warning": "Bitstream-Passthrough sendet Ton über HDMI direkt an deinen Receiver oder deine Soundbar. Wenn dein Receiver oder deine Soundbar ein bestimmtes Format nicht decodiert, wird es als lautes Rauschen wiedergegeben. Dreh die Lautstärke vor dem Aktivieren herunter und schalte Passthrough für jedes Format aus, das als lautes Rauschen wiedergegeben wird.",
      "bitstream.warningConfirm": "Einschalten",
@@ -106,7 +106,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream-Passthrough sendet TrueHD und DTS bereits.",
      "objectAudio.notPassedThrough": "Bei eingeschaltetem Bitstream-Passthrough rendert es nur die Formate, die unter Formate nicht ausgewählt sind.",
      "tvOutput.needsAutomatic": "Erfordert Kanäle auf Automatisch.",
-@@ -261,6 +281,11 @@ const TEXT = {
+@@ -266,6 +286,11 @@ const TEXT = {
      "bitstream.warningTitle": "Ενεργοποίηση διέλευσης bitstream;",
      "bitstream.warning": "Η διέλευση bitstream στέλνει τον ήχο απευθείας στον δέκτη ή στο soundbar μέσω HDMI. Αν ο δέκτης ή το soundbar δεν αποκωδικοποιεί μια συγκεκριμένη μορφή, θα ακουστεί ως δυνατός θόρυβος. Χαμηλώστε την ένταση πριν την ενεργοποιήσετε και απενεργοποιήστε τη διέλευση για κάθε μορφή που ακούγεται ως δυνατός θόρυβος.",
      "bitstream.warningConfirm": "Ενεργοποίηση",
@@ -118,7 +118,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Η Διέλευση bitstream στέλνει ήδη TrueHD και DTS.",
      "objectAudio.notPassedThrough": "Με ενεργή τη Διέλευση bitstream, αποδίδει μόνο τις μορφές που δεν έχουν επιλεγεί στις Μορφές.",
      "tvOutput.needsAutomatic": "Απαιτεί τα Κανάλια σε Αυτόματα.",
-@@ -318,6 +343,11 @@ const TEXT = {
+@@ -324,6 +349,11 @@ const TEXT = {
      "bitstream.warningTitle": "¿Activar el passthrough de bitstream?",
      "bitstream.warning": "El passthrough de bitstream envía el audio directamente a tu receptor o barra de sonido por HDMI. Si tu receptor o barra de sonido no decodifica un formato concreto, se oirá como ruido estático fuerte. Baja el volumen antes de activarlo y desactiva el passthrough para cualquier formato que se oiga como ruido estático fuerte.",
      "bitstream.warningConfirm": "Activar",
@@ -130,7 +130,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "El passthrough de bitstream ya envía TrueHD y DTS.",
      "objectAudio.notPassedThrough": "Con el passthrough de bitstream activado, solo renderiza los formatos que no se han elegido en Formatos.",
      "tvOutput.needsAutomatic": "Necesita Canales en Automático.",
-@@ -375,6 +405,11 @@ const TEXT = {
+@@ -382,6 +412,11 @@ const TEXT = {
      "bitstream.warningTitle": "Otetaanko bitstream-läpivienti käyttöön?",
      "bitstream.warning": "Bitstream-läpivienti lähettää äänen suoraan vastaanottimelle tai soundbarille HDMI:n kautta. Jos vastaanotin tai soundbar ei pura jotakin formaattia, se kuuluu kovana kohinana. Laske äänenvoimakkuutta ennen käyttöönottoa ja poista läpivienti käytöstä jokaiselta formaatilta, joka kuuluu kovana kohinana.",
      "bitstream.warningConfirm": "Ota käyttöön",
@@ -142,7 +142,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream-läpivienti lähettää jo TrueHD:n ja DTS:n.",
      "objectAudio.notPassedThrough": "Kun bitstream-läpivienti on päällä, se renderöi vain formaatit, joita ei ole valittu kohdassa Formaatit.",
      "tvOutput.needsAutomatic": "Vaatii, että Kanavat on Automaattinen.",
-@@ -432,6 +467,11 @@ const TEXT = {
+@@ -440,6 +475,11 @@ const TEXT = {
      "bitstream.warningTitle": "Activer le passthrough bitstream ?",
      "bitstream.warning": "Le passthrough bitstream envoie le son directement à votre ampli ou barre de son en HDMI. Si votre ampli ou barre de son ne décode pas un format donné, il sera lu comme un grésillement fort. Baissez le volume avant de l'activer, et désactivez le passthrough pour tout format lu comme un grésillement fort.",
      "bitstream.warningConfirm": "Activer",
@@ -154,7 +154,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Le passthrough bitstream envoie déjà le TrueHD et le DTS.",
      "objectAudio.notPassedThrough": "Avec le passthrough bitstream activé, il ne rend que les formats non choisis dans Formats.",
      "tvOutput.needsAutomatic": "Nécessite Canaux sur Automatique.",
-@@ -489,6 +529,11 @@ const TEXT = {
+@@ -498,6 +538,11 @@ const TEXT = {
      "bitstream.warningTitle": "להפעיל העברת Bitstream ישירה?",
      "bitstream.warning": "העברת Bitstream ישירה שולחת שמע ישירות למקלט או לסאונדבר דרך HDMI. אם המקלט או הסאונדבר לא מפענחים פורמט מסוים, הוא יישמע כרעש סטטי חזק. הנמך את עוצמת הקול לפני ההפעלה, וכבה את ההעברה הישירה לכל פורמט שנשמע כרעש סטטי חזק.",
      "bitstream.warningConfirm": "הפעל",
@@ -166,7 +166,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "העברת Bitstream ישירה כבר שולחת TrueHD ו־DTS.",
      "objectAudio.notPassedThrough": "כשהעברת Bitstream ישירה פועלת, הוא מעבד רק את הפורמטים שלא נבחרו בפורמטים.",
      "tvOutput.needsAutomatic": "דורש ערוצים במצב אוטומטי.",
-@@ -546,6 +591,11 @@ const TEXT = {
+@@ -556,6 +601,11 @@ const TEXT = {
      "bitstream.warningTitle": "Aktifkan passthrough bitstream?",
      "bitstream.warning": "Passthrough bitstream mengirim audio langsung ke receiver atau soundbar melalui HDMI. Jika receiver atau soundbar tidak mendekode format tertentu, format itu akan terdengar sebagai derau statis yang keras. Kecilkan volume sebelum mengaktifkan, dan matikan passthrough untuk format apa pun yang terdengar sebagai derau statis yang keras.",
      "bitstream.warningConfirm": "Aktifkan",
@@ -178,7 +178,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Passthrough bitstream sudah mengirim TrueHD dan DTS.",
      "objectAudio.notPassedThrough": "Saat passthrough bitstream aktif, fitur ini hanya merender format yang tidak dipilih di Format.",
      "tvOutput.needsAutomatic": "Memerlukan Saluran pada Otomatis.",
-@@ -603,6 +653,11 @@ const TEXT = {
+@@ -614,6 +664,11 @@ const TEXT = {
      "bitstream.warningTitle": "Attivare il passthrough bitstream?",
      "bitstream.warning": "Il passthrough bitstream invia l'audio direttamente al ricevitore o alla soundbar via HDMI. Se il ricevitore o la soundbar non decodifica un formato specifico, verrà riprodotto come un forte rumore statico. Abbassa il volume prima di attivarlo e disattiva il passthrough per ogni formato che si sente come un forte rumore statico.",
      "bitstream.warningConfirm": "Attiva",
@@ -190,7 +190,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Il passthrough bitstream invia già TrueHD e DTS.",
      "objectAudio.notPassedThrough": "Con il passthrough bitstream attivo, esegue il rendering solo dei formati non scelti in Formati.",
      "tvOutput.needsAutomatic": "Richiede Canali su Automatico.",
-@@ -660,6 +715,11 @@ const TEXT = {
+@@ -672,6 +727,11 @@ const TEXT = {
      "bitstream.warningTitle": "Dayakan passthrough bitstream?",
      "bitstream.warning": "Passthrough bitstream menghantar audio terus ke penerima atau soundbar anda melalui HDMI. Jika penerima atau soundbar anda tidak menyahkod format tertentu, ia akan dimainkan sebagai bunyi statik yang kuat. Perlahankan kelantangan sebelum mendayakannya, dan matikan passthrough untuk mana-mana format yang dimainkan sebagai bunyi statik yang kuat.",
      "bitstream.warningConfirm": "Hidupkan",
@@ -202,7 +202,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Passthrough bitstream sudah menghantar TrueHD dan DTS.",
      "objectAudio.notPassedThrough": "Apabila passthrough bitstream dihidupkan, ia hanya memaparkan format yang tidak dipilih dalam Format.",
      "tvOutput.needsAutomatic": "Memerlukan Saluran pada Automatik.",
-@@ -717,6 +777,11 @@ const TEXT = {
+@@ -730,6 +790,11 @@ const TEXT = {
      "bitstream.warningTitle": "Vil du slå på bitstream-gjennomføring?",
      "bitstream.warning": "Bitstream-gjennomføring sender lyd direkte til receiveren eller lydplanken over HDMI. Hvis receiveren eller lydplanken ikke dekoder et bestemt format, spilles det som høy støy. Skru ned volumet før du slår det på, og slå av gjennomføring for alle formater som spilles som høy støy.",
      "bitstream.warningConfirm": "Slå på",
@@ -214,7 +214,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream-gjennomføring sender allerede TrueHD og DTS.",
      "objectAudio.notPassedThrough": "Med bitstream-gjennomføring på gjengir den bare formatene som ikke er valgt under Formater.",
      "tvOutput.needsAutomatic": "Krever Kanaler på Automatisk.",
-@@ -774,6 +839,11 @@ const TEXT = {
+@@ -788,6 +853,11 @@ const TEXT = {
      "bitstream.warningTitle": "Bitstream-passthrough inschakelen?",
      "bitstream.warning": "Bitstream-passthrough stuurt audio via HDMI rechtstreeks naar je receiver of soundbar. Als je receiver of soundbar een bepaald formaat niet decodeert, klinkt het als harde ruis. Zet het volume lager voordat je het inschakelt, en zet passthrough uit voor elk formaat dat als harde ruis klinkt.",
      "bitstream.warningConfirm": "Inschakelen",
@@ -226,7 +226,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream-passthrough stuurt TrueHD en DTS al door.",
      "objectAudio.notPassedThrough": "Met bitstream-passthrough aan rendert het alleen de formaten die niet bij Formaten zijn gekozen.",
      "tvOutput.needsAutomatic": "Vereist Kanalen op Automatisch.",
-@@ -831,6 +901,11 @@ const TEXT = {
+@@ -846,6 +916,11 @@ const TEXT = {
      "bitstream.warningTitle": "Włączyć przekazywanie bitstreamu?",
      "bitstream.warning": "Przekazywanie bitstreamu wysyła dźwięk bezpośrednio do amplitunera lub soundbara przez HDMI. Jeśli amplituner lub soundbar nie dekoduje danego formatu, będzie on brzmiał jak głośny szum. Przycisz dźwięk przed włączeniem i wyłącz przekazywanie dla każdego formatu, który brzmi jak głośny szum.",
      "bitstream.warningConfirm": "Włącz",
@@ -238,7 +238,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Przekazywanie bitstreamu już wysyła TrueHD i DTS.",
      "objectAudio.notPassedThrough": "Przy włączonym przekazywaniu bitstreamu renderuje tylko formaty niewybrane w Formatach.",
      "tvOutput.needsAutomatic": "Wymaga ustawienia Kanały na Automatycznie.",
-@@ -888,6 +963,11 @@ const TEXT = {
+@@ -904,6 +979,11 @@ const TEXT = {
      "bitstream.warningTitle": "Ativar o passthrough de bitstream?",
      "bitstream.warning": "O passthrough de bitstream envia o áudio diretamente para o recetor ou barra de som por HDMI. Se o recetor ou a barra de som não descodificar um formato específico, este ouvir-se-á como ruído estático alto. Baixe o volume antes de ativar e desative o passthrough para qualquer formato que se ouça como ruído estático alto.",
      "bitstream.warningConfirm": "Ativar",
@@ -250,7 +250,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "O passthrough de bitstream já envia o TrueHD e o DTS.",
      "objectAudio.notPassedThrough": "Com o passthrough de bitstream ativado, só renderiza os formatos não escolhidos em Formatos.",
      "tvOutput.needsAutomatic": "Requer Canais em Automático.",
-@@ -945,6 +1025,11 @@ const TEXT = {
+@@ -962,6 +1042,11 @@ const TEXT = {
      "bitstream.warningTitle": "Ativar o passthrough de bitstream?",
      "bitstream.warning": "O passthrough de bitstream envia o áudio diretamente para o receiver ou soundbar via HDMI. Se o receiver ou soundbar não decodificar um formato específico, ele vai tocar como um chiado alto. Abaixe o volume antes de ativar e desative o passthrough para qualquer formato que toque como um chiado alto.",
      "bitstream.warningConfirm": "Ativar",
@@ -262,7 +262,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "O passthrough de bitstream já envia TrueHD e DTS.",
      "objectAudio.notPassedThrough": "Com o passthrough de bitstream ativado, renderiza só os formatos não escolhidos em Formatos.",
      "tvOutput.needsAutomatic": "Requer Canais em Automático.",
-@@ -1002,6 +1087,11 @@ const TEXT = {
+@@ -1020,6 +1105,11 @@ const TEXT = {
      "bitstream.warningTitle": "Activezi transmiterea bitstream?",
      "bitstream.warning": "Transmiterea bitstream trimite sunetul direct către receiver sau soundbar prin HDMI. Dacă receiverul sau soundbarul nu decodează un anumit format, acesta se va auzi ca un zgomot static puternic. Dă volumul mai încet înainte de activare și dezactivează transmiterea pentru orice format care se aude ca un zgomot static puternic.",
      "bitstream.warningConfirm": "Activează",
@@ -274,7 +274,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Transmiterea bitstream trimite deja TrueHD și DTS.",
      "objectAudio.notPassedThrough": "Cu transmiterea bitstream activată, randează doar formatele care nu sunt alese în Formate.",
      "tvOutput.needsAutomatic": "Necesită Canale pe Automat.",
-@@ -1059,6 +1149,11 @@ const TEXT = {
+@@ -1078,6 +1168,11 @@ const TEXT = {
      "bitstream.warningTitle": "Включить передачу битстрима?",
      "bitstream.warning": "Передача битстрима отправляет звук напрямую на ресивер или саундбар по HDMI. Если ваш ресивер или саундбар не декодирует какой-либо формат, он будет звучать как громкий шум. Уменьшите громкость перед включением и отключите передачу для любого формата, который звучит как громкий шум.",
      "bitstream.warningConfirm": "Включить",
@@ -286,7 +286,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Передача битстрима уже отправляет TrueHD и DTS.",
      "objectAudio.notPassedThrough": "При включённой передаче битстрима обрабатывает только форматы, не выбранные в разделе «Форматы».",
      "tvOutput.needsAutomatic": "Требуется Каналы: Автоматически.",
-@@ -1116,6 +1211,11 @@ const TEXT = {
+@@ -1136,6 +1231,11 @@ const TEXT = {
      "bitstream.warningTitle": "Želite vklopiti prepuščanje bitnega toka?",
      "bitstream.warning": "Prepuščanje bitnega toka pošlje zvok prek HDMI neposredno sprejemniku ali zvočni vrstici. Če sprejemnik ali zvočna vrstica ne dekodira določenega formata, se bo ta slišal kot glasen šum. Pred vklopom zmanjšajte glasnost in izklopite prepuščanje za vsak format, ki se sliši kot glasen šum.",
      "bitstream.warningConfirm": "Vklopi",
@@ -298,7 +298,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Prepuščanje bitnega toka že pošilja TrueHD in DTS.",
      "objectAudio.notPassedThrough": "Ko je prepuščanje bitnega toka vklopljeno, upodablja le formate, ki niso izbrani v Formatih.",
      "tvOutput.needsAutomatic": "Zahteva Kanale na Samodejno.",
-@@ -1173,6 +1273,11 @@ const TEXT = {
+@@ -1194,6 +1294,11 @@ const TEXT = {
      "bitstream.warningTitle": "Aktivera bitstream-genomföring?",
      "bitstream.warning": "Bitstream-genomföring skickar ljud direkt till din receiver eller soundbar via HDMI. Om din receiver eller soundbar inte avkodar ett visst format spelas det som högt brus. Sänk volymen innan du aktiverar det, och stäng av genomföring för alla format som spelas som högt brus.",
      "bitstream.warningConfirm": "Slå på",
@@ -310,7 +310,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream-genomföring skickar redan TrueHD och DTS.",
      "objectAudio.notPassedThrough": "När bitstream-genomföring är på renderar den bara de format som inte är valda under Format.",
      "tvOutput.needsAutomatic": "Kräver Kanaler på Automatisk.",
-@@ -1230,6 +1335,11 @@ const TEXT = {
+@@ -1252,6 +1357,11 @@ const TEXT = {
      "bitstream.warningTitle": "Bitstream aktarımı açılsın mı?",
      "bitstream.warning": "Bitstream aktarımı, sesi HDMI üzerinden doğrudan alıcınıza veya ses çubuğunuza gönderir. Alıcınız veya ses çubuğunuz belirli bir biçimi çözmüyorsa, o biçim yüksek bir parazit olarak çalınır. Açmadan önce sesi kısın ve yüksek parazit olarak çalınan her biçim için aktarımı kapatın.",
      "bitstream.warningConfirm": "Aç",
@@ -322,7 +322,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Bitstream aktarımı TrueHD ve DTS'yi zaten gönderiyor.",
      "objectAudio.notPassedThrough": "Bitstream aktarımı açıkken yalnızca Biçimler'de seçilmemiş biçimleri işler.",
      "tvOutput.needsAutomatic": "Kanallar'ın Otomatik olmasını gerektirir.",
-@@ -1287,6 +1397,11 @@ const TEXT = {
+@@ -1310,6 +1420,11 @@ const TEXT = {
      "bitstream.warningTitle": "Bật truyền thẳng bitstream?",
      "bitstream.warning": "Truyền thẳng bitstream gửi âm thanh trực tiếp đến bộ thu hoặc loa thanh qua HDMI. Nếu bộ thu hoặc loa thanh không giải mã được một định dạng nào đó, định dạng đó sẽ phát ra tiếng rè lớn. Hãy giảm âm lượng trước khi bật và tắt truyền thẳng cho bất kỳ định dạng nào phát ra tiếng rè lớn.",
      "bitstream.warningConfirm": "Bật",
@@ -334,7 +334,7 @@ index 1f339be..751f4d1 100644
      "objectAudio.allPassedThrough": "Truyền thẳng bitstream đã gửi TrueHD và DTS.",
      "objectAudio.notPassedThrough": "Khi bật Truyền thẳng bitstream, tính năng này chỉ kết xuất các định dạng không được chọn trong Định dạng.",
      "tvOutput.needsAutomatic": "Cần đặt Kênh thành Tự động.",
-@@ -1344,6 +1459,11 @@ const TEXT = {
+@@ -1368,6 +1483,11 @@ const TEXT = {
      "bitstream.warningTitle": "开启比特流直通？",
      "bitstream.warning": "比特流直通通过 HDMI 将音频直接发送到你的功放或回音壁。如果你的功放或回音壁无法解码某种格式，它会播放为很响的杂音。开启前请先调低音量，并为任何播放为很响杂音的格式关闭直通。",
      "bitstream.warningConfirm": "开启",
