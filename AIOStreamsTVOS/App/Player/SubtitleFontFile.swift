@@ -41,12 +41,17 @@ final class SubtitleFontFile {
         look?.fontFile != nil ? family : nil
     }
 
-    /// Where the font is kept: a folder of the app's own in Application Support, holding one file.
+    /// Where the font is kept: a folder of the app's own in Caches, holding one file. tvOS gives an app no
+    /// Application Support folder to write to, as iOS does ("there's no room to keep it"); Caches is where the
+    /// app keeps everything else, and tvOS may empty it when it runs short of space, which takes the font with it.
     private var folder: URL? {
-        guard let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                          appropriateFor: nil, create: true) else { return nil }
-        let folder = support.appendingPathComponent("SubtitleFont", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = AppFolders.caches.appendingPathComponent("SubtitleFont", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            EngineLogBook.note("[subtitles] font file: no folder in Caches: \(error.localizedDescription)")
+            return nil
+        }
         return folder
     }
 
