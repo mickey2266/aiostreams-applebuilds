@@ -923,7 +923,14 @@ enum RendererBridge {
    */
   try {
     var washStack = document.createElement('style');
-    washStack.textContent = ":where([data-ui='art-wash']){z-index:0}";
+    /*
+     * And its canvases as tall as the screen, which its box (overflow hidden) trims: their height of 100% of a box sized
+     * only by its insets, in a dialog as tall as its content, wasn't resolved, and a canvas then took its own 16:9
+     * shape across the box, so the versions dialog's wash stopped short of its bottom. The screen is 16:9, so the
+     * page's own wash is as before.
+     */
+    washStack.textContent =
+      ":where([data-ui='art-wash']){z-index:0}" + "[data-ui='art-wash']>canvas{top:0!important;height:100vh!important}";
     (document.head || document.documentElement).appendChild(washStack);
   } catch (error) {}
 

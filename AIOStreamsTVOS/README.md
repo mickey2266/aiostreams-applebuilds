@@ -333,7 +333,9 @@ What changed from the WebKit builds, on this branch:
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
   renderer's layout) honours only among a stacking context's own children. The bridge makes the background's
-  box one (`z-index: 0`), or it showed the poster before the focused one.
+  box one (`z-index: 0`), or it showed the poster before the focused one. Its canvases are made as tall as
+  the screen and trimmed by their box: their `height: 100%` wasn't resolved in the versions dialog, and they
+  took their own 16:9 shape there, short of its bottom.
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with reaches 100 rows from its middle
   and goes back there only after 1.5 s without a move, so a fast scroll through a long grid ran into its edge
   and stopped for those 1.5 s. Past halfway to an edge, the app sends it back at once (`RendererPage`).
