@@ -93,18 +93,13 @@ final class WebStorage {
         costs[origin] = [:]
     }
 
-    private static let adoptedKey = "aiostreams.webStorageAdopted"
-
     /**
-     * Once: the WebKit builds' copy becomes the renderer page's (`new`), whatever origin WebKit gave it (it
-     * may not be `aiostv://localhost`: the URL standard gives a custom scheme the origin "null"). The largest
-     * other origin's values go over what a first renderer page wrote, and every other origin goes, so the
-     * budget isn't spent twice. True when it took one: the bridge then puts its values back over the page's
+     * The WebKit builds' copy becomes the renderer page's (`new`), whatever origin WebKit gave it, whenever one
+     * is there (as after a WebKit build ran again). The largest other origin's values go over what a renderer
+     * page wrote, and every other origin goes, so the budget isn't spent twice and it happens once a copy. True when it took one: the bridge then puts its values back over the page's
      * own, not only where the page has none (`RendererBridge.make`'s `replace`).
      */
     func adopt(into new: String) -> Bool {
-        guard !UserDefaults.standard.bool(forKey: Self.adoptedKey) else { return false }
-        UserDefaults.standard.set(true, forKey: Self.adoptedKey)
         let others = items.filter { $0.key != new && !$0.value.isEmpty }
         guard let old = others.max(by: { $0.value.count < $1.value.count }) else { return false }
         for (key, value) in old.value { put(value, at: key, in: new) }

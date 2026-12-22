@@ -110,6 +110,9 @@ final class MainViewController: UIViewController {
         connected = false
         linksReady = false
         status.isHidden = true
+        // Before the copy is read for the page: the WebKit builds' copy, sign-in included, taken in over what a
+        // renderer page wrote. Read first, the page got the copy without it and put nothing back.
+        let replace = storage.adopt(into: RendererBridge.origin)
         page.start(startScript: RendererBridge.make(
             version: "\(Identity.version)-tvos",
             device: Identity.device,
@@ -118,8 +121,7 @@ final class MainViewController: UIViewController {
             storage: storage.json,
             // The page loading now is the one whose storage writes count, from here on.
             load: storage.begin(),
-            // The WebKit builds' copy, sign-in included, taken in once, over what a first renderer page wrote.
-            replace: storage.adopt(into: RendererBridge.origin)
+            replace: replace
         ))
         focusPage()
     }
