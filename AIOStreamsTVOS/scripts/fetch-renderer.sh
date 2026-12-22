@@ -11,7 +11,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 repo="${RENDERER_REPO:-mickey2266/renderer}"
-version="${RENDERER_VERSION:-tv-0.6.0-1}"
+version="${RENDERER_VERSION:-tv-0.6.0-5}"
 base="https://github.com/$repo/releases/download/$version"
 out="$here/build"
 work="$(mktemp -d)"

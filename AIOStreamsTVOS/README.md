@@ -346,14 +346,11 @@ What changed from the WebKit builds, on this branch:
   page keeps the last 40 it made rather than all of them.
   A renderer that offers `artworkWash` makes it instead, off the page's thread
   (`patches/web/0188-tvos-the-renderer-makes-the-wash.patch`): the same picture, which the page's thread took about
-  0.1 s over. The release named in `scripts/fetch-renderer.sh` doesn't offer it yet, and the page makes its own there.
+  0.1 s over. The fork's does from `tv-0.6.0-5`; with any other the page makes its own.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
-- **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
-  1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
-  inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.
-  The fork puts a new grid in its place, which ends the mode. The app also tries to take focus back
-  (`RendererPage.focusMoved`), and logs `[renderer] tvOS's fast scrolling took focus` each time.
+- **Fast scrolling** is left to tvOS: quick swipes bring up its bar at the right, and the page stands still until it
+  goes. The bar is for the renderer's invisible focus grid, which tvOS's focus moves through for the arrows.
 - **Scrolling by held or quick steps** goes at one even speed (`patches/web/0184-tvos-quick-steps-scroll-at-one-even-speed.patch`):
   the focus grid sends every step as a press of its own, never as a held key's repeat, so the page eased each
   row to rest and a long grid surged with every one. Steps under 320 ms apart now carry one motion on from its
@@ -404,8 +401,8 @@ What changed from the WebKit builds, on this branch:
     page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
     grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
-  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-1`): AIOStreams' v0.6.0 with two
-  fixes for the Apple TV, the picture queue and fast scrolling (below), published by the fork's Apple TV
+  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-5`): AIOStreams' v0.6.0 with the
+  picture queue's fix (below) and the artwork background's wash, published by the fork's Apple TV
   workflow. It checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
   `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
   project. The renderer's own build takes a Mac with Xcode and Rust nightly. It's AGPL-3.0-only, like the
@@ -418,8 +415,6 @@ AIOStreams once proven out:
 
 | Bug | Workaround in the app | Where the fix belongs |
 | --- | --- | --- |
-| tvOS's fast-scroll bar shows over the page on a quick Down | `RendererPage.hideScrollBars` | `apple/FocusGrid.m`: `indexDisplayMode` hidden |
-| Quick swipes put tvOS in fast-scroll mode, which takes focus from the grid's cells, so arrows do nothing for a couple of seconds | Fixed in the fork (a new grid ends the mode; re-centred past halfway to an edge); `RendererPage.focusMoved` too | `apple/FocusGrid.m` |
 | `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
 | Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
