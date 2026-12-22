@@ -572,9 +572,17 @@ enum RendererBridge {
   function searchLeft() {
     var body = document.querySelector(KEYS_PAGE_BODY);
     if (!body) return 0;
-    // By layout, not by where it's drawn: coming back from a title page, the page was still sliding in.
+    /*
+     * By layout, not by where it's drawn: coming back from a title page, the page was still sliding in. Up to the
+     * body and no further: the renderer gives every element the body as its offsetParent, the body included (a
+     * browser gives it none), so walking on past it never ended and hung the page, and with it the app.
+     */
     var left = 0;
-    for (var el = body; el; el = el.offsetParent) left += el.offsetLeft;
+    var el = body;
+    for (var steps = 0; el && el !== document.body && steps < 64; steps++) {
+      left += el.offsetLeft;
+      el = el.offsetParent;
+    }
     return Math.round(left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
   }
   /** The page's colour, which the app draws behind the keys where the renderer leaves the page clear. */
