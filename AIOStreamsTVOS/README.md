@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 105 that remain.
+  draws all its own art. See `patches/web` for the 106 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **The artwork background** keeps two canvases and lifts the new one with `z-index`, which Blitz (the
@@ -337,6 +337,14 @@ What changed from the WebKit builds, on this branch:
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with reaches 100 rows from its middle
   and goes back there only after 1.5 s without a move, so a fast scroll through a long grid ran into its edge
   and stopped for those 1.5 s. Past halfway to an edge, the app sends it back at once (`RendererPage`).
+- **Shades over title art and the hero** are drawn as plain gradients of the theme's colour
+  (`patches/web/0181-tvos-shades-drawn-as-gradients.patch`) rather than the colour behind a gradient mask,
+  which the renderer drew short of full strength: a title page's art ended in a hard edge. A browser draws
+  the two the same.
+- **A trailer behind the page** (a card's, the hero's, a title page's): upstream masks a hole in the page's
+  background for it with an SVG picture, which the renderer doesn't apply, so the theme's colour covered the
+  trailer. While a hole is asked for (`data-video-hole`), the bridge hides the page's background and the app
+  draws its colour behind the video (`tvos-page-color`); the artwork background goes too until the trailer ends.
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)

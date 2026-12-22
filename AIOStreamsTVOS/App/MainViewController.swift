@@ -530,6 +530,8 @@ final class MainViewController: UIViewController, PressWatcher {
             connected = true
             // A page that loaded again has no Search page open yet.
             closeSearchScreen()
+            // Nor a trailer behind it (`tvos-page-color`).
+            view.backgroundColor = .black
             status.isHidden = true
             stage.place(nil)
             focusPage()
@@ -539,6 +541,10 @@ final class MainViewController: UIViewController, PressWatcher {
                 pageReady = true
                 offerUpdate()
             }
+        case "tvos-page-color":
+            // A trailer behind the page: the page's background is hidden and its colour drawn here, behind the video
+            // (RendererBridge), as the renderer doesn't apply the page's own hole in it; black again after.
+            view.backgroundColor = message.text("color").flatMap(Self.pageColor) ?? .black
         case "tvos-search-screen":
             searchScreenMessage(message)
         case "tvos-search-owner":
@@ -947,6 +953,24 @@ final class MainViewController: UIViewController, PressWatcher {
         screen.controller.view.removeFromSuperview()
         screen.controller.removeFromParent()
         focusPage()
+    }
+
+    /// `rgb(r, g, b)` or `#rrggbb`, as the page gives a colour, or nil (as for `transparent`).
+    static func pageColor(_ text: String) -> UIColor? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("#"), trimmed.count == 7, let value = UInt32(trimmed.dropFirst(), radix: 16) {
+            return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255,
+                           blue: CGFloat(value & 0xff) / 255, alpha: 1)
+        }
+        guard trimmed.hasPrefix("rgb"), let open = trimmed.firstIndex(of: "("),
+              let close = trimmed.lastIndex(of: ")"), open < close else { return nil }
+        let parts = trimmed[trimmed.index(after: open)..<close]
+            .split(whereSeparator: { $0 == "," || $0 == " " || $0 == "/" })
+            .compactMap { Double($0) }
+        guard parts.count >= 3, parts.prefix(3).allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return nil }
+        // A see-through colour (`rgba(…, 0)`) is none.
+        if parts.count >= 4, parts[3] <= 0 { return nil }
+        return UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1)
     }
 
     /**
