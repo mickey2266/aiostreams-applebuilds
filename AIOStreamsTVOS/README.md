@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 111 that remain.
+  draws all its own art. See `patches/web` for the 112 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -344,6 +344,9 @@ What changed from the WebKit builds, on this branch:
   makes a wash as focus lands on a card, not half a second later, with the next card's the same way, and the ones
   beside it once its own shows. It shows after 350 ms on a card (500 upstream) and fades in 350 ms (600), and the
   page keeps the last 40 it made rather than all of them.
+  A renderer that offers `artworkWash` makes it instead, off the page's thread
+  (`patches/web/0188-tvos-the-renderer-makes-the-wash.patch`): the same picture, which the page's thread took about
+  0.1 s over. The release named in `scripts/fetch-renderer.sh` doesn't offer it yet, and the page makes its own there.
 - **The focus grid** the renderer turns tvOS's focus moves into arrows with goes back to its middle only after
   1.5 s resting on a cell. Quick swipes put tvOS in its fast-scroll mode, which moves focus to a hidden index
   inside the grid (hiding the index doesn't stop that), so every arrow did nothing for a couple of seconds.

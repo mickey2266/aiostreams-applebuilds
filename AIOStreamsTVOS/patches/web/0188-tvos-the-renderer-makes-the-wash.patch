@@ -1,0 +1,32 @@
+diff --git a/packages/web/src/lib/artwork/background.ts b/packages/web/src/lib/artwork/background.ts
+index 578692c1..ca1fe240 100644
+--- a/packages/web/src/lib/artwork/background.ts
++++ b/packages/web/src/lib/artwork/background.ts
+@@ -47,12 +47,27 @@ function paintPanels(panel: string | null) {
+     : '';
+ }
+ 
++/** AIOStreams/renderer's own, made off the page's thread: the same picture (AIOStreamsTVOS). */
++const artworkWash = (
++  globalThis as {
++    artworkWash?: (
++      src: string
++    ) => Promise<{ bitmap: ImageBitmap; tint: string; panel: string } | null>;
++  }
++).artworkWash;
++
+ /** Made on the page where no worker can draw. */
+ const madeHere = new Map<string, Wash>();
+ /** Only the last few: they were kept for as long as the app ran, 60 KB each (AIOStreamsTVOS). */
+ const MADE_KEPT = 40;
+ 
+ async function washHere(src: string): Promise<WashFrame | null> {
++  if (artworkWash) {
++    const made = await artworkWash(src);
++    return (
++      made && { src, image: made.bitmap, tint: made.tint, panel: made.panel }
++    );
++  }
+   let wash = madeHere.get(src);
+   if (!wash) {
+     const res = await fetch(src, {
