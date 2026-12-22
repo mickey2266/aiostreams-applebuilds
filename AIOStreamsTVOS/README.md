@@ -329,17 +329,21 @@ closes first, Back stops the test video, and the menu reports on it as on any vi
 ### Renderer spike
 
 A trial of [AIOStreams' renderer](https://github.com/AIOStreams/renderer), which upstream's TV apps show the
-web app with instead of a browser, in place of WebKit (`App/Spike/RendererSpikeViewController.swift`). Off
-unless switched on: the app menu's **Spike: show the page in the new renderer from the next launch**, then
-close and open the app. Holding Play/Pause there opens the spike's menu, with the app's memory, the page's
-messages, the end of the renderer's log, and the way back to the web view from the next launch.
+web app with instead of a browser, in WebKit's place in the app's main screen (`App/Spike`). Off unless
+switched on: the app menu's **Spike: show the page in the new renderer from the next launch**, then close and
+open the app. The app menu there (Play/Pause held) has the way back, and its report the page's messages and
+the end of the renderer's log.
 
-- **What it is:** the app's web build in a `RendererView`, the remote's presses handed to it and the arrows
-  to its own focus grid. The page is told it's a TV app on the renderer (upstream's `bridge.js` with a TV's
-  facts), so it lays itself out for a TV and draws its own art.
-- **What it isn't, yet:** none of this app's bridge (`BridgeScript.swift`), so no player, settings of the
-  app's, Top Shelf or anything the page asks of the app; those go unanswered and are counted. Menu goes to the
-  page, so Home leaves the app.
+- **What it is:** the app's web build in a see-through `RendererView` over the player and its stages
+  (`RendererPage.swift`), with a bridge of its own (`RendererBridge.swift`): the same `window.aiostreamsApp` and
+  facts as `BridgeScript`, so settings, the player, torrent and usenet streams and the rest reach the app as with
+  WebKit. The renderer runs no script the app hands it, so the app's calls into the page go as port messages the
+  bridge runs. The remote's presses go to the renderer, the arrows through its own focus grid; Menu is the
+  page's Back and Play/Pause held the app menu, as with WebKit.
+- **What it leaves out:** `BridgeScript`'s WebKit workarounds and its copy of the page's storage, which the
+  renderer keeps itself (so you sign in again there). The page draws its own art and loads its pictures itself
+  (`appStages`, `patches/web/0179-tvos-renderer-page-draws-its-own-art.patch`): the app's scheme (`/fit/`,
+  `/wash`, `/font`, `/thumbnail/`) isn't the renderer's, so Font from a link and seek-bar pictures aren't there.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from the renderer's
   release (v0.6.0), checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` in `build/`,
   which `project.yml` embeds; CI runs it before generating the project. The renderer's own build takes a Mac

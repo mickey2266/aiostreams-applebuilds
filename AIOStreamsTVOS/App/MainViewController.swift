@@ -94,6 +94,55 @@ final class MainViewController: UIViewController, RemoteReceiver {
             view.addSubview(status)
             return showStatus("The web app is missing from this build. Run scripts/fetch-web.sh, then build again.")
         }
+        #if canImport(Renderer)
+        if RendererSpike.isOn {
+            setUpRenderer(root: root)
+        } else {
+            guard setUpWebView(root: root) else { return }
+        }
+        #else
+        guard setUpWebView(root: root) else { return }
+        #endif
+        MemoryLog.startSampling()
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // Delivered on the main queue.
+            MainActor.assumeIsolated {
+                MemoryLog.warning(playing: self?.player?.playing == true)
+                // tvOS is short of memory, and the page's process is the most likely to be ended: its
+                // artwork near the screen only, until it's scrolled back to.
+                self?.callTV("trim()")
+                // The app's own decoded art kept for coming back to, 4K each: all but what shows.
+                self?.backdrop.trim()
+                self?.pageArt.trim()
+            }
+        }
+        // The subtitle font kept at an earlier launch, registered again before anything plays.
+        SubtitleFontFile.shared.restore()
+
+        startPlayer()
+        setUpInput()
+        // The app itself ended last time as it drew a theme's background (PageArtStage): custom CSS comes
+        // back with the account on every launch, so it would again. This launch starts with it off.
+        if PageArtStage.endedWhileDrawing() {
+            safeMode = true
+            safeNoticeDue = true
+            safeNoticeAfterCrash = true
+        }
+        loadPage()
+        // Once a launch: not as the app comes back from the background, nor as the page loads again.
+        UpdateCheck.newer(than: Identity.version) { [weak self] version in
+            guard let self else { return }
+            self.updateFound = version
+            self.updateChecked = true
+            self.offerUpdate()
+        }
+    }
+
+    /// WebKit's page (AIOWebView), with the bridge script, the app's scheme and the stages that follow its
+    /// scroll. False where tvOS has no web engine the app can use, which the status says.
+    private func setUpWebView(root: URL) -> Bool {
         let web = AIOWebView(frame: view.bounds, scheme: WebApp.scheme, root: root)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(web)
@@ -111,7 +160,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         pageArt.scrollView = web.scrollView
         shades.scrollView = web.scrollView
         guard web.available else {
-            return showStatus("This version of tvOS has no web engine the app can use.")
+            showStatus("This version of tvOS has no web engine the app can use.")
+            return false
         }
         web.userAgent = Identity.userAgent
         web.onMessage = { [weak self] in self?.receive($0) }
@@ -138,21 +188,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
             return mb
         }
         MemoryLog.routes = { [weak web] in (web?.webProcessRoute, web?.gpuProcessRoute) }
-        MemoryLog.startSampling()
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            // Delivered on the main queue.
-            MainActor.assumeIsolated {
-                MemoryLog.warning(playing: self?.player?.playing == true)
-                // tvOS is short of memory, and the page's process is the most likely to be ended: its
-                // artwork near the screen only, until it's scrolled back to.
-                self?.callTV("trim()")
-                // The app's own decoded art kept for coming back to, 4K each: all but what shows.
-                self?.backdrop.trim()
-                self?.pageArt.trim()
-            }
-        }
         web.onOpenURL = { [weak self] in self?.open($0) }
         web.onServed = { path, status, _ in
             if status != 200 { NSLog("[web] %ld for %@", status, path) }
@@ -161,27 +196,118 @@ final class MainViewController: UIViewController, RemoteReceiver {
         web.fitImage = { source, width, blur, done in ImageFit.fit(source, width: width, blur: blur, done: done) }
         web.washImage = { source, done in ArtWash.make(source) { done($0?.png, $0?.tint, $0?.panel) } }
         web.fetchFont = { source, done in SubtitleFontFile.fetch(source) { done($0, $1) } }
-        // The subtitle font kept at an earlier launch, registered again before anything plays.
-        SubtitleFontFile.shared.restore()
+        return true
+    }
 
-        startPlayer()
-        setUpInput()
-        // The app itself ended last time as it drew a theme's background (PageArtStage): custom CSS comes
-        // back with the account on every launch, so it would again. This launch starts with it off.
-        if PageArtStage.endedWhileDrawing() {
-            safeMode = true
-            safeNoticeDue = true
-            safeNoticeAfterCrash = true
-        }
-        loadPage()
-        // Once a launch: not as the app comes back from the background, nor as the page loads again.
-        UpdateCheck.newer(than: Identity.version) { [weak self] version in
-            guard let self else { return }
-            self.updateFound = version
-            self.updateChecked = true
-            self.offerUpdate()
+    #if canImport(Renderer)
+    /// The renderer spike's page in WebKit's place (App/Spike): see-through over the player and its stages,
+    /// which follow no scroll there, as the page draws its own art (patches/web/0179).
+    private var rendererPage: RendererPage?
+
+    private func setUpRenderer(root: URL) {
+        let page = RendererPage(root: root)
+        page.view.frame = view.bounds
+        page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(page.view)
+        view.addSubview(status)
+        rendererPage = page
+        // Just under the page, over the video beneath it, as with WebKit.
+        shades.view.frame = view.bounds
+        shades.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(shades.view, belowSubview: page.view)
+        shades.reply = { [weak self] in self?.sendToPage($0) }
+        stage.shades = shades.view
+        stage.web = page.view
+        backdrop.web = page.view
+        page.onMessage = { [weak self] in self?.receive($0) }
+        page.onOpenLink = { [weak self] in self?.open($0) }
+        page.onFailed = { [weak self] reason in
+            self?.connected = false
+            self?.showStatus("The renderer can't show the page.\n\(reason)\n\nHold Play/Pause for options.")
         }
     }
+
+    private func startRenderer(_ page: RendererPage) {
+        guard !page.started else {
+            flashStatus("The renderer spike shows the page once a launch: close the app and open it again.")
+            return
+        }
+        connected = false
+        linksReady = false
+        cssUnfollowed = nil
+        status.isHidden = true
+        page.start(startScript: RendererBridge.make(
+            version: "\(Identity.version)-tvos",
+            device: Identity.device,
+            deviceId: Identity.deviceId,
+            hours24: Identity.hours24
+        ))
+        setNeedsFocusUpdate()
+    }
+
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if let rendererPage { return [rendererPage.view] }
+        return super.preferredFocusEnvironments
+    }
+
+    /// The renderer's presses: AppWindow hands them on (`takesRemote` is WebKit's), so they come here past
+    /// tvOS's focus, which the renderer's focus grid turns the arrows into steps from. Menu goes to the page
+    /// as Back, as with WebKit; Play/Pause held opens the app menu; the rest go to the page as keys.
+    private var holdingPlayPause: Timer?
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard let rendererPage else { return super.pressesBegan(presses, with: event) }
+        var rest = Set<UIPress>()
+        for press in presses {
+            switch press.type {
+            case .menu:
+                continue
+            case .upArrow, .downArrow, .leftArrow, .rightArrow:
+                rest.insert(press)
+            case .playPause:
+                holdingPlayPause?.invalidate()
+                holdingPlayPause = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.holdingPlayPause = nil
+                        self?.showAppMenu()
+                    }
+                }
+                if !rendererPage.take(press, isDown: true) { rest.insert(press) }
+            default:
+                if !rendererPage.take(press, isDown: true) { rest.insert(press) }
+            }
+        }
+        if !rest.isEmpty { super.pressesBegan(rest, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard let rendererPage else { return super.pressesEnded(presses, with: event) }
+        var rest = Set<UIPress>()
+        for press in presses {
+            switch press.type {
+            case .menu:
+                if connected { sendToPage(["type": "back"]) } else { leaveApp() }
+            case .upArrow, .downArrow, .leftArrow, .rightArrow:
+                rest.insert(press)
+            case .playPause:
+                holdingPlayPause?.invalidate()
+                holdingPlayPause = nil
+                if !rendererPage.take(press, isDown: false) { rest.insert(press) }
+            default:
+                if !rendererPage.take(press, isDown: false) { rest.insert(press) }
+            }
+        }
+        if !rest.isEmpty { super.pressesEnded(rest, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard let rendererPage else { return super.pressesCancelled(presses, with: event) }
+        holdingPlayPause?.invalidate()
+        holdingPlayPause = nil
+        for press in presses where press.type != .menu { _ = rendererPage.take(press, isDown: false) }
+        super.pressesCancelled(presses, with: event)
+    }
+    #endif
 
     /**
      * Cancels tvOS's safe area for the whole screen: the page lays out edge to
@@ -205,6 +331,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         web?.focusPage()
+        #if canImport(Renderer)
+        if rendererPage != nil { setNeedsFocusUpdate() }
+        #endif
     }
 
     // MARK: Page
@@ -230,6 +359,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private var cssUnfollowed: [String: [String]]?
 
     private func loadPage(at url: URL? = nil) {
+        #if canImport(Renderer)
+        if let rendererPage { return startRenderer(rendererPage) }
+        #endif
         guard let web else { return }
         connected = false
         linksReady = false
@@ -336,7 +468,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     /// A message already in JSON, such as the engine's.
     private func sendToPage(json: String) {
-        web?.evaluateJavaScript("window.__aioReceive&&window.__aioReceive(\(json))")
+        evaluate("window.__aioReceive&&window.__aioReceive(\(json))")
+    }
+
+    /// Runs `script` in the page: WebKit's, or the renderer spike's through its bridge (`RendererPage.evaluate`).
+    private func evaluate(_ script: String) {
+        if let web { return web.evaluateJavaScript(script) }
+        #if canImport(Renderer)
+        rendererPage?.evaluate(script)
+        #endif
     }
 
     /// What the page was last told about the player's picture-in-picture button.
@@ -351,7 +491,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
     }
 
     private func callTV(_ call: String) {
-        web?.evaluateJavaScript("window.__aioTV&&window.__aioTV.\(call)")
+        evaluate("window.__aioTV&&window.__aioTV.\(call)")
     }
 
     private func jsString(_ text: String) -> String {
@@ -466,6 +606,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
             lines += pageErrors
             lines.append("")
         }
+        #if canImport(Renderer)
+        if let rendererPage {
+            // The renderer spike shows the page (App/Spike): what it sent, and the end of the renderer's own log.
+            lines.append("Page: AIOStreams' renderer (spike), \(rendererPage.summary)")
+            let tail = RendererSpike.logTail(15)
+            if !tail.isEmpty { lines += ["Renderer log, newest last:"] + tail.map { "  " + $0 } }
+            lines.append("")
+        }
+        #endif
         // What the app draws beneath the page now, beside the page's marks in the memory lines below.
         lines.append("Backdrop: \(backdrop.summary)")
         // How the wash is drawn, and the look custom CSS gave it (patches/web/0139).
@@ -530,11 +679,17 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The renderer spike's switch (App/Spike), for the next launch; none in a build without the renderer.
     private var spikeActions: [AppMenu.Action] {
         #if canImport(Renderer)
+        if rendererPage != nil {
+            return [AppMenu.Action(title: "Spike: back to WebKit from the next launch", destructive: false) { [weak self] in
+                RendererSpike.isOn = false
+                self?.flashStatus("WebKit shows the page from the next launch: close the app and open it again.")
+            }]
+        }
         return [AppMenu.Action(title: "Spike: show the page in the new renderer from the next launch", destructive: false) {
             [weak self] in
-            RendererSpikeViewController.isOn = true
+            RendererSpike.isOn = true
             self?.flashStatus("The renderer spike shows the page from the next launch: close the app and open it again. "
-                + "Hold Play/Pause there for its menu and the way back.")
+                + "Hold Play/Pause there for the app menu and the way back.")
         }]
         #else
         return []
