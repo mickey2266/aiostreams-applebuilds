@@ -1,0 +1,181 @@
+import XCTest
+
+/**
+ * Walks the Search page's keyboard in Apple's tvOS simulator with the remote's buttons, for each of tvOS's keyboards and
+ * each of the page's navigations, and leaves a picture of every step in $SHOTS (.github/workflows/search-simulator.yml).
+ * It's looked at rather than passed: the pictures and the app's `[search]` log say what tvOS really does, which nothing
+ * else here can. A swipe isn't a button, so those are for a real Apple TV.
+ */
+final class SearchKeyboardTests: XCTestCase {
+    private let remote = XCUIRemote.shared
+    private let shots = ProcessInfo.processInfo.environment["SHOTS"] ?? "/tmp/shots"
+    private var scenario = ""
+    private var step = 0
+
+    override func setUp() {
+        continueAfterFailure = true
+        try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+    }
+
+    // MARK: tvOS's keyboard, Settings › General › Keyboard Layout
+
+    func testSetLinear() { setKeyboard("Linear") }
+    func testSetGrid() { setKeyboard("Grid") }
+
+    private func setKeyboard(_ layout: String) {
+        scenario = "settings-\(layout.lowercased())"
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.TVSettings")
+        settings.launch()
+        sleep(4)
+        guard focus("General", in: settings) else { return dump(settings) }
+        press(.select, "general", wait: 2)
+        guard focus("Keyboard Layout", in: settings) else { return dump(settings) }
+        for _ in 0..<3 where !focusedLabel(in: settings).contains(layout) { press(.select, "keyboard-layout", wait: 1.5) }
+        note("keyboard layout: \(focusedLabel(in: settings))")
+        dump(settings)
+        remote.press(.home)
+        sleep(1)
+    }
+
+    private func focusedLabel(in app: XCUIApplication) -> String {
+        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        guard focused.exists else { return "" }
+        let texts = focused.staticTexts.allElementsBoundByIndex.map(\.label)
+        return ([focused.label, focused.value as? String ?? ""] + texts).joined(separator: " | ")
+    }
+
+    private func focus(_ name: String, in app: XCUIApplication) -> Bool {
+        for _ in 0..<30 {
+            let label = focusedLabel(in: app)
+            if label.contains(name) { return true }
+            remote.press(.down)
+            usleep(400_000)
+        }
+        note("no \(name) in Settings")
+        shot("no-\(name)")
+        return false
+    }
+
+    // MARK: The Search page
+
+    func testLinearSidebar() { linear(topBar: false) }
+    func testLinearTopBar() { linear(topBar: true) }
+    func testGridSidebar() { grid(topBar: false) }
+    func testGridTopBar() { grid(topBar: true) }
+
+    private func linear(topBar: Bool) {
+        openSearch(keyboard: "linear", topBar: topBar)
+        press(.right, "along", 3)
+        press(.left, "back-along", 3)
+        if topBar {
+            press(.up, "up-to-tabs")
+            press(.down, "down-to-keys")
+        } else {
+            press(.left, "left-to-sidebar", 6, wait: 1)
+            press(.right, "right-to-keys", wait: 1)
+        }
+        press(.down, "down-to-pills", wait: 1)
+        press(.right, "along-pills", 2)
+        press(.up, "up-to-keys", wait: 1)
+        type()
+        press(.down, "down-to-results", wait: 1)
+        press(.down, "down-again", wait: 1.2)
+        press(.down, "down-further", wait: 1.2)
+        press(.up, "up", 4, wait: 1)
+        press(.down, "down-once-more", 3, wait: 1)
+        press(.menu, "back-to-keys", wait: 1.5)
+        press(.right, "keys-still-move", 2)
+        press(.menu, "back-from-keys", wait: 1.5)
+    }
+
+    private func grid(topBar: Bool) {
+        openSearch(keyboard: "grid", topBar: topBar)
+        press(.right, "along", 2)
+        press(.down, "down-the-keys", 2)
+        press(.right, "right-off-the-keys", 7, wait: 0.8)
+        press(.left, "left-to-keys", wait: 1)
+        press(.left, "left-off-the-keys", 8, wait: 0.8)
+        if !topBar { press(.right, "right-to-keys", wait: 1) }
+        press(.up, "up-off-the-keys", 8, wait: 0.8)
+        if topBar { press(.down, "down-to-keys", wait: 1) }
+        type()
+        press(.right, "right-to-results", 8, wait: 0.8)
+        press(.down, "down-in-results", 2, wait: 1)
+        press(.menu, "back-to-keys", wait: 1.5)
+        press(.down, "keys-still-move", 2)
+        press(.menu, "back-from-keys", wait: 1.5)
+    }
+
+    private func type() {
+        press(.select, "type")
+        press(.right, "next-key")
+        press(.select, "type", wait: 4)
+    }
+
+    private func openSearch(keyboard: String, topBar: Bool) {
+        scenario = "\(keyboard)-\(topBar ? "topbar" : "sidebar")"
+        let app = XCUIApplication()
+        app.launchArguments = ["-aiostreams.webStorageByOrigin", storage(topBar: topBar)]
+        app.launch()
+        sleep(12)
+        shot("home")
+        // Home, Discover, Search, in the sidebar or along the bar.
+        if topBar {
+            press(.right, "tabs", 2)
+        } else {
+            press(.left, "sidebar", wait: 1)
+            press(.down, "sidebar", 2)
+        }
+        press(.select, "search", wait: 1)
+        sleep(5)
+        shot("search")
+        dump(app)
+    }
+
+    /**
+     * The page's saved data, signed in to the stand-in server (UITests/mock-server.py): handed to the app as an earlier
+     * version's copy of it (StorageHandover), which goes over what the page has, as an old-style property list.
+     */
+    private func storage(topBar: Bool) -> String {
+        let base = "http://127.0.0.1:8123/api"
+        let values = [
+            "aiostreams-web-servers": #"[{"base":"\#(base)","name":"Test","logo":null,"lastUsed":1}]"#,
+            "aiostreams-web-server": #""\#(base)""#,
+            "jellyfin_credentials": #"{"Servers":[{"Id":"srv","ManualAddress":"\#(base)","AccessToken":"t","UserId":"u1","DateLastAccessed":1,"LastConnectionMode":2}]}"#,
+            "aiostreams-web-interface-tv-navigation": topBar ? #""top""# : #""rail""#,
+            "aiostreams-web-search-history:u1": #"["alien","dune","heat","blade runner 2049","the lord of the rings"]"#,
+            "aiostreams-web-app-update-notice": "false",
+        ]
+        func quoted(_ text: String) -> String {
+            "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        return "{\"seed\" = {" + values.map { "\(quoted($0.key)) = \(quoted($0.value));" }.joined(separator: " ") + "};}"
+    }
+
+    // MARK: Steps
+
+    private func press(_ button: XCUIRemote.Button, _ name: String, _ times: Int = 1, wait: Double = 0.6) {
+        for _ in 0..<times {
+            note("press \(name)")
+            remote.press(button)
+            usleep(UInt32(wait * 1_000_000))
+            shot(name)
+        }
+    }
+
+    private func shot(_ name: String) {
+        step += 1
+        let file = "\(shots)/\(scenario)-\(String(format: "%02d", step))-\(name).png"
+        do {
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file))
+        } catch {
+            NSLog("[walk] %@: %@", file, error.localizedDescription)
+        }
+    }
+
+    private func dump(_ app: XCUIApplication) {
+        try? app.debugDescription.write(toFile: "\(shots)/\(scenario)-\(step)-tree.txt", atomically: true, encoding: .utf8)
+    }
+
+    private func note(_ text: String) { NSLog("[walk] %@ %d %@", scenario, step + 1, text) }
+}

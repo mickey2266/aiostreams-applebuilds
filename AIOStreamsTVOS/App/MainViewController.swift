@@ -596,6 +596,7 @@ final class MainViewController: UIViewController, PressWatcher {
         case "tvos-search-screen":
             searchScreenMessage(message)
         case "tvos-search-owner":
+            NSLog("[search] remote: %@", message.text("owner") ?? "keys")
             // Who has the remote on the Search page: its results, its navigation, something over it, or the keys.
             switch message.text("owner") {
             case "results", "tabs": searchToPage(covered: false, up: searchUp(message))
@@ -972,7 +973,9 @@ final class MainViewController: UIViewController, PressWatcher {
 
     /// The page takes the remote, if it has something there, and says so (`tvos-search-owner`).
     private func leaveKeys(_ heading: UIFocusHeading, clicked: Bool) {
-        if let exit = keysExit(heading, clicked: clicked) { callTV(exit) }
+        guard let exit = keysExit(heading, clicked: clicked) else { return }
+        NSLog("[search] off the keys by a %@: %@", clicked ? "click" : "swipe", exit)
+        callTV(exit)
     }
 
     /*
@@ -1208,6 +1211,8 @@ final class MainViewController: UIViewController, PressWatcher {
         let bounds = view.bounds
         // Only so often, whatever tvOS does; and not under the page's remote.
         let again = searchRebuilds < 2 && searchKeysActive
+        NSLog("[search] %@ in %@, built for the %@ keyboard, %d again", String(describing: layout),
+              String(describing: searchScreen?.controller.view.frame ?? .zero), searchGrid ? "grid" : "linear", searchRebuilds)
         switch layout {
         case let .linear(bottom):
             KeyboardMemory.grid = false

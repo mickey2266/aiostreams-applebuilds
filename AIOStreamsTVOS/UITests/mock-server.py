@@ -1,0 +1,61 @@
+"""A stand-in Jellyfin server for the simulator walk of the Search page: any search finds 24 movies and 24 shows."""
+import json
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+NAMES = ["Alien", "Dune", "Heat", "Arrival", "Blade", "Casino", "Drive", "Fargo", "Gladiator", "Her", "Inception", "Jaws",
+         "Klute", "Logan", "Memento", "Nope", "Oldboy", "Parasite", "Quiz", "Ran", "Seven", "Tenet", "Up", "Vertigo"]
+
+
+def item(i, kind):
+    return {"Id": f"{kind}{i}", "Name": f"{NAMES[i % 24]} {i}", "Type": kind, "ProductionYear": 1980 + i, "ImageTags": {},
+            "BackdropImageTags": [], "UserData": {"Played": False, "IsFavorite": False}}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def answer(self, body, code=200):
+        data = b"" if body is None else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*, Authorization, Content-Type, X-Emby-Authorization, X-Emby-Token")
+        self.send_header("Access-Control-Allow-Methods", "*")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self.answer(None, 204)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.answer(None, 204)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        path, query = url.path.removeprefix("/api"), parse_qs(url.query)
+        nothing = {"Items": [], "TotalRecordCount": 0}
+        if path in ("/System/Info/Public", "/System/Info"):
+            return self.answer({"Id": "srv", "ServerName": "Test", "Version": "10.10.0", "ProductName": "AIOStreams"})
+        if path in ("/Users/Me", "/Users/u1"):
+            return self.answer({"Id": "u1", "Name": "Test", "Configuration": {}, "Policy": {}})
+        if path == "/Items" and "SearchTerm" in query:
+            kind = query.get("IncludeItemTypes", [""])[0].split(",")[0]
+            if kind not in ("Movie", "Series"):
+                return self.answer(nothing)
+            return self.answer({"Items": [item(i, kind) for i in range(24)], "TotalRecordCount": 24})
+        found = re.fullmatch(r"(?:/Users/u1)?/Items/([A-Za-z]+)(\d+)", path)
+        if found:
+            return self.answer(item(int(found[2]), found[1]))
+        if "Hints" in path:
+            hints = [{"Id": f"h{i}", "Name": NAMES[i], "ProductionYear": 1980 + i} for i in range(5)]
+            return self.answer({"SearchHints": hints, "TotalRecordCount": 5})
+        if "Images" in path:
+            return self.answer(None, 404)
+        if path.startswith("/DisplayPreferences"):
+            return self.answer({"Id": "x", "CustomPrefs": {}})
+        return self.answer(nothing)
+
+
+ThreadingHTTPServer(("127.0.0.1", 8123), Handler).serve_forever()
