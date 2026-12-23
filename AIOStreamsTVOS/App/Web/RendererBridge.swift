@@ -893,15 +893,17 @@ enum RendererBridge {
       arrow: function (name, isDown, repeat, swipe) {
         swiping = !!swipe;
         var code = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[name];
+        // The player seeks by a held Left or Right: told it's held, it shows the row of pictures to stop on.
+        var seeks = repeat && (code === 37 || code === 39) && !!document.querySelector('[data-ui="player-controls"]');
         function send(type) {
           (document.activeElement || document.body).dispatchEvent(
-            new KeyboardEvent(type, { key: name, code: name, keyCode: code, which: code, bubbles: true, cancelable: true })
+            new KeyboardEvent(type, { key: name, code: name, keyCode: code, which: code, repeat: seeks, bubbles: true, cancelable: true })
           );
         }
         try {
           // A held key's repeats are presses of their own, as the renderer's steps are: the page drops about half of
           // those marked as repeats, and a swipe goes two rows at most, so a hold is the quick way down a long grid.
-          if (repeat) send('keyup');
+          if (repeat && !seeks) send('keyup');
           send(isDown ? 'keydown' : 'keyup');
         } finally {
           // The app sends a held key's next repeat only now.

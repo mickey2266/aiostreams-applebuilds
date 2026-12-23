@@ -433,6 +433,7 @@ AIOStreams once proven out:
 | Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
 | A timer set by a promise is slept through until something else wakes the page, and due timers wait while the page has tasks, so a trailer that rests for 2.5 s began after 12 and more | Fixed in the fork (`tv-0.6.0-8`) | `dom/src/tasks.ts` |
 | Done on tvOS's keyboard only closes it: the form isn't sent, and the next OK sends it instead of opening the keyboard | Fixed in the fork (`tv-0.6.0-9`): Done sends the form, or goes to a required field still empty | `apple/RendererView.m`, `dom/src/fields.ts` |
+| `fetch` refuses a `data:` address, and a canvas has no `toBlob`, so the player's chapter pictures and a server's trickplay never showed | Fixed in the fork, from the release after `tv-0.6.0-9` | `dom/src/fetch.ts`, `dom/src/canvas.ts` |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
