@@ -91,6 +91,8 @@ final class PlayerChannel {
     private var volume: Double = 1
     private var muted = false
     private var speed: Double = 1
+    /// The video is playing, not paused, buffering, loading or seeking (`SubtitleOverlayView.setPlaying`).
+    private var subtitlesPlaying = false
     private var ended = false
     private var restarted = false
     private var lastStatus: Int?
@@ -383,6 +385,15 @@ final class PlayerChannel {
         overlay.follow(engine, into: &bag)
         engine.clock.$sourceTime
             .sink { [weak self] seconds in self?.setOverlayTime(seconds) }
+            .store(in: &bag)
+        // The clock is read about every 0.1 s: while the video plays, the overlay runs its time on between them.
+        // A seek takes the engine back to `.playing` before it has landed, with `isSeeking` still set: the
+        // picture is frozen then, and the subtitles from before the seek mustn't run on over it.
+        Publishers.CombineLatest3(engine.$state, engine.$isBuffering, engine.$isSeeking)
+            .sink { [weak self] state, buffering, seeking in
+                self?.subtitlesPlaying = state == .playing && !buffering && !seeking
+                self?.applySubtitleRate()
+            }
             .store(in: &bag)
         engine.seekEvents
             .sink { [weak self] event in self?.archiveSeekEvent(event) }
@@ -1242,6 +1253,9 @@ final class PlayerChannel {
         options.audioShaping = shaping
         // ASS and SSA events keep their markup, for libass to draw them as styled.
         options.preserveASSMarkup = true
+        // An MKV's fonts are read after its first frame, and by default only once 15 s are buffered, up to 10 s in
+        // on a slow link: until then ASS signs are drawn in a stand-in font. Read right after the first frame.
+        options.readsContainerAttachmentsAtFirstFrame = true
         // TrueHD Atmos and DTS:X with their heights, which iOS plays as Spatial Audio (OS 26 and later), with
         // the page's TrueHD Atmos and DTS:X heights switch on and Channels on Automatic: a channel cap shapes the
         // sound, which the engine would put ahead of the render anyway.
@@ -1596,6 +1610,11 @@ final class PlayerChannel {
         state(["idle": true])
     }
 
+    /// The speed the page asked for, up to what the engine plays at; 0 while the video doesn't play.
+    private func applySubtitleRate() {
+        overlay.setPlaying(rate: subtitlesPlaying ? min(speed, Double(engine.maxSupportedRate)) : 0)
+    }
+
     private func applyTransport() {
         engine.volume = muted ? 0 : Float(min(max(volume, 0), 1))
         if speed != 1 { engine.setRate(Float(speed)) }
@@ -1626,6 +1645,7 @@ final class PlayerChannel {
         if let value = JSON.number(message["speed"]), value > 0 {
             speed = value
             engine.setRate(Float(value))
+            applySubtitleRate()
             echo["speed"] = value
         }
         if let audio = message["audio"] as? String, let id = Int(audio) {

@@ -39,7 +39,6 @@ final class SubtitleOverlay: UIView {
         didSet {
             guard brightness != oldValue else { return }
             redraw()
-            if assLoaded, let last = lastASS { showASS(last.image, rect: last.rect, scale: last.scale) }
         }
     }
 
@@ -82,7 +81,9 @@ final class SubtitleOverlay: UIView {
     private var assHeader: String?
     private lazy var ass = AssRenderer()
     private var assLoaded = false
-    private let assView = UIImageView()
+    /// Holds libass's pictures, one view for each area it draws in (`AssRenderer.Piece`), kept for the next.
+    private let assView = UIView()
+    private var assPieces: [UIImageView] = []
     /// The cues libass has had, by id, so a re-published list costs a lookup for each it has.
     private var givenIDs = Set<Int>()
 
@@ -243,9 +244,7 @@ final class SubtitleOverlay: UIView {
             givenIDs.removeAll()
             ass.unload()
         }
-        lastASS = nil
-        assView.image = nil
-        assView.isHidden = true
+        hideASS()
         clearText()
         drawn = nil
     }
@@ -302,8 +301,9 @@ final class SubtitleOverlay: UIView {
     /**
      * libass draws over the whole view, with the picture's edges as its
      * margins, so a script's positions land on the picture and, cropped, its
-     * dialogue stays on the screen. Pixels at the screen's scale, up to 2, and
-     * no more than 1080p's.
+     * dialogue stays on the screen. Drawn in the screen's own pixels, up to 4K's,
+     * so outlines and small signs are sharp whatever the video's size, and in no
+     * more than 1080p's while that takes too long (`AssPace`).
      */
     private func renderASS() {
         let picture = videoRect()
@@ -311,10 +311,9 @@ final class SubtitleOverlay: UIView {
             assView.isHidden = true
             return
         }
-        // At most a 1080p picture, as the Android app renders: drawn larger, subtitles only cost more to
-        // blend, and the screen scales the picture up.
-        let fits1080p = (Self.maxPixels / Double(bounds.width * bounds.height)).squareRoot()
-        let scale = min(2, max(1, traitCollection.displayScale), max(0.25, CGFloat(fits1080p)))
+        let most = ass.reduced ? AssRenderer.reducedPixels : Self.maxPixels
+        let fits = (most / Double(bounds.width * bounds.height)).squareRoot()
+        let scale = min(2, max(1, traitCollection.displayScale), max(0.25, CGFloat(fits)))
         func pixels(_ value: CGFloat) -> Int32 { Int32((value * scale).rounded()) }
         let video = videoSize()
         let forced = look?.forceStyle == true ? forcedStyle() : nil
@@ -346,7 +345,7 @@ final class SubtitleOverlay: UIView {
             forced: forced
         )
         let milliseconds = Int64(((time - delay) * 1000).rounded())
-        ass.render(at: milliseconds, layout: layout) { [weak self] output in
+        ass.render(at: milliseconds, layout: layout, dimming: Double(dimming)) { [weak self] output in
             self?.show(output, scale: scale)
         }
     }
@@ -355,28 +354,38 @@ final class SubtitleOverlay: UIView {
         guard assLoaded else { return }
         switch output {
         case .unchanged:
-            break
+            // Hidden while the video had no place on screen, with its pictures kept.
+            assView.isHidden = assPieces.allSatisfy { $0.image == nil }
         case .empty:
-            lastASS = nil
-            assView.image = nil
-            assView.isHidden = true
-        case .frame(let image, let rect):
-            lastASS = (image, rect, scale)
-            showASS(image, rect: rect, scale: scale)
+            hideASS()
+        case .frame(let pieces):
+            showASS(pieces, scale: scale)
         }
     }
 
-    /// libass's last picture as it drew it, so a change of `brightness` dims it again without a new render.
-    private var lastASS: (image: CGImage, rect: CGRect, scale: CGFloat)?
+    private func hideASS() {
+        assView.isHidden = true
+        assPieces.forEach { $0.image = nil }
+    }
 
-    private func showASS(_ image: CGImage, rect: CGRect, scale: CGFloat) {
-        assView.image = UIImage(cgImage: Self.dimmed(image, by: dimming), scale: scale, orientation: .up)
-        assView.frame = CGRect(
-            x: bounds.minX + rect.minX / scale,
-            y: bounds.minY + rect.minY / scale,
-            width: rect.width / scale,
-            height: rect.height / scale
-        )
+    /// The pictures come dimmed for `brightness` already.
+    private func showASS(_ pieces: [AssRenderer.Piece], scale: CGFloat) {
+        while assPieces.count < pieces.count {
+            let view = UIImageView()
+            assView.addSubview(view)
+            assPieces.append(view)
+        }
+        assView.frame = bounds
+        for (index, view) in assPieces.enumerated() {
+            guard index < pieces.count else {
+                view.image = nil
+                continue
+            }
+            let rect = pieces[index].rect
+            view.image = UIImage(cgImage: pieces[index].image, scale: scale, orientation: .up)
+            view.frame = CGRect(x: rect.minX / scale, y: rect.minY / scale,
+                                width: rect.width / scale, height: rect.height / scale)
+        }
         assView.isHidden = false
     }
 
@@ -448,8 +457,8 @@ final class SubtitleOverlay: UIView {
         return red << 24 | green << 16 | blue << 8 | (255 - alpha)
     }
 
-    /// The Android app's 1080p: what libass draws at most, in pixels.
-    private static let maxPixels = 1920.0 * 1080.0
+    /// A 4K screen's: what libass draws at most, in pixels.
+    private static let maxPixels = 3840.0 * 2160.0
 
     /// An ASS cue's event lines, for libass.
     private static func event(_ cue: SubtitleCue) -> SubtitleCueEvent? {

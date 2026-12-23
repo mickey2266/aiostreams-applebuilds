@@ -59,7 +59,8 @@ final class SubtitleOverlayView: UIView {
         didSet {
             guard look != oldValue else { return }
             if look.forceStyle != oldValue.forceStyle, let engine = assEngine { chooseASS(engine) }
-            if look.scale != oldValue.scale || look.position != oldValue.position {
+            if look.scale != oldValue.scale || look.position != oldValue.position
+                || look.hdrBrightness != oldValue.hdrBrightness {
                 applyASSLayout()
                 renderASS()
             }
@@ -68,7 +69,7 @@ final class SubtitleOverlayView: UIView {
     }
     /// Whether the playing video is HDR (HDR10, HDR10+, HLG or Dolby Vision), which `look.hdrBrightness` dims for.
     private var hdrVideo = false {
-        didSet { if hdrVideo != oldValue { setNeedsDisplay() } }
+        didSet { if hdrVideo != oldValue { setNeedsDisplay(); renderASS() } }
     }
 
     /**
@@ -80,21 +81,45 @@ final class SubtitleOverlayView: UIView {
     private var dimming: CGFloat { hdrVideo ? CGFloat(look.hdrBrightness / 100) : 1 }
 
     /// Seconds the subtitles show later than the file says.
-    var delay: Double = 0 { didSet { refresh() } }
+    var delay: Double = 0 { didSet { if delay != oldValue { timeMoved() } } }
     /// Off while the page's mini player or a menu covers the picture.
-    var shown = true { didSet { isHidden = !shown } }
-    var videoSize: CGSize = .zero { didSet { if videoSize != oldValue { setNeedsDisplay() } } }
-    var gravity: AVLayerVideoGravity = .resizeAspect { didSet { setNeedsDisplay() } }
+    var shown = true { didSet { isHidden = !shown; updateLink() } }
+    var videoSize: CGSize = .zero { didSet { if videoSize != oldValue { setNeedsDisplay(); renderASS() } } }
+    var gravity: AVLayerVideoGravity = .resizeAspect { didSet { setNeedsDisplay(); renderASS() } }
 
     private var cues: [SubtitleCue] = []
     private var time: Double = 0
     private var visible: [Int] = []
 
+    /**
+     * The engine's clock is read about every 0.1 s (AVPlayer's periodic observer), so on its own it draws ASS
+     * animation, fades and karaoke at 10 frames a second and shows or removes each cue up to 100 ms late. Between
+     * readings, while the video plays, a display link runs the time on from the last reading at the video's
+     * speed. It's only a run-on: each reading takes over, a stopped clock isn't followed more than `runOnLimit`
+     * past its last reading, and it rests while the video doesn't play or there's nothing to draw. As on the
+     * Apple TV (its `SubtitleOverlay`).
+     */
+    private var displayLink: CADisplayLink?
+    /// The last engine reading, and when it came.
+    private var clockBase: (seconds: Double, at: CFTimeInterval)?
+    /// Seconds of media per second of the display's time while the video plays; 0 when it doesn't.
+    private var runRate: Double = 0
+    private static let runOnLimit: Double = 0.3
+    /// A reading this far behind where the link has run to is the same moment read a little late, not a step back.
+    private static let readingJitter: Double = 0.08
+
     /// libass, while the active track is ASS or SSA and the page's style doesn't override it.
     private var ass: AssRenderer?
     private var assHeader: String?
-    private var assFrame: AssRenderer.Frame?
+    /// The track libass has, so a switch between two with the same header still starts over.
+    private var assTrack: Int?
+    private var assFrame: AssRenderer.Frame? { didSet { placeASS() } }
+    /// Shows libass's picture, so a new one costs the main thread no drawing: `draw` would redraw the whole
+    /// view for each, at the display's rate through an animation.
+    private let assView = UIImageView()
+    /// The pixels of a point, and the picture's size in pixels, that `assFrame` was drawn for.
     private var assScale: CGFloat = 1
+    private var assSize: CGSize = .zero
     private var assRendering = false
     private var assWanted = false
     private var assFonts: [FontAttachment] = []
@@ -109,30 +134,103 @@ final class SubtitleOverlayView: UIView {
         backgroundColor = .clear
         isUserInteractionEnabled = false
         contentMode = .redraw
+        assView.isHidden = true
+        addSubview(assView)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func setCues(_ cues: [SubtitleCue]) {
         self.cues = cues
-        ass?.feed(cues)
-        refresh(force: true)
-        renderASS()
+        if let ass {
+            // `draw` has nothing of libass's to draw, and a typeset file's lines come often.
+            ass.feed(cues)
+            renderASS()
+        } else {
+            refresh(force: true)
+        }
+        updateLink()
     }
 
+    /// A reading of the engine's clock, on the track's own time.
     func setTime(_ seconds: Double) {
-        time = seconds
+        // While playing, one a little behind where the link has run to is the same moment read late.
+        let behind = time - seconds
+        if runRate <= 0 || behind <= 0 || behind >= Self.readingJitter { time = seconds }
+        clockBase = (seconds, CACurrentMediaTime())
+        timeMoved()
+    }
+
+    private func timeMoved() {
         if ass != nil { renderASS() } else { refresh() }
+    }
+
+    /// The video plays at `rate` seconds of media a second, or doesn't (0): the display link runs the time
+    /// on between readings while it does, and rests otherwise, the time then being the last reading.
+    func setPlaying(rate: Double) {
+        let next = rate.isFinite ? max(0, rate) : 0
+        guard next != runRate else { return }
+        runRate = next
+        // Starts from where the subtitles are, not from a reading made before a pause.
+        if next > 0 { clockBase = (time, CACurrentMediaTime()) }
+        updateLink()
+    }
+
+    /// Runs while the video plays and there are subtitles to draw where they can be seen.
+    private func updateLink() {
+        let wanted = runRate > 0 && window != nil && shown && (ass != nil || !cues.isEmpty)
+        guard wanted else {
+            displayLink?.invalidate()
+            displayLink = nil
+            return
+        }
+        guard displayLink == nil else { return }
+        let proxy = LinkProxy(self)
+        let link = CADisplayLink(target: proxy, selector: #selector(LinkProxy.fire(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    private func runOn() {
+        // Hidden while Picture in Picture has the video, say: the readings alone keep the time.
+        guard !isHidden, runRate > 0, let base = clockBase else { return }
+        let ahead = min((CACurrentMediaTime() - base.at) * runRate, Self.runOnLimit)
+        let next = base.seconds + ahead
+        guard next > time else { return }
+        time = next
+        timeMoved()
+    }
+
+    /// What the display link calls, so it doesn't hold the overlay: it ends itself once the overlay is gone.
+    private final class LinkProxy: NSObject {
+        weak var overlay: SubtitleOverlayView?
+        init(_ overlay: SubtitleOverlayView) { self.overlay = overlay }
+
+        @objc func fire(_ link: CADisplayLink) {
+            MainActor.assumeIsolated {
+                guard let overlay else { return link.invalidate() }
+                overlay.runOn()
+            }
+        }
     }
 
     func clear() {
         cues = []
+        clockBase = nil
         assFrame = nil
         refresh(force: true)
+        updateLink()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateLink()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        placeASS()
         renderASS()
     }
 
@@ -165,6 +263,7 @@ final class SubtitleOverlayView: UIView {
             .sink { [weak self] fonts in
                 self?.assFonts = fonts
                 self?.ass?.add(fonts: fonts)
+                self?.renderASS()
             }
             .store(in: &bag)
     }
@@ -174,8 +273,10 @@ final class SubtitleOverlayView: UIView {
         let styled = track.map { AssRenderer.handles(codec: $0.codec) } ?? false
         rawASS = styled
         let header = styled && !look.forceStyle ? (track?.assHeader ?? engine.sidecarASSHeader) : nil
-        guard header != assHeader else { return }
+        let id = header == nil ? nil : track?.id
+        guard header != assHeader || id != assTrack else { return }
         assHeader = header
+        assTrack = id
         assFrame = nil
         if let header {
             if ass == nil {
@@ -190,6 +291,7 @@ final class SubtitleOverlayView: UIView {
         }
         refresh(force: true)
         renderASS()
+        updateLink()
     }
 
     /// The page's Size and Position on libass: its position is where the bottom line sits, as a
@@ -208,21 +310,42 @@ final class SubtitleOverlayView: UIView {
         let video = videoRect
         guard video.width > 0, video.height > 0 else { return }
         let scale = window?.screen.scale ?? traitCollection.displayScale
-        assScale = scale
         assRendering = true
         let size = CGSize(width: (video.width * scale).rounded(), height: (video.height * scale).rounded())
-        ass.render(at: time - delay, size: size, video: videoSize) { [weak self] frame in
+        ass.render(at: time - delay, size: size, video: videoSize, dimming: Double(dimming)) { [weak self, weak ass] frame in
             guard let self else { return }
             self.assRendering = false
-            if frame?.image !== self.assFrame?.image {
+            // Not one from a renderer let go of meanwhile, as the track changed or went.
+            if let ass, ass === self.ass, frame?.image !== self.assFrame?.image {
+                self.assScale = scale
+                self.assSize = size
                 self.assFrame = frame
-                self.setNeedsDisplay()
             }
             if self.assWanted {
                 self.assWanted = false
                 self.renderASS()
             }
         }
+    }
+
+    /// Puts libass's picture where it belongs on the video, on whole pixels so it stays sharp. Drawn for another
+    /// size, as the video shrinks to the mini player or the screen turns, it goes along until the next is drawn.
+    private func placeASS() {
+        guard let frame = assFrame, videoRect.width > 0 else {
+            assView.image = nil
+            assView.isHidden = true
+            return
+        }
+        if assView.image?.cgImage !== frame.image { assView.image = UIImage(cgImage: frame.image) }
+        let video = videoRect
+        let fits = abs(video.width * assScale - assSize.width) < 1
+        let scale = fits ? assScale : assSize.width / video.width
+        assView.frame = CGRect(
+            x: ((video.minX * scale).rounded() + frame.rect.minX) / scale,
+            y: ((video.minY * scale).rounded() + frame.rect.minY) / scale,
+            width: frame.rect.width / scale, height: frame.rect.height / scale
+        )
+        assView.isHidden = false
     }
 
     private var showing: [SubtitleCue] {
@@ -254,8 +377,8 @@ final class SubtitleOverlayView: UIView {
 
     override func draw(_ rect: CGRect) {
         drawSubtitles()
-        // Over HDR video, everything drawn (text, its box and outline, pictures, libass's frame) dims to the
-        // page's Brightness over HDR video: black at the rest of the way, only where something is drawn,
+        // Over HDR video, everything drawn (text, its box and outline, pictures) dims to the page's Brightness
+        // over HDR video, as libass's picture comes already: black at the rest of the way, only where something is drawn,
         // scales each colour and keeps its transparency.
         let factor = dimming
         guard factor < 1, let context = UIGraphicsGetCurrentContext() else { return }
@@ -267,18 +390,8 @@ final class SubtitleOverlayView: UIView {
     }
 
     private func drawSubtitles() {
-        if ass != nil {
-            // libass draws the whole frame, placed on the picture as the script asks.
-            if let frame = assFrame {
-                let video = videoRect
-                let at = CGRect(
-                    x: video.minX + frame.rect.minX / assScale, y: video.minY + frame.rect.minY / assScale,
-                    width: frame.rect.width / assScale, height: frame.rect.height / assScale
-                )
-                UIImage(cgImage: frame.image).draw(in: at)
-            }
-            return
-        }
+        // libass's picture is `assView`'s.
+        guard ass == nil else { return }
         let cues = showing
         guard !cues.isEmpty, let context = UIGraphicsGetCurrentContext() else { return }
         let video = videoRect.intersection(bounds).isNull ? bounds : videoRect

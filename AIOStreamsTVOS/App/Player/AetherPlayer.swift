@@ -780,6 +780,10 @@ final class AetherPlayer {
             options.sessionCacheByteBudget = 1 << 40
         }
         options.heldSourceConnection = Self.heldSourceConnection
+        // Without a held connection the engine reads an MKV's attached fonts after its first frame, and by default only
+        // once 15 s are buffered, up to 10 s in on a slow link: until then ASS signs are drawn in a stand-in font.
+        // Read right after the first frame instead. With one it reads them as it opens, and ignores this.
+        options.readsContainerAttachmentsAtFirstFrame = true
         // Each VOD segment is served while it is still being written, so playback starts on its first
         // fragments instead of after the whole segment. The engine measured the first frame at 0.9 s
         // against 2.2 s over a 6 Mbit/s origin, with fewer early rebuffers. It is off by default in the

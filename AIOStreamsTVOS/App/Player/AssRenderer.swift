@@ -74,8 +74,14 @@ final class AssRenderer: @unchecked Sendable {
         case unchanged
         /// Nothing to draw now.
         case empty
-        /// One picture of everything showing, and where it goes in the frame, in pixels.
-        case frame(CGImage, CGRect)
+        /// Everything showing, as pictures that don't overlap.
+        case frame([Piece])
+    }
+
+    /// One area of what's showing, and where it goes in the frame, in pixels.
+    struct Piece {
+        let image: CGImage
+        let rect: CGRect
     }
 
     private let queue = DispatchQueue(label: "io.github.aiostreams.ass", qos: .userInteractive)
@@ -93,6 +99,10 @@ final class AssRenderer: @unchecked Sendable {
     private var wanted = Set<String>()
     /// libass's bitmap cache in MB, 0 for its own limit.
     private var cacheMB: Int32 = 0
+    /// What the last picture's colours were multiplied by. Nil when the overlay may not have that picture: libass
+    /// compares with what it drew last, also for a track before this one, and would call the same line unchanged.
+    private var drawnDimming: Double?
+    private var pace = AssPace()
 
     // Main thread only.
     /// The file's fonts, by name and size, so the next episode's same set isn't read again.
@@ -102,11 +112,14 @@ final class AssRenderer: @unchecked Sendable {
     private var seen = Set<String>()
     private var busy = false
     private var pending: Job?
+    /// Frames came too late at the size asked for: ask for no more than `reducedPixels` until this is false again.
+    private(set) var reduced = false
     private var memoryWatch: NSObjectProtocol?
 
     private struct Job {
         let milliseconds: Int64
         let layout: Layout
+        let dimming: Double
         let generation: Int
         let completion: (Output) -> Void
     }
@@ -170,6 +183,7 @@ final class AssRenderer: @unchecked Sendable {
         if let renderer { ass_renderer_done(renderer) }
         renderer = library.flatMap { ass_renderer_init($0) }
         applied = nil
+        drawnDimming = nil
         guard let renderer else { return }
         if cacheMB > 0 { ass_set_cache_limits(renderer, 0, cacheMB) }
         // tvOS's own fonts through CoreText, with Helvetica Neue in place of a family none has,
@@ -259,6 +273,7 @@ final class AssRenderer: @unchecked Sendable {
         let named = Self.styleFonts(cleaned)
         queue.async { [self] in
             if let track { ass_free_track(track) }
+            drawnDimming = nil
             track = library.flatMap { ass_new_track($0) }
             guard let track else { return }
             bytes.withUnsafeBufferPointer { buffer in
@@ -410,10 +425,14 @@ final class AssRenderer: @unchecked Sendable {
 
     // MARK: Drawing
 
-    /// Draws the track at `milliseconds`; `completion` gets the result on the main thread,
-    /// unless the track has been replaced in the meantime.
-    func render(at milliseconds: Int64, layout: Layout, completion: @escaping (Output) -> Void) {
-        pending = Job(milliseconds: milliseconds, layout: layout, generation: generation, completion: completion)
+    /// A 1080p picture's pixels, the Android app's most: what's asked for while `reduced`.
+    static let reducedPixels = 1920.0 * 1080.0
+
+    /// Draws the track at `milliseconds`, its colours multiplied by `dimming`; `completion` gets the result on
+    /// the main thread, unless the track has been replaced in the meantime.
+    func render(at milliseconds: Int64, layout: Layout, dimming: Double, completion: @escaping (Output) -> Void) {
+        pending = Job(milliseconds: milliseconds, layout: layout, dimming: dimming, generation: generation,
+                      completion: completion)
         if !busy { runPending() }
     }
 
@@ -425,8 +444,10 @@ final class AssRenderer: @unchecked Sendable {
         pending = nil
         busy = true
         queue.async { [self] in
-            let output = draw(at: job.milliseconds, layout: job.layout)
+            let output = draw(at: job.milliseconds, layout: job.layout, dimming: job.dimming)
+            let reduced = pace.reduced
             DispatchQueue.main.async { [self] in
+                self.reduced = reduced
                 if job.generation == generation { job.completion(output) }
                 runPending()
             }
@@ -434,11 +455,15 @@ final class AssRenderer: @unchecked Sendable {
     }
 
     /// Queue only.
-    private func draw(at milliseconds: Int64, layout: Layout) -> Output {
-        guard let renderer, let track else { return .empty }
-        guard layout.frameWidth > 0, layout.frameHeight > 0,
-              layout.pictureWidth > 0, layout.pictureHeight > 0 else { return .empty }
-        if applied != layout {
+    private func draw(at milliseconds: Int64, layout: Layout, dimming: Double) -> Output {
+        guard let renderer, let track, layout.frameWidth > 0, layout.frameHeight > 0,
+              layout.pictureWidth > 0, layout.pictureHeight > 0 else {
+            drawnDimming = nil
+            return .empty
+        }
+        // The first frame of a layout draws every glyph anew, so it says nothing of the pace.
+        let settled = applied == layout
+        if !settled {
             applied = layout
             ass_set_frame_size(renderer, layout.frameWidth, layout.frameHeight)
             // The video's own size; libass works the pixel aspect out from it and the picture's place.
@@ -454,13 +479,27 @@ final class AssRenderer: @unchecked Sendable {
         var changed: Int32 = 0
         let started = DispatchTime.now().uptimeNanoseconds
         let images = ass_render_frame(renderer, track, milliseconds, &changed)
-        if changed == 0 { return .unchanged }
+        if changed == 0, dimming == drawnDimming {
+            notePace(took: nil, at: started, layout: layout)
+            return .unchanged
+        }
+        drawnDimming = dimming
         let rendered = DispatchTime.now().uptimeNanoseconds
-        let composed = Self.compose(images)
-        noteTiming(render: rendered - started, compose: DispatchTime.now().uptimeNanoseconds - rendered,
-                   pixels: composed.map { Int($0.rect.width * $0.rect.height) } ?? 0)
-        guard let composed else { return .empty }
-        return .frame(composed.image, composed.rect)
+        let pieces = Self.compose(images, dimming: dimming)
+        let ended = DispatchTime.now().uptimeNanoseconds
+        noteTiming(render: rendered - started, compose: ended - rendered,
+                   pixels: pieces.reduce(0) { $0 + Int($1.rect.width * $1.rect.height) }, layout: layout)
+        if settled { notePace(took: ended - started, at: ended, layout: layout) }
+        return pieces.isEmpty ? .empty : .frame(pieces)
+    }
+
+    /// Queue only. `took` is nil for a frame that changed nothing.
+    private func notePace(took: UInt64?, at now: UInt64, layout: Layout) {
+        let large = Double(layout.frameWidth) * Double(layout.frameHeight) > Self.reducedPixels * 1.01
+        guard pace.note(took: took, at: now, large: large) else { return }
+        EngineLogBook.note(pace.reduced
+            ? "[subtitles] frames too slow at \(layout.frameWidth)x\(layout.frameHeight): drawn at 1080p for now"
+            : "[subtitles] frames quick again: drawn at the screen's own size")
     }
 
     /// Queue only. The font scale always sizes dialogue alone; forced, the page's look goes on it too.
@@ -504,7 +543,7 @@ final class AssRenderer: @unchecked Sendable {
     // MARK: Timings
 
     /// Queue only: the slowest frame since the last report, and how many went over a frame's time.
-    private var slowest: (render: UInt64, compose: UInt64, pixels: Int) = (0, 0, 0)
+    private var slowest: (render: UInt64, compose: UInt64, pixels: Int, size: String) = (0, 0, 0, "")
     private var slowFrames = 0
     private var reportedAt: UInt64 = 0
 
@@ -513,59 +552,163 @@ final class AssRenderer: @unchecked Sendable {
      * most every 10 s, in the app menu's subtitle log, so heavy typesetting shows which part costs, as the
      * Android app counts its renders and blends.
      */
-    private func noteTiming(render: UInt64, compose: UInt64, pixels: Int) {
+    private func noteTiming(render: UInt64, compose: UInt64, pixels: Int, layout: Layout) {
         guard render + compose > Self.slowNanos else { return }
         slowFrames += 1
-        if render + compose > slowest.render + slowest.compose { slowest = (render, compose, pixels) }
+        if render + compose > slowest.render + slowest.compose {
+            slowest = (render, compose, pixels, "\(layout.frameWidth)x\(layout.frameHeight)")
+        }
         let now = DispatchTime.now().uptimeNanoseconds
         guard now - reportedAt > 10_000_000_000 else { return }
         reportedAt = now
-        EngineLogBook.note("[subtitles] slow: \(slowFrames) frames over \(Self.slowNanos / 1_000_000) ms; slowest libass \(slowest.render / 1_000_000) ms, blend \(slowest.compose / 1_000_000) ms, \(slowest.pixels / 1000)k pixels")
+        EngineLogBook.note("[subtitles] slow: \(slowFrames) frames over \(Self.slowNanos / 1_000_000) ms; slowest libass \(slowest.render / 1_000_000) ms, blend \(slowest.compose / 1_000_000) ms, \(slowest.pixels / 1000)k pixels, drawn at \(slowest.size)")
         slowFrames = 0
-        slowest = (0, 0, 0)
+        slowest = (0, 0, 0, "")
     }
 
     private static let slowNanos: UInt64 = 42_000_000
 
     /**
-     * Lays libass's pieces (shadows, outlines, then fills, each an alpha mask in one colour) over each
-     * other into one premultiplied RGBA picture, with the Android app's blend (AssBlend.c).
+     * Lays libass's bitmaps (shadows, outlines, then fills, each an alpha mask in one colour) over each other
+     * with the Android app's blend (AssBlend.c), into one premultiplied picture for each area of the screen
+     * that has any (`areas`): with a title at the top and dialogue at the bottom, one picture of both would be
+     * mostly nothing, and at 4K four times as much of it. No two areas overlap, so libass's order only matters
+     * within one.
+     *
+     * The colours are multiplied by `dimming` as they go in, which comes out as dimming the finished picture would.
+     * The pictures are BGRA in memory, as the screen takes them, so Core Animation needn't convert each on the
+     * main thread: the blend treats its colours alike, so it's handed red and blue the other way round.
      */
-    private static func compose(_ first: UnsafeMutablePointer<ASS_Image>?) -> (image: CGImage, rect: CGRect)? {
-        var minX = Int.max, minY = Int.max, maxX = Int.min, maxY = Int.min
+    private static func compose(_ first: UnsafeMutablePointer<ASS_Image>?, dimming: Double) -> [Piece] {
+        var images: [ASS_Image] = []
         var node = first
         while let image = node?.pointee {
-            if image.w > 0, image.h > 0, image.color & 0xff != 0xff {
-                minX = min(minX, Int(image.dst_x))
-                minY = min(minY, Int(image.dst_y))
-                maxX = max(maxX, Int(image.dst_x) + Int(image.w))
-                maxY = max(maxY, Int(image.dst_y) + Int(image.h))
-            }
+            if image.w > 0, image.h > 0, image.color & 0xff != 0xff { images.append(image) }
             node = image.next
         }
-        guard minX < maxX, minY < maxY else { return nil }
-        let width = maxX - minX
-        let height = maxY - minY
-        guard let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-        ), let data = context.data else { return nil }
-        context.clear(CGRect(x: 0, y: 0, width: width, height: height))
-        let rowBytes = context.bytesPerRow
-        let pixels = data.bindMemory(to: UInt8.self, capacity: rowBytes * height)
-
-        node = first
-        while let image = node?.pointee {
-            defer { node = image.next }
-            guard image.w > 0, image.h > 0, let bitmap = image.bitmap, image.color & 0xff != 0xff else { continue }
-            let x0 = Int(image.dst_x) - minX
-            let y0 = Int(image.dst_y) - minY
-            aio_ass_blend(bitmap, image.w, image.h, image.stride, image.color,
-                          pixels + y0 * rowBytes + x0 * 4, Int32(rowBytes))
+        let boxes = images.map { image in
+            let x = Int(image.dst_x), y = Int(image.dst_y)
+            return AssBox(x0: x, y0: y, x1: x + Int(image.w), y1: y + Int(image.h))
         }
-        guard let picture = context.makeImage() else { return nil }
-        return (picture, CGRect(x: minX, y: minY, width: width, height: height))
+        return AssBox.areas(boxes).compactMap { area in
+            guard let context = CGContext(
+                data: nil, width: area.width, height: area.height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            ), let data = context.data else { return nil }
+            context.clear(CGRect(x: 0, y: 0, width: area.width, height: area.height))
+            let rowBytes = context.bytesPerRow
+            let pixels = data.bindMemory(to: UInt8.self, capacity: rowBytes * area.height)
+            for (image, box) in zip(images, boxes) where area.contains(box) {
+                guard let bitmap = image.bitmap else { continue }
+                aio_ass_blend(bitmap, image.w, image.h, image.stride, blendColor(image.color, dimming: dimming),
+                              pixels + (box.y0 - area.y0) * rowBytes + (box.x0 - area.x0) * 4, Int32(rowBytes))
+            }
+            guard let picture = context.makeImage() else { return nil }
+            return Piece(image: picture, rect: CGRect(x: area.x0, y: area.y0, width: area.width, height: area.height))
+        }
+    }
+
+    /// libass's `RRGGBBAA` as the blend is handed it: dimmed, and with red and blue swapped.
+    private static func blendColor(_ color: UInt32, dimming: Double) -> UInt32 {
+        func part(_ shift: UInt32) -> UInt32 {
+            UInt32((Double((color >> shift) & 0xff) * min(1, max(0, dimming))).rounded())
+        }
+        return part(8) << 24 | part(16) << 16 | part(24) << 8 | (color & 0xff)
+    }
+}
+
+/// A rectangle in the frame's pixels, its far edges not included.
+struct AssBox: Equatable {
+    var x0: Int, y0: Int, x1: Int, y1: Int
+
+    var width: Int { x1 - x0 }
+    var height: Int { y1 - y0 }
+    var size: Int { width * height }
+
+    func contains(_ other: AssBox) -> Bool {
+        x0 <= other.x0 && y0 <= other.y0 && x1 >= other.x1 && y1 >= other.y1
+    }
+
+    func union(_ other: AssBox) -> AssBox {
+        AssBox(x0: min(x0, other.x0), y0: min(y0, other.y0), x1: max(x1, other.x1), y1: max(y1, other.y1))
+    }
+
+    /// They overlap, or have less than `near` pixels between them.
+    func meets(_ other: AssBox) -> Bool {
+        x0 < other.x1 + Self.near && other.x0 < x1 + Self.near && y0 < other.y1 + Self.near && other.y0 < y1 + Self.near
+    }
+
+    private static let near = 16
+    private static let mostAreas = 8
+
+    /// The fewest areas that hold every box whole without overlapping each other, `mostAreas` at most: past that,
+    /// the two that waste the least together become one.
+    static func areas(_ boxes: [AssBox]) -> [AssBox] {
+        var areas: [AssBox] = []
+        /// Takes in every area the box meets, which can make it meet more.
+        func add(_ box: AssBox) {
+            var box = box
+            while let index = areas.firstIndex(where: { $0.meets(box) }) { box = box.union(areas.remove(at: index)) }
+            areas.append(box)
+        }
+        for box in boxes {
+            // Most of libass's bitmaps lie on the one before.
+            if let last = areas.last, last.contains(box) { continue }
+            add(box)
+            while areas.count > mostAreas {
+                var best = (first: 0, second: 1, waste: Int.max)
+                for i in areas.indices {
+                    for j in areas.indices where j > i {
+                        let waste = areas[i].union(areas[j]).size - areas[i].size - areas[j].size
+                        if waste < best.waste { best = (i, j, waste) }
+                    }
+                }
+                let second = areas.remove(at: best.second)
+                add(areas.remove(at: best.first).union(second))
+            }
+        }
+        return areas
+    }
+}
+
+/**
+ * Whether subtitles are drawn at the screen's own size or at 1080p's. A 4K picture has four times the pixels to draw
+ * and blend, which heavy typesetting can take longer over than the video's frames last. Several late frames in a
+ * row bring it down; one alone is a new line's glyphs being drawn for the first time. It goes back up once
+ * every frame for a while has been so quick that four times the work would be in time too.
+ */
+struct AssPace {
+    private(set) var reduced = false
+    private var lateInRow = 0
+    private var calmSince: UInt64 = 0
+
+    static let lateNanos: UInt64 = 33_000_000
+    static let quickNanos: UInt64 = lateNanos / 5
+    static let calmNanos: UInt64 = 10_000_000_000
+    static let mostLate = 3
+
+    /// A frame that took `took`, nil when it changed nothing; `large` when it was drawn at more than 1080p's size.
+    /// True when `reduced` changed.
+    mutating func note(took: UInt64?, at now: UInt64, large: Bool) -> Bool {
+        if reduced {
+            // One asked for before it came down.
+            guard !large else { return false }
+            if let took, took > Self.quickNanos { calmSince = now }
+            guard now >= calmSince, now - calmSince >= Self.calmNanos else { return false }
+            reduced = false
+            lateInRow = 0
+            return true
+        }
+        guard large, let took, took > Self.lateNanos else {
+            lateInRow = 0
+            return false
+        }
+        lateInRow += 1
+        guard lateInRow >= Self.mostLate else { return false }
+        reduced = true
+        calmSince = now
+        return true
     }
 }
 
