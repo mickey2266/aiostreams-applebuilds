@@ -11,6 +11,9 @@ on:
       - .github/workflows/search-simulator.yml
       - AIOStreamsTVOS/UITests/**
       - AIOStreamsTVOS/project-uitests.yml
+      - AIOStreamsTVOS/App/Input/**
+      - AIOStreamsTVOS/App/MainViewController.swift
+      - AIOStreamsTVOS/App/Web/RendererBridge.swift
 
 permissions:
   contents: read

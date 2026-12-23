@@ -141,7 +141,8 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         placed.removeAll { $0.window == nil && $0.superview == nil }
         let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
         let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
-        for each in [container.view] + placed {
+        let views: [UIView] = [container.view] + placed
+        for each in views {
             each.alpha = alpha
             each.transform = transform
         }
