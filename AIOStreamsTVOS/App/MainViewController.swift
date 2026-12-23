@@ -1188,16 +1188,24 @@ final class MainViewController: UIViewController, PressWatcher {
         focusPage()
     }
 
-    /// Focus onto the keys, if they have the remote and it isn't there yet.
-    private func focusKeys() {
+    /// Focus onto the keys, if they have the remote and it isn't there yet: tvOS takes it there only once its keyboard
+    /// has settled, a moment after it's drawn, so it's asked again until then.
+    private func focusKeys(tries: Int = 0) {
         guard let searchScreen, searchKeysActive, presentedViewController == nil else { return }
         let system = UIFocusSystem.focusSystem(for: view)
         let focused = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
         guard !focused.contains("Keyboard") else { return }
         system?.requestFocusUpdate(to: searchScreen.controller)
         system?.updateFocusIfNeeded()
-        NSLog("[search] focus was on %@, now on %@", focused,
-              system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing")
+        let now = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
+        if now.contains("Keyboard") || tries == 20 {
+            NSLog("[search] focus was on %@, now on %@ after %d tries", focused, now, tries + 1)
+        }
+        guard !now.contains("Keyboard"), tries < 20 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self, weak searchScreen] in
+            guard let self, let searchScreen, self.searchScreen === searchScreen else { return }
+            self.focusKeys(tries: tries + 1)
+        }
     }
 
     /// Back to the keys from the page.

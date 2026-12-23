@@ -102,7 +102,9 @@ final class SearchKeyboardTests: XCTestCase {
         press(.left, "left-off-the-keys", 8, wait: 0.8)
         if !topBar { press(.right, "right-to-keys", wait: 1) }
         press(.up, "up-off-the-keys", 8, wait: 0.8)
+        // From the row that switches to numbers, or the tabs.
         if topBar { press(.down, "down-to-keys", wait: 1) }
+        press(.down, "to-letters", 2)
         type()
         press(.right, "right-to-results", 8, wait: 0.8)
         press(.down, "down-in-results", 2, wait: 1)

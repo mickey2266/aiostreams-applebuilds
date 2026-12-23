@@ -284,8 +284,9 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     }
 
     /**
-     * The grid's keys with the search field's row above them: its glyph, its text and "Hold to dictate", which ran
-     * about 50 pt past the keys' right edge in photos of the TV, where its label isn't found among the views.
+     * The grid's keys with the search field's row above them: its glyph, its text and the hint at its end, which runs
+     * past the keys' right edge, by how much depending on which it is ("Hold to dictate", "Press to change…") and
+     * whether it shows: always the room for the longest, so the page beside it doesn't move as they come and go.
      */
     private func withField(_ keys: CGRect, in windows: [UIWindow], on screen: UIView) -> CGRect {
         var drawn = keys
@@ -303,12 +304,12 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
             for subview in view.subviews { look(subview, inField: within) }
         }
         for each in windows { look(each, inField: false) }
-        let right = min(max(drawn.maxX, keys.maxX + Self.hintOverhang), screen.bounds.maxX)
+        let right = min(keys.maxX + Self.hintOverhang, screen.bounds.maxX)
         return CGRect(x: drawn.minX, y: drawn.minY, width: right - drawn.minX, height: drawn.height).integral
     }
 
-    /// How far the grid's "Hold to dictate" runs past its keys.
-    private static let hintOverhang: CGFloat = 56
+    /// How far the longest of the grid's hints runs past its keys (83 pt in tvOS 27.2's simulator).
+    private static let hintOverhang: CGFloat = 84
 
     /// tvOS's thin lines hidden while the grid keyboard shows, put back as it goes.
     private let hiddenLines = NSHashTable<UIView>.weakObjects()
@@ -369,11 +370,10 @@ enum KeyboardMemory {
 
     /**
      * How far into its space tvOS draws the grid keyboard's block, from the side the page's navigation is on, so the
-     * space can be put where the block lands beside the navigation. 190 pt from the left as first measured, on the
-     * WebKit app's keyboard over the page.
+     * space can be put where the block lands beside the navigation. 153 pt from the left in tvOS 27.2's simulator.
      */
     static func gridInset(rtl: Bool) -> CGFloat {
-        CGFloat(UserDefaults.standard.object(forKey: insetKey(rtl)) as? Double ?? 190)
+        CGFloat(UserDefaults.standard.object(forKey: insetKey(rtl)) as? Double ?? 153)
     }
 
     static func setGridInset(_ inset: CGFloat, rtl: Bool) {
