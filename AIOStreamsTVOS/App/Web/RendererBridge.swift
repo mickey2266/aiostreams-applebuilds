@@ -358,7 +358,7 @@ enum RendererBridge {
    * - A catalog or collection is a grid (`data-nav-wrap`), where toward the navigation from the first poster of a
    *   line wraps to the end of the line above, as text does. From a line's first poster it goes into the navigation
    *   instead, and Right (Left right to left) from there comes back to that poster.
-   * - A swipe's arrows are told from a click's (`swiping`), which the app says as the finger moves (`swipe`).
+   * - A swipe's arrows are told from a click's (`swiping`), which the app says with each (`arrow`).
    */
   var NAV_SIDE = '[data-ui="tv-rail"], [data-ui="sidebar"], [data-ui="corner-menu"]';
   var OWN_KEYS =
@@ -880,9 +880,24 @@ enum RendererBridge {
 
   Object.defineProperty(window, '__aioTV', {
     value: Object.freeze({
-      /** The app's word on the arrows to come: a swipe's on the clickpad, or a click's on its edge. */
-      swipe: function (on) {
-        swiping = !!on;
+      /** An arrow from the app (RemoteInput): a click on the clickpad's edge, held or not, or a swipe's. */
+      arrow: function (name, isDown, repeat, swipe) {
+        swiping = !!swipe;
+        var code = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[name];
+        function send(type) {
+          (document.activeElement || document.body).dispatchEvent(
+            new KeyboardEvent(type, { key: name, code: name, keyCode: code, which: code, bubbles: true, cancelable: true })
+          );
+        }
+        try {
+          // A held key's repeats are presses of their own, as the renderer's steps are: the page drops about half of
+          // those marked as repeats, and a swipe goes two rows at most, so a hold is the quick way down a long grid.
+          if (repeat) send('keyup');
+          send(isDown ? 'keydown' : 'keyup');
+        } finally {
+          // The app sends a held key's next repeat only now.
+          if (repeat) post({ type: 'tvos-repeated' });
+        }
       },
       /** Read by the page as it handles an arrow (patches/web/0135, 0164): whether a swipe sent it. */
       swiping: function () {

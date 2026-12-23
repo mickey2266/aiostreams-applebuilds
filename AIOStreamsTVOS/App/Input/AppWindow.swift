@@ -7,16 +7,18 @@ protocol PressWatcher: AnyObject {
     func noticed(_ press: UIPress)
     /// Whether the app takes the press instead of tvOS, as Menu over the Search page's keys.
     func claims(_ press: UIPress) -> Bool
-    /// The clickpad's touches, to tell a swipe's arrows from a click's.
-    func noticedTouches(_ touches: Set<UITouch>)
+    /// Whether the press is an arrow the page takes from the app (`RemoteInput`), and tvOS's focus never hears.
+    func steers(_ press: UIPress) -> Bool
+    /// The same for the clickpad's touches, a swipe's arrows.
+    func steers(_ touches: Set<UITouch>) -> Bool
 }
 
 /**
  * The app's window. While the Search page's keys have the remote (`SearchScreen`), its presses go to tvOS's
  * keyboard, not past the renderer's view to MainViewController, so the window notices them first: Down off
  * the keys and Left from their first key (`noticed`), and Menu, which goes to the page as Back rather than to
- * the keyboard (`claims`). It sees the clickpad's touches too, as the renderer's arrows come the same from a
- * swipe and a click (`noticedTouches`).
+ * the keyboard (`claims`). While the page has the remote, its arrows and swipes stop here too, for the app's own
+ * handling of them (`steers`).
  */
 final class AppWindow: UIWindow {
     weak var presses: PressWatcher?
@@ -24,12 +26,16 @@ final class AppWindow: UIWindow {
     override func sendEvent(_ event: UIEvent) {
         if let watcher = presses, event.type == .presses, let all = (event as? UIPressesEvent)?.allPresses {
             for press in all { watcher.noticed(press) }
-            let claimed = all.filter { watcher.claims($0) }
-            if !claimed.isEmpty, claimed.count == all.count { return }
+            // Each asked for every press, as both act on it.
+            let taken = all.filter { press in
+                let claimed = watcher.claims(press), steered = watcher.steers(press)
+                return claimed || steered
+            }
+            if !taken.isEmpty, taken.count == all.count { return }
         }
         if let watcher = presses, event.type == .touches, let touches = event.allTouches {
             let clickpad = touches.filter { $0.type == .indirect }
-            if !clickpad.isEmpty { watcher.noticedTouches(clickpad) }
+            if !clickpad.isEmpty, clickpad.count == touches.count, watcher.steers(clickpad) { return }
         }
         super.sendEvent(event)
     }

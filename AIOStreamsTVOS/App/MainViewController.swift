@@ -94,6 +94,7 @@ final class MainViewController: UIViewController, PressWatcher {
         view.addSubview(page.view)
         view.addSubview(status)
         self.page = page
+        setUpInput()
         stage.page = page.view
         stage.cut = { [weak page] hole, top, bottom in page?.cut(hole, top: top, bottom: bottom) }
         page.onMessage = { [weak self] in self?.receive($0) }
@@ -168,8 +169,8 @@ final class MainViewController: UIViewController, PressWatcher {
 
     /*
      * The presses that reach the app past the renderer's view. Menu goes to the page as Back, or leaves the
-     * app before the page has said hello; Play/Pause held opens the app menu; the arrows go on to tvOS's
-     * focus, which the renderer's focus grid turns into steps; the rest go to the page as keys.
+     * app before the page has said hello; Play/Pause held opens the app menu; an arrow the window didn't take
+     * for the page (`steers`) goes on to tvOS's focus; the rest go to the page as keys.
      */
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         guard let page else { return super.pressesBegan(presses, with: event) }
@@ -541,6 +542,8 @@ final class MainViewController: UIViewController, PressWatcher {
                 pageReady = true
                 offerUpdate()
             }
+        case "tvos-repeated":
+            repeatInFlight = false
         case "tvos-page-color":
             // A trailer behind the page: the page's background is hidden and its colour drawn here, behind the video
             // (RendererBridge), as the renderer doesn't apply the page's own hole in it; black again after.
@@ -744,10 +747,6 @@ final class MainViewController: UIViewController, PressWatcher {
     // MARK: PressWatcher
 
     func noticed(_ press: UIPress) {
-        // A click on the clickpad's edge: its arrow isn't a swipe's.
-        if press.phase == .began, [.upArrow, .downArrow, .leftArrow, .rightArrow].contains(press.type) {
-            tellSwipe(false)
-        }
         guard let screen = searchScreen, searchKeysActive, presentedViewController == nil else { return }
         switch (press.type, press.phase) {
         case (.downArrow, .began):
@@ -784,39 +783,71 @@ final class MainViewController: UIViewController, PressWatcher {
     }
 
     /*
-     * The renderer's arrows come the same from a swipe on the clickpad and from a click on its edge, as tvOS's focus
-     * moves; the page tells them apart on a live channel, where a click changes channel and a swipe shows or hides
-     * the controls (patches/web/0135, 0164, `__aioTV.swiping`). A finger moving on the clickpad makes the arrows
-     * after it a swipe's, until a click's press, which always comes before its own arrow.
+     * The page's arrows are the app's own, as in the WebKit app: a click on the clickpad's edge, which repeats while
+     * held, and a swipe, whose length says how far focus goes (`RemoteInput`). The renderer's come from tvOS's focus
+     * instead, which goes by the swipe's speed, and quick ones put tvOS in its fast scrolling. While the page has the
+     * remote, tvOS sees neither the arrows nor the swipes.
      */
-    /// Where the finger is measured from: its first move, as tvOS reports a touch coming down at the clickpad's middle.
-    private var swipeAnchor: CGPoint?
-    /// What the page was last told.
-    private var swipeSaid = false
-    /// How far a finger moves before its arrows count as a swipe's, in the touch's points.
-    private static let swipeDistance: CGFloat = 20
+    private let input = RemoteInput()
 
-    func noticedTouches(_ touches: Set<UITouch>) {
-        guard let touch = touches.first else { return }
-        let at = touch.location(in: nil)
-        switch touch.phase {
-        case .began:
-            swipeAnchor = nil
-        case .moved:
-            guard let anchor = swipeAnchor else {
-                swipeAnchor = at
-                return
+    private func setUpInput() {
+        input.keyDown = { [weak self] key, repeated, swipe in
+            guard let self else { return }
+            guard self.pageHasRemote else { return self.input.interrupt() }
+            // A held key repeats at the page's pace: while the page is still on the last repeat, the next is dropped
+            // rather than queued, so focus doesn't run on after the key is let go.
+            if repeated {
+                guard !self.repeatInFlight else { return }
             }
-            if hypot(at.x - anchor.x, at.y - anchor.y) >= Self.swipeDistance { tellSwipe(true) }
-        default:
-            swipeAnchor = nil
+            self.repeatInFlight = repeated
+            self.callTV("arrow(\(self.jsString(key)),true,\(repeated),\(swipe))")
+        }
+        input.keyUp = { [weak self] key in
+            guard let self else { return }
+            self.repeatInFlight = false
+            self.callTV("arrow(\(self.jsString(key)),false,false,false)")
         }
     }
 
-    private func tellSwipe(_ on: Bool) {
-        guard on != swipeSaid else { return }
-        swipeSaid = on
-        callTV("swipe(\(on))")
+    /// The page hasn't said it is done with a held key's last repeat (`tvos-repeated`).
+    private var repeatInFlight = false
+
+    /// The page has tvOS's focus: nothing of the app's or tvOS's (a menu, a keyboard) is over it.
+    private var pageHasRemote: Bool {
+        guard let page, page.started, presentedViewController == nil, searchScreen == nil || !searchKeysActive,
+              let focused = UIFocusSystem.focusSystem(for: page.view)?.focusedItem as? UIView
+        else { return false }
+        // The renderer's own full-screen keyboard types into a field in its view.
+        let typing = page.view.subviews.contains { $0 is UITextField && $0.isFirstResponder }
+        return !typing && focused.isDescendant(of: page.view)
+    }
+
+    private static func isArrow(_ press: UIPress) -> Bool {
+        [.upArrow, .downArrow, .leftArrow, .rightArrow].contains(press.type)
+    }
+
+    func steers(_ press: UIPress) -> Bool {
+        guard Self.isArrow(press) else { return false }
+        // The rest of a press goes where it began, even with something opened over the page since.
+        guard press.phase == .began ? pageHasRemote : input.owns(press) else { return false }
+        input.press(press)
+        return true
+    }
+
+    func steers(_ touches: Set<UITouch>) -> Bool {
+        guard pageHasRemote else {
+            input.interrupt()
+            return false
+        }
+        input.touches(touches)
+        return true
+    }
+
+    /// Whatever opens over the page takes the remote from it: a held arrow stops repeating into the page first.
+    override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool,
+                          completion: (() -> Void)? = nil) {
+        input.interrupt()
+        super.present(viewControllerToPresent, animated: flag, completion: completion)
     }
 
     /// Over the keys, Menu is the page's Back (it leaves Search), not tvOS's, which would close the keyboard.
@@ -828,10 +859,18 @@ final class MainViewController: UIViewController, PressWatcher {
         return true
     }
 
-    /// While the keys have the remote, tvOS's focus never goes to the renderer's view behind them.
+    /**
+     * While the keys have the remote, tvOS's focus never goes to the renderer's view behind them. In that view, tvOS
+     * moves nothing itself: a move there would be a second arrow beside the app's own (`steers`).
+     */
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
         if searchScreen != nil, searchKeysActive, let page, let next = context.nextFocusedView,
            next.isDescendant(of: page.view) {
+            return false
+        }
+        if !context.focusHeading.isEmpty, let page, pageHasRemote,
+           context.previouslyFocusedView?.isDescendant(of: page.view) == true,
+           context.nextFocusedView?.isDescendant(of: page.view) == true {
             return false
         }
         return super.shouldUpdateFocus(in: context)
@@ -862,6 +901,7 @@ final class MainViewController: UIViewController, PressWatcher {
 
     private func openSearchScreen(_ message: Message) {
         guard presentedViewController == nil, let page else { return }
+        input.interrupt()
         searchMessage = message
         // tvOS drew its grid keyboard last time: the page's own field instead (`KeyboardMemory`).
         if KeyboardMemory.grid { return callTV("searchKeysGone()") }
@@ -1043,6 +1083,9 @@ final class MainViewController: UIViewController, PressWatcher {
 
     func appWillResignActive() {
         storage.save()
+        // The presses down now end unseen.
+        input.interrupt()
+        input.forgetPresses()
         holdingPlayPause?.invalidate()
         holdingPlayPause = nil
         pip?.appWillResignActive()
