@@ -9,8 +9,11 @@ import PackageDescription
  * A new pin also goes to the iOS packages (Packages/AetherEngineFeatures, Packages/AetherEngineHeights) and to
  * both apps' licence links, which name the commit (AppSupport.swift here, AIOStreams/Sources/Support.swift).
  *
- * The commit is the app's fork's `main` (mickey2266/AetherEngine, bc7eb7f7): upstream's main (14cde3c5, unreleased)
- * merged into the fork's commits. Since the last pin, Remote IO's media clock property is only compiled with the
+ * The commit is the app's fork's `main` (mickey2266/AetherEngine, 53112c2d): upstream's main (d387daa7, unreleased)
+ * merged into the fork's commits. Since the last pin, a Dolby Vision title that plays on the software player, as one
+ * with bitstream passthrough does, keeps its Dolby Vision (#1386), and a passthrough title goes on decoded after
+ * tvOS's audio service crashed, where it ended with an error (#1393, AE#1302). Before it, the fork's `main` (bc7eb7f7)
+ * was upstream's main (14cde3c5, unreleased) merged into the fork's commits. In it, Remote IO's media clock property is only compiled with the
  * `BitstreamMediaClock` trait, which this package turns on (below), and stereo bitstreams can get the HDMI clock
  * from a short silent Atmos clip instead. With the property set, as the app sets it, stereo skips that clip. A
  * decoded title loaded right over a bitstream title also gets the old sample rate back (#1384, AE#1302). Before it,
@@ -99,7 +102,7 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "bc7eb7f706bc40865555cf59f81f7b050e242c62",
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "53112c2d70a9ea7c04b853716ce9112792310151",
                  traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves", "BitstreamMediaClock"]),
     ],
     targets: [
