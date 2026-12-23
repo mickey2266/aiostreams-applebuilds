@@ -1024,7 +1024,8 @@ enum RendererBridge {
     // The page's own box starts lower under a top bar. What comes first keeps its own space above it.
     var el = document.querySelector(KEYS_PAGE_BODY);
     var outer = el && el.closest('[data-page="search"]');
-    var above = outer ? el.getBoundingClientRect().top - outer.getBoundingClientRect().top : 0;
+    // From its padding, not where the content is: with none of its own yet, that starts lower by its first part's margin.
+    var above = outer ? parseFloat(getComputedStyle(outer).paddingTop) || 0 : 0;
     return (
       rules +
       body + '{padding-top:' + Math.max(0, Math.round(room.bottom - above)) + 'px!important}'
