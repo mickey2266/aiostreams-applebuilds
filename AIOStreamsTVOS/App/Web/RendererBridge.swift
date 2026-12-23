@@ -504,12 +504,19 @@ enum RendererBridge {
   }
   /** The field the app's keyboard types into, while it's open. */
   var editing = null;
+  /** When it closed: an OK that closed it isn't one for the list, whose first result it would pick. */
+  var editedAt = -1000;
   var lastListKey = 0;
   addEventListener(
     'keydown',
     function (event) {
       var el = document.activeElement;
       if (!isTextField(el) || !listField(el)) return;
+      if (event.key === 'Enter' && (editing || performance.now() - editedAt < 300)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       var now = Date.now();
       var quick = event.repeat || now - lastListKey < 150;
       lastListKey = now;
@@ -924,6 +931,7 @@ enum RendererBridge {
       done: function () {
         var el = editing;
         editing = null;
+        editedAt = performance.now();
         if (el && el.isConnected) el.focus({ preventScroll: true, focusVisible: true });
       },
       /** Left from the keys' first key: the sidebar opens on the current page's entry. */

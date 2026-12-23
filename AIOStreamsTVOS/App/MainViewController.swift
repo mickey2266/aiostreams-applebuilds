@@ -173,9 +173,10 @@ final class MainViewController: UIViewController, PressWatcher {
      * for the page (`steers`) goes on to tvOS's focus; the rest go to the page as keys.
      */
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        guard let page else { return super.pressesBegan(presses, with: event) }
+        guard let page, !isCovered else { return super.pressesBegan(presses, with: event) }
         var rest = Set<UIPress>()
         for press in presses {
+            pagePresses[press.type] = press
             switch press.type {
             case .menu:
                 continue
@@ -201,6 +202,11 @@ final class MainViewController: UIViewController, PressWatcher {
         guard let page else { return super.pressesEnded(presses, with: event) }
         var rest = Set<UIPress>()
         for press in presses {
+            // One that began on a keyboard or a menu over the page ends there too, even with that gone by now.
+            guard pagePresses.removeValue(forKey: press.type) != nil else {
+                rest.insert(press)
+                continue
+            }
             switch press.type {
             case .menu:
                 // Back in the Search page's results or sidebar: back to its keys.
@@ -228,8 +234,29 @@ final class MainViewController: UIViewController, PressWatcher {
         guard let page else { return super.pressesCancelled(presses, with: event) }
         holdingPlayPause?.invalidate()
         holdingPlayPause = nil
-        for press in presses where press.type != .menu { _ = page.take(press, isDown: false) }
+        for press in presses where pagePresses.removeValue(forKey: press.type) != nil && press.type != .menu {
+            _ = page.take(press, isDown: false)
+        }
         super.pressesCancelled(presses, with: event)
+    }
+
+    /// The presses that began on the page and haven't ended.
+    private var pagePresses: [UIPress.PressType: UIPress] = [:]
+
+    /**
+     * Something of the app's or tvOS's is over the page, or the Search page's keys have the remote. What that doesn't
+     * use of a press comes on here, as this is the next responder of what it presents: each OK on the keyboard over a
+     * searchable list was Enter to the page too, which picked the first result as soon as a search had one.
+     */
+    private var isCovered: Bool { presentedViewController != nil || (searchScreen != nil && searchKeysActive) }
+
+    /// Before something covers the page: what is held on it is let go, as its end may not come here, and the renderer
+    /// would go on repeating it.
+    private func releasePagePresses() {
+        holdingPlayPause?.invalidate()
+        holdingPlayPause = nil
+        for (type, press) in pagePresses where type != .menu { _ = page?.take(press, isDown: false) }
+        pagePresses.removeAll()
     }
 
     // MARK: Page
@@ -847,6 +874,7 @@ final class MainViewController: UIViewController, PressWatcher {
     override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool,
                           completion: (() -> Void)? = nil) {
         input.interrupt()
+        releasePagePresses()
         super.present(viewControllerToPresent, animated: flag, completion: completion)
     }
 
@@ -902,6 +930,7 @@ final class MainViewController: UIViewController, PressWatcher {
     private func openSearchScreen(_ message: Message) {
         guard presentedViewController == nil, let page else { return }
         input.interrupt()
+        releasePagePresses()
         searchMessage = message
         // tvOS drew its grid keyboard last time: the page's own field instead (`KeyboardMemory`).
         if KeyboardMemory.grid { return callTV("searchKeysGone()") }
@@ -1086,6 +1115,7 @@ final class MainViewController: UIViewController, PressWatcher {
         // The presses down now end unseen.
         input.interrupt()
         input.forgetPresses()
+        releasePagePresses()
         holdingPlayPause?.invalidate()
         holdingPlayPause = nil
         pip?.appWillResignActive()

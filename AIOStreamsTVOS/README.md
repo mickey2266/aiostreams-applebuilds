@@ -388,6 +388,8 @@ What changed from the WebKit builds, on this branch:
   highlighted entry, so the renderer never opens its keyboard there. As in the WebKit app, OK picks the
   highlighted entry, and with nothing highlighted opens tvOS's full-screen keyboard (`FieldKeyboard`); so does
   Up from the top entry, but not a held Up. The keyboard types into the field as it goes (`tvos-keyboard`).
+  The keyboard's own presses come on to the app's screen as well, and OK on a key picked the first result: while
+  anything is over the page, the page gets no presses (`MainViewController.isCovered`).
 - **Not there yet:** starting with custom CSS off after a theme keeps the page from loading (`?safe`), Font from a
   link (it needed WebKit's scheme handler), and the app menu's Reload and
   Reload without custom CSS (the renderer shows one page a launch).
