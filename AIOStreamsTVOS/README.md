@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 114 that remain.
+  draws all its own art. See `patches/web` for the 115 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -802,7 +802,8 @@ Back behaviour and the bundled-player path. It also means:
   effect from the next channel tuned to (`AetherPlayer.options`,
   `patches/web/0127-tvos-live-tv-rewind-setting.patch`). Its text is in the app's own catalog.
 - The player's Chapters list keeps each chapter's picture as a data URL rather than a blob URL,
-  which tvOS's WebKit draws as a broken picture (`patches/web/0031-tvos-chapter-pictures-as-data-urls.patch`).
+  which tvOS's WebKit draws as a broken picture (`patches/web/0031-tvos-chapter-pictures-as-data-urls.patch`). One that takes over 5 s, as while the video
+  buffers, is asked for again once the others are in (`patches/web/0191-tvos-chapter-pictures-given-up-on-asked-again.patch`).
 - With Autoplay next episode on, once the countdown to the next episode (or the playlist's next
   title) comes up, the page names its address, as it does for a player in its own window from the
   start, and the app fetches its first bytes then (AetherEngine's `prewarm`, about 8 MB, held until
