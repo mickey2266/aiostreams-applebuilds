@@ -92,6 +92,7 @@ To run it from Xcode instead, run `scripts/build-web.sh`, then `xcodegen generat
 | `now-playing`, `media-key` | Now Playing info and lock screen controls |
 | `fullscreen` | landscape, no status bar or home indicator |
 | `player-state` / `player-tracks` / `player-chapters` / `player-event` / `player-ended` | the engine's published state |
+| `window.aiostreamsApp.hours24` | the clock's 12- or 24-hour choice, read as each page loads (the bridge's script is built afresh then), for the page's Time format on Automatic |
 
 ## Apple TV
 

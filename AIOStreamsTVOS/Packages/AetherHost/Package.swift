@@ -20,12 +20,12 @@ import PackageDescription
  * the fork's `main` (e31114e1) was upstream's main (ffc58046, unreleased) merged into the fork's commits. In it,
  * Play/Pause on the Siri Remote resumes a paused bitstream title
  * (#1385), and a seek out of the buffer on open-GOP MP4 keeps the clock on the picture (#1379). Remote IO's media
- * clock stays opt-in, and the app still asks for it for passthrough. Segments reused after a stop also report
- * their frame times without shifting the clock (#1378, AE#1319). Before it, the fork's `test/no-media-clock` (f5af2fe4)
- * was upstream's main (24cfdc9f, unreleased) merged into the fork's `main`. That leaves Remote IO's undocumented
- * media clock unset unless `LoadOptions.audioBitstreamMediaClock` asks for it, and adds
- * `audioBitstreamDecodesDTSX`, off (#1377, AE#1302). Before it, the fork's `main` (b9f45e43) was upstream's
- * main after 7.85.0 (d2696427, unreleased) merged into the fork's commits. That adds TrueHD passthrough bursts kept
+ * clock stays opt-in, and the app still asks for it for passthrough. Before it, the fork's `main` (7ba8b911) was
+ * upstream's main (6d693374, unreleased) merged into the fork's commits. That leaves Remote IO's undocumented media clock unset unless
+ * `LoadOptions.audioBitstreamMediaClock` asks for it, which the app does for passthrough, adds
+ * `audioBitstreamDecodesDTSX`, off (#1377, AE#1302), and has segments reused after a stop report their frame times
+ * without shifting the clock (#1378, AE#1319). Before it, the fork's `main` (b9f45e43) was upstream's main after
+ * 7.85.0 (d2696427, unreleased) merged into the fork's commits. That adds TrueHD passthrough bursts kept
  * back to back, which ends the soundbar's dropouts at the same spots of a film (#1371, AE#1302), DTS-HD over
  * eight channels falling back to stereo DTS-HD when the session refuses eight, eight channels held on a route
  * that falls back to stereo (#1374), raw live MPEG-TS that arrives in bursts joined deep enough not to stall,

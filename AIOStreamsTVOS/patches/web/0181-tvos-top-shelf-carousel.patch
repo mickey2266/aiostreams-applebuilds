@@ -1,0 +1,493 @@
+diff --git a/packages/web/src/app/settings/browsing.tsx b/packages/web/src/app/settings/browsing.tsx
+index 6758d3a..8ad5a64 100644
+--- a/packages/web/src/app/settings/browsing.tsx
++++ b/packages/web/src/app/settings/browsing.tsx
+@@ -146,6 +146,7 @@ function TopShelfCard() {
+   const labels: Record<TopShelfStyle, string> = {
+     thumbnails: tvText('topShelf.thumbnails'),
+     posters: tvText('topShelf.posters'),
++    carousel: tvText('topShelf.carousel'),
+     off: t`Off`,
+   };
+   return (
+diff --git a/packages/web/src/components/shell/watch-next.tsx b/packages/web/src/components/shell/watch-next.tsx
+index b439607..33560c8 100644
+--- a/packages/web/src/components/shell/watch-next.tsx
++++ b/packages/web/src/components/shell/watch-next.tsx
+@@ -1,8 +1,14 @@
+ import React from 'react';
+ import { playLink } from '@/lib/app-links';
+-import { itemTitle, ticksToMs } from '@/lib/format';
++import { itemTitle, progressOf, ticksToMs } from '@/lib/format';
+ import { currentHost, type WatchNextItem } from '@/lib/hosts';
+-import { landscapeUrl, posterUrl } from '@/lib/artwork/urls';
++import {
++  landscapeUrl,
++  logoUrl,
++  posterUrl,
++  titleArtUrl,
++  titleBackdropUrl,
++} from '@/lib/artwork/urls';
+ import { appleTv, appLog } from '@/lib/hosts/shell/bridge';
+ import { scrubbed } from '@/features/trailers/preview';
+ import {
+@@ -39,6 +45,9 @@ export function WatchNextSync() {
+   const { client } = useSession();
+   const resume = useResume();
+   const nextUp = useNextUp();
++  // "Blur episodes you haven't started": the Top Shelf can't blur text, so what they'd tell stays out
++  // (AIOStreamsTVOS).
++  const [blurSpoilers] = useSetting(settings.interface.blurSpoilers);
+   const items = React.useMemo(() => {
+     if (!resume.data || !nextUp.data) return null;
+     return mergeRows(resume.data.Items, nextUp.data.Items)
+@@ -47,26 +56,46 @@ export function WatchNextSync() {
+         const episode = item.Type === 'Episode';
+         const positionMs = ticksToMs(item.UserData?.PlaybackPositionTicks);
+         const playedAt = upNextAt(item);
++        // As the page's blur goes by.
++        const spoils =
++          appleTv() &&
++          blurSpoilers &&
++          episode &&
++          !item.UserData?.Played &&
++          !((progressOf(item) ?? 0) > 0);
+         return {
+           id: item.Id!,
+           kind: episode ? 'episode' : 'movie',
+           title: itemTitle(item),
+-          episodeTitle: (episode && item.Name) || undefined,
++          episodeTitle: (episode && !spoils && item.Name) || undefined,
+           season: (episode && item.ParentIndexNumber) || undefined,
+           episode: (episode && item.IndexNumber) || undefined,
+-          description: item.Overview || undefined,
++          description: (!spoils && item.Overview) || undefined,
+           image: landscapeUrl(client, item, { maxWidth: 400 }) ?? undefined,
+           // An episode's is its show's (AIOStreamsTVOS).
+           poster: appleTv()
+             ? (posterUrl(client, item, { maxWidth: 400 }) ?? undefined)
+             : undefined,
++          // The movie's or show's landscape poster, else its backdrop, for the carousel; never an
++          // episode's still. As wide as the page asks for any picture (AIOStreamsTVOS).
++          art: appleTv()
++            ? (titleArtUrl(client, item, { maxWidth: 1920 }) ?? undefined)
++            : undefined,
++          // The backdrop without its title, and the title's logo, which the app draws the carousel
++          // from, the logo at the same place on each (AIOStreamsTVOS).
++          backdrop: appleTv()
++            ? (titleBackdropUrl(client, item, { maxWidth: 1920 }) ?? undefined)
++            : undefined,
++          logo: appleTv()
++            ? (logoUrl(client, item, { maxWidth: 1280 }) ?? undefined)
++            : undefined,
+           positionMs,
+           durationMs: ticksToMs(item.RunTimeTicks) || undefined,
+           playedAt: playedAt || undefined,
+           link: playLink(client.base, item.Id!, positionMs),
+         };
+       });
+-  }, [client, resume.data, nextUp.data]);
++  }, [client, resume.data, nextUp.data, blurSpoilers]);
+   // Sent again as it changes: the Apple TV app's Top Shelf merges the rows as the home page does
+   // (AIOStreamsTVOS). The value this renders with goes with the list: read from the settings again as
+   // the effect runs, it could be the default for a moment, as the page's settings are put back while
+diff --git a/packages/web/src/lib/artwork/urls.ts b/packages/web/src/lib/artwork/urls.ts
+index 9e7e424..e27bd0c 100644
+--- a/packages/web/src/lib/artwork/urls.ts
++++ b/packages/web/src/lib/artwork/urls.ts
+@@ -188,6 +188,61 @@ export function backdropUrl(
+   );
+ }
+ 
++/**
++ * The title's own landscape art, never an episode's still: the movie's or show's landscape poster
++ * (its Thumb, which carries the title), else its backdrop. For the Apple TV app's carousel Top Shelf,
++ * which shows it full screen (AIOStreamsTVOS).
++ */
++export function titleArtUrl(
++  client: JellyfinClient,
++  item: BaseItemDto,
++  size?: Size
++): string | null {
++  if (item.Type === 'Episode') {
++    return (
++      image(
++        client,
++        item.ParentThumbItemId,
++        'Thumb',
++        item.ParentThumbImageTag,
++        size
++      ) ??
++      image(
++        client,
++        item.ParentBackdropItemId ?? item.SeriesId,
++        'Backdrop',
++        item.ParentBackdropImageTags?.[0],
++        size
++      )
++    );
++  }
++  return (
++    image(client, item.Id, 'Thumb', item.ImageTags?.Thumb, size) ??
++    backdropUrl(client, item, size)
++  );
++}
++
++/**
++ * The movie's or show's own backdrop, without its title, never an episode's still. The Apple TV app
++ * draws its carousel Top Shelf from it, with the title's logo at the same place on each (AIOStreamsTVOS).
++ */
++export function titleBackdropUrl(
++  client: JellyfinClient,
++  item: BaseItemDto,
++  size?: Size
++): string | null {
++  if (item.Type === 'Episode') {
++    return image(
++      client,
++      item.ParentBackdropItemId ?? item.SeriesId,
++      'Backdrop',
++      item.ParentBackdropImageTags?.[0],
++      size
++    );
++  }
++  return backdropUrl(client, item, size);
++}
++
+ export function backdropUrls(
+   client: JellyfinClient,
+   item: BaseItemDto,
+diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
+index 571a8b7..ed2b473 100644
+--- a/packages/web/src/lib/hosts/index.ts
++++ b/packages/web/src/lib/hosts/index.ts
+@@ -41,6 +41,15 @@ export interface WatchNextItem {
+   image?: string;
+   /** The movie's or show's poster, for the Apple TV app's Top Shelf set to show posters (AIOStreamsTVOS). */
+   poster?: string;
++  /**
++   * The movie's or show's landscape poster, else its backdrop, for the Apple TV app's carousel Top Shelf;
++   * never an episode's still (AIOStreamsTVOS).
++   */
++  art?: string;
++  /** The movie's or show's backdrop without its title, for the carousel the app draws (AIOStreamsTVOS). */
++  backdrop?: string;
++  /** The title's logo, which the app draws on the carousel's backdrop (AIOStreamsTVOS). */
++  logo?: string;
+   positionMs: number;
+   durationMs?: number;
+   playedAt?: number;
+diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
+index 9b54d72..9b11992 100644
+--- a/packages/web/src/lib/hosts/shell/tvos-text.ts
++++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
+@@ -69,9 +69,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Home screen",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "What the Top Shelf over AIOStreams on the Apple TV home screen shows: continue watching and next up with their pictures, the same titles as movie and show posters, or only the app's own image.",
++    "topShelf.help": "What the Top Shelf over AIOStreams on the Apple TV home screen shows: continue watching and next up with their pictures, the same titles as movie and show posters, the same titles full screen as a carousel, each with its backdrop and logo, or only the app's own image.",
+     "topShelf.thumbnails": "Thumbnails",
+     "topShelf.posters": "Posters",
++    "topShelf.carousel": "Carousel",
+     "upscaling.fullHdLabel": "Upscale 1080p video",
+     "upscaling.fullHdHelp": "Upscales 1080p films and shows to a 4K TV with Lanczos, sharper than the Apple TV\u0027s own scaling. HDR and Dolby Vision videos, live channels and trailers stay as they are. An upscaled 1080p video has no picture-in-picture and plays Dolby Digital Plus Atmos without its heights. Switching it during a video reopens the video where it is.",
+     "upscaling.liveLabel": "Upscale live channels",
+@@ -147,9 +148,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "الشاشة الرئيسية",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "ما يعرضه Top Shelf فوق AIOStreams في الشاشة الرئيسية لـ Apple TV: متابعة المشاهدة والتالي بصورها، أو العناوين نفسها كملصقات أفلام ومسلسلات، أو صورة التطبيق فقط.",
++    "topShelf.help": "ما يعرضه Top Shelf فوق AIOStreams في الشاشة الرئيسية لـ Apple TV: متابعة المشاهدة والتالي بصورها، أو العناوين نفسها كملصقات أفلام ومسلسلات، أو العناوين نفسها بملء الشاشة كعرض دوّار مع خلفية كل عنوان وشعاره، أو صورة التطبيق فقط.",
+     "topShelf.thumbnails": "الصور المصغرة",
+     "topShelf.posters": "الملصقات",
++    "topShelf.carousel": "عرض دوّار",
+     "upscaling.fullHdLabel": "تحسين دقة فيديو 1080p",
+     "upscaling.fullHdHelp": "يحسّن دقة الأفلام والمسلسلات بدقة 1080p لتناسب تلفزيون 4K باستخدام Lanczos، فتبدو أوضح من التكبير المدمج في Apple TV. تبقى فيديوهات HDR وDolby Vision والقنوات المباشرة والمقاطع الدعائية كما هي. لا يتوفر للفيديو المحسّن بدقة 1080p وضع صورة داخل صورة، ويُشغَّل Dolby Digital Plus Atmos بدون الارتفاعات. يؤدي تبديله أثناء الفيديو إلى إعادة فتحه من الموضع نفسه.",
+     "upscaling.liveLabel": "تحسين دقة القنوات المباشرة",
+@@ -225,9 +227,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Pantalla d'inici",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "El que mostra el Top Shelf sobre AIOStreams a la pantalla d'inici de l'Apple TV: continua mirant i els següents amb les seves imatges, els mateixos títols com a pòsters de pel·lícules i sèries, o només la imatge de l'aplicació.",
++    "topShelf.help": "El que mostra el Top Shelf sobre AIOStreams a la pantalla d'inici de l'Apple TV: continua mirant i els següents amb les seves imatges, els mateixos títols com a pòsters de pel·lícules i sèries, els mateixos títols a pantalla completa com a carrusel, cadascun amb el seu fons i logotip, o només la imatge de l'aplicació.",
+     "topShelf.thumbnails": "Miniatures",
+     "topShelf.posters": "Pòsters",
++    "topShelf.carousel": "Carrusel",
+     "upscaling.fullHdLabel": "Augmenta la resolució del vídeo 1080p",
+     "upscaling.fullHdHelp": "Augmenta la resolució de les pel·lícules i sèries 1080p per a un televisor 4K amb Lanczos, amb més nitidesa que l\u0027escalat de l\u0027Apple TV. Els vídeos HDR i Dolby Vision, els canals en directe i els tràilers es queden tal com són. Un vídeo 1080p ampliat no té imatge dins d\u0027imatge i reprodueix Dolby Digital Plus Atmos sense els canals d\u0027alçada. Canviar-ho durant un vídeo el torna a obrir on és.",
+     "upscaling.liveLabel": "Augmenta la resolució dels canals en directe",
+@@ -303,9 +306,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Home-Bildschirm",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Was das Top Shelf über AIOStreams auf dem Home-Bildschirm des Apple TV zeigt: Weiterschauen und Als Nächstes mit ihren Bildern, dieselben Titel als Film- und Serienposter oder nur das eigene Bild der App.",
++    "topShelf.help": "Was das Top Shelf über AIOStreams auf dem Home-Bildschirm des Apple TV zeigt: Weiterschauen und Als Nächstes mit ihren Bildern, dieselben Titel als Film- und Serienposter, dieselben Titel im Vollbild als Karussell mit Hintergrundbild und Logo oder nur das eigene Bild der App.",
+     "topShelf.thumbnails": "Vorschaubilder",
+     "topShelf.posters": "Poster",
++    "topShelf.carousel": "Karussell",
+     "upscaling.fullHdLabel": "1080p-Video hochskalieren",
+     "upscaling.fullHdHelp": "Skaliert 1080p-Filme und -Serien mit Lanczos auf einen 4K-Fernseher hoch, schärfer als die Skalierung des Apple TV. HDR- und Dolby-Vision-Videos, Live-Kanäle und Trailer bleiben unverändert. Ein hochskaliertes 1080p-Video hat kein Bild-in-Bild und spielt Dolby Digital Plus Atmos ohne Höhenkanäle ab. Wird es während eines Videos umgeschaltet, öffnet sich das Video an derselben Stelle neu.",
+     "upscaling.liveLabel": "Live-Kanäle hochskalieren",
+@@ -381,9 +385,10 @@ const TEXT = {
+     "toneMap.nits": "{n} νιτ",
+     "topShelf.card": "Αρχική οθόνη",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Τι δείχνει το Top Shelf πάνω από το AIOStreams στην αρχική οθόνη του Apple TV: τη συνέχεια παρακολούθησης και τα επόμενα επεισόδια με τις εικόνες τους, τους ίδιους τίτλους ως αφίσες ταινιών και σειρών, ή μόνο την εικόνα της εφαρμογής.",
++    "topShelf.help": "Τι δείχνει το Top Shelf πάνω από το AIOStreams στην αρχική οθόνη του Apple TV: τη συνέχεια παρακολούθησης και τα επόμενα επεισόδια με τις εικόνες τους, τους ίδιους τίτλους ως αφίσες ταινιών και σειρών, τους ίδιους τίτλους σε πλήρη οθόνη ως καρουζέλ, τον καθένα με το φόντο και το λογότυπό του, ή μόνο την εικόνα της εφαρμογής.",
+     "topShelf.thumbnails": "Μικρογραφίες",
+     "topShelf.posters": "Αφίσες",
++    "topShelf.carousel": "Καρουζέλ",
+     "upscaling.fullHdLabel": "Αναβάθμιση βίντεο 1080p",
+     "upscaling.fullHdHelp": "Αναβαθμίζει ταινίες και σειρές 1080p για τηλεόραση 4K με Lanczos, πιο καθαρά από την κλιμάκωση του Apple TV. Τα βίντεο HDR και Dolby Vision, τα ζωντανά κανάλια και τα τρέιλερ μένουν όπως είναι. Ένα αναβαθμισμένο βίντεο 1080p δεν έχει εικόνα μέσα σε εικόνα και παίζει το Dolby Digital Plus Atmos χωρίς τα ύψη. Η αλλαγή του κατά τη διάρκεια ενός βίντεο το ανοίγει ξανά από το ίδιο σημείο.",
+     "upscaling.liveLabel": "Αναβάθμιση ζωντανών καναλιών",
+@@ -459,9 +464,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Pantalla de inicio",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Lo que muestra el Top Shelf sobre AIOStreams en la pantalla de inicio del Apple TV: seguir viendo y a continuación con sus imágenes, los mismos títulos como pósteres de películas y series, o solo la imagen de la app.",
++    "topShelf.help": "Lo que muestra el Top Shelf sobre AIOStreams en la pantalla de inicio del Apple TV: seguir viendo y a continuación con sus imágenes, los mismos títulos como pósteres de películas y series, los mismos títulos a pantalla completa como carrusel, cada uno con su fondo y su logotipo, o solo la imagen de la app.",
+     "topShelf.thumbnails": "Miniaturas",
+     "topShelf.posters": "Pósteres",
++    "topShelf.carousel": "Carrusel",
+     "upscaling.fullHdLabel": "Escalar video 1080p",
+     "upscaling.fullHdHelp": "Escala las películas y series 1080p a un televisor 4K con Lanczos, con más nitidez que el escalado del Apple TV. Los videos HDR y Dolby Vision, los canales en directo y los tráileres se quedan como están. Un video 1080p escalado no tiene imagen en imagen y reproduce Dolby Digital Plus Atmos sin sus alturas. Cambiarlo durante un video lo vuelve a abrir donde está.",
+     "upscaling.liveLabel": "Escalar canales en directo",
+@@ -537,9 +543,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nitiä",
+     "topShelf.card": "Kotinäyttö",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Mitä Top Shelf näyttää AIOStreamsin yläpuolella Apple TV:n kotinäytössä: jatka katsomista ja seuraavaksi kuvineen, samat nimikkeet elokuvien ja sarjojen julisteina tai vain sovelluksen oman kuvan.",
++    "topShelf.help": "Mitä Top Shelf näyttää AIOStreamsin yläpuolella Apple TV:n kotinäytössä: jatka katsomista ja seuraavaksi kuvineen, samat nimikkeet elokuvien ja sarjojen julisteina, samat nimikkeet koko näytön karusellina taustakuvineen ja logoineen tai vain sovelluksen oman kuvan.",
+     "topShelf.thumbnails": "Pikkukuvat",
+     "topShelf.posters": "Julisteet",
++    "topShelf.carousel": "Karuselli",
+     "upscaling.fullHdLabel": "Skaalaa 1080p-video",
+     "upscaling.fullHdHelp": "Skaalaa 1080p-elokuvat ja -sarjat 4K-televisioon Lanczos-menetelmällä, terävämmin kuin Apple TV:n oma skaalaus. HDR- ja Dolby Vision -videot, suorat kanavat ja trailerit pysyvät ennallaan. Skaalatulla 1080p-videolla ei ole kuva kuvassa -tilaa, ja Dolby Digital Plus Atmos toistetaan ilman korkeuskanavia. Asetuksen vaihtaminen videon aikana avaa videon uudelleen samasta kohdasta.",
+     "upscaling.liveLabel": "Skaalaa suorat kanavat",
+@@ -615,9 +622,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Écran d'accueil",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Ce que le Top Shelf affiche au-dessus d'AIOStreams sur l'écran d'accueil de l'Apple TV : la reprise de la lecture et les épisodes à suivre avec leurs images, les mêmes titres en affiches de films et de séries, ou seulement l'image de l'app.",
++    "topShelf.help": "Ce que le Top Shelf affiche au-dessus d'AIOStreams sur l'écran d'accueil de l'Apple TV : la reprise de la lecture et les épisodes à suivre avec leurs images, les mêmes titres en affiches de films et de séries, les mêmes titres en plein écran sous forme de carrousel, chacun avec son arrière-plan et son logo, ou seulement l'image de l'app.",
+     "topShelf.thumbnails": "Vignettes",
+     "topShelf.posters": "Affiches",
++    "topShelf.carousel": "Carrousel",
+     "upscaling.fullHdLabel": "Améliorer la résolution des vidéos 1080p",
+     "upscaling.fullHdHelp": "Améliore la résolution des films et séries 1080p pour un téléviseur 4K avec Lanczos, plus nettement que la mise à l\u0027échelle de l\u0027Apple TV. Les vidéos HDR et Dolby Vision, les chaînes en direct et les bandes-annonces restent telles quelles. Une vidéo 1080p améliorée n\u0027a pas d\u0027incrustation d\u0027image et lit le Dolby Digital Plus Atmos sans ses canaux de hauteur. Le changer pendant une vidéo la rouvre là où elle en est.",
+     "upscaling.liveLabel": "Améliorer la résolution des chaînes en direct",
+@@ -693,9 +701,10 @@ const TEXT = {
+     "toneMap.nits": "{n} ניט",
+     "topShelf.card": "מסך הבית",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "מה ה-Top Shelf מעל AIOStreams במסך הבית של Apple TV מציג: המשך צפייה והבאים בתור עם התמונות שלהם, אותם כותרים כפוסטרים של סרטים וסדרות, או רק התמונה של האפליקציה.",
++    "topShelf.help": "מה ה-Top Shelf מעל AIOStreams במסך הבית של Apple TV מציג: המשך צפייה והבאים בתור עם התמונות שלהם, אותם כותרים כפוסטרים של סרטים וסדרות, אותם כותרים במסך מלא כקרוסלה, כל אחד עם תמונת הרקע והלוגו שלו, או רק התמונה של האפליקציה.",
+     "topShelf.thumbnails": "תמונות ממוזערות",
+     "topShelf.posters": "פוסטרים",
++    "topShelf.carousel": "קרוסלה",
+     "upscaling.fullHdLabel": "הגדלת וידאו 1080p",
+     "upscaling.fullHdHelp": "מגדיל סרטים וסדרות ב-1080p לטלוויזיית 4K באמצעות Lanczos, חד יותר מההגדלה של Apple TV. סרטוני HDR ו-Dolby Vision, ערוצים חיים וטריילרים נשארים כפי שהם. לסרטון 1080p מוגדל אין תמונה בתוך תמונה, ו-Dolby Digital Plus Atmos מתנגן בלי ערוצי הגובה. החלפתו במהלך סרטון פותחת אותו מחדש מאותה נקודה.",
+     "upscaling.liveLabel": "הגדלת ערוצים חיים",
+@@ -771,9 +780,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nit",
+     "topShelf.card": "Layar utama",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Apa yang ditampilkan Top Shelf di atas AIOStreams di layar utama Apple TV: lanjutkan menonton dan berikutnya ditonton beserta gambarnya, judul yang sama sebagai poster film dan serial, atau hanya gambar aplikasi.",
++    "topShelf.help": "Apa yang ditampilkan Top Shelf di atas AIOStreams di layar utama Apple TV: lanjutkan menonton dan berikutnya ditonton beserta gambarnya, judul yang sama sebagai poster film dan serial, judul yang sama dalam layar penuh sebagai korsel, masing-masing dengan latar dan logonya, atau hanya gambar aplikasi.",
+     "topShelf.thumbnails": "Gambar mini",
+     "topShelf.posters": "Poster",
++    "topShelf.carousel": "Korsel",
+     "upscaling.fullHdLabel": "Tingkatkan resolusi video 1080p",
+     "upscaling.fullHdHelp": "Meningkatkan resolusi film dan serial 1080p ke TV 4K dengan Lanczos, lebih tajam daripada penskalaan bawaan Apple TV. Video HDR dan Dolby Vision, saluran langsung, dan trailer tetap apa adanya. Video 1080p yang ditingkatkan tidak memiliki gambar-dalam-gambar dan memutar Dolby Digital Plus Atmos tanpa kanal ketinggiannya. Mengubahnya saat video diputar akan membuka ulang video di posisi yang sama.",
+     "upscaling.liveLabel": "Tingkatkan resolusi saluran langsung",
+@@ -849,9 +859,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nit",
+     "topShelf.card": "Schermata Home",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Cosa mostra il Top Shelf sopra AIOStreams nella schermata Home dell'Apple TV: continua a guardare e a seguire con le loro immagini, gli stessi titoli come locandine di film e serie TV, oppure solo l'immagine dell'app.",
++    "topShelf.help": "Cosa mostra il Top Shelf sopra AIOStreams nella schermata Home dell'Apple TV: continua a guardare e a seguire con le loro immagini, gli stessi titoli come locandine di film e serie TV, gli stessi titoli a schermo intero come carosello, ciascuno con il suo sfondo e il suo logo, oppure solo l'immagine dell'app.",
+     "topShelf.thumbnails": "Miniature",
+     "topShelf.posters": "Locandine",
++    "topShelf.carousel": "Carosello",
+     "upscaling.fullHdLabel": "Upscaling dei video 1080p",
+     "upscaling.fullHdHelp": "Porta film e serie TV 1080p alla risoluzione di un televisore 4K con Lanczos, in modo più nitido del ridimensionamento dell\u0027Apple TV. I video HDR e Dolby Vision, i canali in diretta e i trailer restano come sono. Un video 1080p ingrandito non ha picture-in-picture e riproduce Dolby Digital Plus Atmos senza i canali di altezza. Cambiarlo durante un video lo riapre dal punto in cui si trova.",
+     "upscaling.liveLabel": "Upscaling dei canali in diretta",
+@@ -927,9 +938,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nit",
+     "topShelf.card": "Skrin utama",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Apa yang ditunjukkan Top Shelf di atas AIOStreams pada skrin utama Apple TV: teruskan menonton dan seterusnya dengan gambarnya, tajuk yang sama sebagai poster filem dan rancangan, atau hanya imej aplikasi itu sendiri.",
++    "topShelf.help": "Apa yang ditunjukkan Top Shelf di atas AIOStreams pada skrin utama Apple TV: teruskan menonton dan seterusnya dengan gambarnya, tajuk yang sama sebagai poster filem dan rancangan, tajuk yang sama pada skrin penuh sebagai karusel, setiap satu dengan latar dan logonya, atau hanya imej aplikasi itu sendiri.",
+     "topShelf.thumbnails": "Imej kecil",
+     "topShelf.posters": "Poster",
++    "topShelf.carousel": "Karusel",
+     "upscaling.fullHdLabel": "Tingkatkan skala video 1080p",
+     "upscaling.fullHdHelp": "Meningkatkan skala filem dan rancangan 1080p ke TV 4K dengan Lanczos, lebih tajam daripada penskalaan Apple TV sendiri. Video HDR dan Dolby Vision, saluran langsung dan treler kekal seperti asal. Video 1080p yang ditingkatkan tiada gambar dalam gambar dan memainkan Dolby Digital Plus Atmos tanpa saluran ketinggiannya. Menukarnya semasa video dimainkan akan membuka semula video di kedudukan yang sama.",
+     "upscaling.liveLabel": "Tingkatkan skala saluran langsung",
+@@ -1005,9 +1017,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Hjem-skjermen",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Hva Top Shelf over AIOStreams på Apple TV-hjemskjermen viser: fortsett å se og neste med bildene sine, de samme titlene som film- og serieplakater, eller bare appens eget bilde.",
++    "topShelf.help": "Hva Top Shelf over AIOStreams på Apple TV-hjemskjermen viser: fortsett å se og neste med bildene sine, de samme titlene som film- og serieplakater, de samme titlene i fullskjerm som karusell, hver med sitt bakgrunnsbilde og sin logo, eller bare appens eget bilde.",
+     "topShelf.thumbnails": "Miniatyrbilder",
+     "topShelf.posters": "Plakater",
++    "topShelf.carousel": "Karusell",
+     "upscaling.fullHdLabel": "Oppskaler 1080p-video",
+     "upscaling.fullHdHelp": "Oppskalerer 1080p-filmer og -serier til en 4K-TV med Lanczos, skarpere enn Apple TVs egen skalering. HDR- og Dolby Vision-videoer, direktekanaler og trailere forblir som de er. En oppskalert 1080p-video har ikke bilde-i-bilde og spiller Dolby Digital Plus Atmos uten høydekanalene. Endres det under en video, åpnes videoen igjen der den er.",
+     "upscaling.liveLabel": "Oppskaler direktekanaler",
+@@ -1083,9 +1096,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Beginscherm",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Wat de Top Shelf boven AIOStreams op het beginscherm van de Apple TV toont: verder kijken en volgende met hun afbeeldingen, dezelfde titels als film- en serieposters, of alleen de eigen afbeelding van de app.",
++    "topShelf.help": "Wat de Top Shelf boven AIOStreams op het beginscherm van de Apple TV toont: verder kijken en volgende met hun afbeeldingen, dezelfde titels als film- en serieposters, dezelfde titels schermvullend als carrousel, elk met zijn achtergrond en logo, of alleen de eigen afbeelding van de app.",
+     "topShelf.thumbnails": "Miniaturen",
+     "topShelf.posters": "Posters",
++    "topShelf.carousel": "Carrousel",
+     "upscaling.fullHdLabel": "1080p-video opschalen",
+     "upscaling.fullHdHelp": "Schaalt 1080p-films en -series met Lanczos op naar een 4K-tv, scherper dan de eigen schaling van de Apple TV. HDR- en Dolby Vision-video\u0027s, livekanalen en trailers blijven zoals ze zijn. Een opgeschaalde 1080p-video heeft geen beeld-in-beeld en speelt Dolby Digital Plus Atmos af zonder de hoogtekanalen. Omschakelen tijdens een video opent de video opnieuw op dezelfde plek.",
+     "upscaling.liveLabel": "Livekanalen opschalen",
+@@ -1161,9 +1175,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nitów",
+     "topShelf.card": "Ekran początkowy",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Co pokazuje Top Shelf nad AIOStreams na ekranie początkowym Apple TV: kontynuuj oglądanie i następne z ich obrazami, te same tytuły jako plakaty filmów i seriali albo tylko własny obraz aplikacji.",
++    "topShelf.help": "Co pokazuje Top Shelf nad AIOStreams na ekranie początkowym Apple TV: kontynuuj oglądanie i następne z ich obrazami, te same tytuły jako plakaty filmów i seriali, te same tytuły na pełnym ekranie jako karuzela, każdy z tłem i logo, albo tylko własny obraz aplikacji.",
+     "topShelf.thumbnails": "Miniatury",
+     "topShelf.posters": "Plakaty",
++    "topShelf.carousel": "Karuzela",
+     "upscaling.fullHdLabel": "Skalowanie wideo 1080p",
+     "upscaling.fullHdHelp": "Skaluje filmy i seriale 1080p do telewizora 4K metodą Lanczos, ostrzej niż wbudowane skalowanie Apple TV. Filmy HDR i Dolby Vision, kanały na żywo i zwiastuny pozostają bez zmian. Przeskalowane wideo 1080p nie ma obrazu w obrazie i odtwarza Dolby Digital Plus Atmos bez kanałów wysokości. Przełączenie w trakcie filmu otwiera go ponownie w tym samym miejscu.",
+     "upscaling.liveLabel": "Skalowanie kanałów na żywo",
+@@ -1239,9 +1254,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Ecrã principal",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "O que o Top Shelf sobre a AIOStreams no ecrã principal da Apple TV mostra: continuar a ver e a seguir com as suas imagens, os mesmos títulos como cartazes de filmes e séries, ou apenas a imagem da própria app.",
++    "topShelf.help": "O que o Top Shelf sobre a AIOStreams no ecrã principal da Apple TV mostra: continuar a ver e a seguir com as suas imagens, os mesmos títulos como cartazes de filmes e séries, os mesmos títulos em ecrã inteiro como carrossel, cada um com o seu fundo e logótipo, ou apenas a imagem da própria app.",
+     "topShelf.thumbnails": "Miniaturas",
+     "topShelf.posters": "Cartazes",
++    "topShelf.carousel": "Carrossel",
+     "upscaling.fullHdLabel": "Aumentar a resolução de vídeo 1080p",
+     "upscaling.fullHdHelp": "Aumenta a resolução de filmes e séries 1080p para um televisor 4K com Lanczos, com mais nitidez do que o redimensionamento da Apple TV. Os vídeos HDR e Dolby Vision, os canais em direto e os trailers ficam como estão. Um vídeo 1080p ampliado não tem imagem dentro de imagem e reproduz Dolby Digital Plus Atmos sem os canais de altura. Alterá-lo durante um vídeo reabre-o no mesmo ponto.",
+     "upscaling.liveLabel": "Aumentar a resolução dos canais em direto",
+@@ -1317,9 +1333,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Tela de início",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "O que o Top Shelf acima do AIOStreams na tela de início da Apple TV mostra: continuar assistindo e a seguir com suas imagens, os mesmos títulos como pôsteres de filmes e séries, ou só a imagem do próprio app.",
++    "topShelf.help": "O que o Top Shelf acima do AIOStreams na tela de início da Apple TV mostra: continuar assistindo e a seguir com suas imagens, os mesmos títulos como pôsteres de filmes e séries, os mesmos títulos em tela cheia como carrossel, cada um com seu fundo e logotipo, ou só a imagem do próprio app.",
+     "topShelf.thumbnails": "Miniaturas",
+     "topShelf.posters": "Pôsteres",
++    "topShelf.carousel": "Carrossel",
+     "upscaling.fullHdLabel": "Aumentar a resolução de vídeo 1080p",
+     "upscaling.fullHdHelp": "Aumenta a resolução de filmes e séries 1080p para uma TV 4K com Lanczos, com mais nitidez que o redimensionamento da Apple TV. Vídeos HDR e Dolby Vision, canais ao vivo e trailers ficam como estão. Um vídeo 1080p ampliado não tem imagem em imagem e reproduz Dolby Digital Plus Atmos sem os canais de altura. Alterar durante um vídeo reabre o vídeo no mesmo ponto.",
+     "upscaling.liveLabel": "Aumentar a resolução dos canais ao vivo",
+@@ -1395,9 +1412,10 @@ const TEXT = {
+     "toneMap.nits": "{n} de niți",
+     "topShelf.card": "Ecranul principal",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Ce afișează Top Shelf deasupra AIOStreams pe ecranul principal al Apple TV: continuă vizionarea și urmează, cu imaginile lor, aceleași titluri ca afișe de filme și seriale sau doar imaginea aplicației.",
++    "topShelf.help": "Ce afișează Top Shelf deasupra AIOStreams pe ecranul principal al Apple TV: continuă vizionarea și urmează, cu imaginile lor, aceleași titluri ca afișe de filme și seriale, aceleași titluri pe tot ecranul sub formă de carusel, fiecare cu fundalul și logoul său, sau doar imaginea aplicației.",
+     "topShelf.thumbnails": "Miniaturi",
+     "topShelf.posters": "Afișe",
++    "topShelf.carousel": "Carusel",
+     "upscaling.fullHdLabel": "Mărește rezoluția videoclipurilor 1080p",
+     "upscaling.fullHdHelp": "Mărește rezoluția filmelor și serialelor 1080p pentru un televizor 4K cu Lanczos, mai clar decât scalarea proprie a Apple TV. Videoclipurile HDR și Dolby Vision, canalele live și trailerele rămân neschimbate. Un videoclip 1080p mărit nu are imagine în imagine și redă Dolby Digital Plus Atmos fără canalele de înălțime. Schimbarea în timpul unui videoclip îl redeschide din același loc.",
+     "upscaling.liveLabel": "Mărește rezoluția canalelor live",
+@@ -1473,9 +1491,10 @@ const TEXT = {
+     "toneMap.nits": "{n} нит",
+     "topShelf.card": "Экран «Домой»",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Что Top Shelf над AIOStreams показывает на экране «Домой» Apple TV: продолжить просмотр и следующие серии с их изображениями, те же названия в виде постеров фильмов и сериалов или только собственное изображение приложения.",
++    "topShelf.help": "Что Top Shelf над AIOStreams показывает на экране «Домой» Apple TV: продолжить просмотр и следующие серии с их изображениями, те же названия в виде постеров фильмов и сериалов, те же названия на весь экран в виде карусели, каждое со своим фоном и логотипом, или только собственное изображение приложения.",
+     "topShelf.thumbnails": "Миниатюры",
+     "topShelf.posters": "Постеры",
++    "topShelf.carousel": "Карусель",
+     "upscaling.fullHdLabel": "Масштабирование видео 1080p",
+     "upscaling.fullHdHelp": "Масштабирует фильмы и сериалы 1080p под 4K-телевизор методом Lanczos, чётче, чем встроенное масштабирование Apple TV. Видео HDR и Dolby Vision, прямые эфиры и трейлеры остаются без изменений. У масштабированного видео 1080p нет режима «картинка в картинке», а Dolby Digital Plus Atmos воспроизводится без каналов высоты. Переключение во время видео открывает его заново с того же места.",
+     "upscaling.liveLabel": "Масштабирование прямых эфиров",
+@@ -1551,9 +1570,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nitov",
+     "topShelf.card": "Domači zaslon",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Kaj Top Shelf nad AIOStreams prikazuje na domačem zaslonu Apple TV: nadaljuj ogled in naslednje z njihovimi slikami, iste naslove kot plakate filmov in serij ali samo lastno sliko aplikacije.",
++    "topShelf.help": "Kaj Top Shelf nad AIOStreams prikazuje na domačem zaslonu Apple TV: nadaljuj ogled in naslednje z njihovimi slikami, iste naslove kot plakate filmov in serij, iste naslove čez cel zaslon kot vrtiljak, vsakega z ozadjem in logotipom, ali samo lastno sliko aplikacije.",
+     "topShelf.thumbnails": "Sličice",
+     "topShelf.posters": "Plakati",
++    "topShelf.carousel": "Vrtiljak",
+     "upscaling.fullHdLabel": "Povečava videa 1080p",
+     "upscaling.fullHdHelp": "Poveča filme in serije v 1080p na televizor 4K z metodo Lanczos, ostreje od lastnega povečevanja Apple TV. Videi HDR in Dolby Vision, kanali v živo in napovedniki ostanejo nespremenjeni. Povečan video 1080p nima slike v sliki in predvaja Dolby Digital Plus Atmos brez višinskih kanalov. Preklop med videom ga znova odpre na istem mestu.",
+     "upscaling.liveLabel": "Povečava kanalov v živo",
+@@ -1629,9 +1649,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "Hemskärmen",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Vad Top Shelf ovanför AIOStreams på Apple TV:s hemskärm visar: fortsätt titta och nästa med sina bilder, samma titlar som film- och serieaffischer, eller bara appens egen bild.",
++    "topShelf.help": "Vad Top Shelf ovanför AIOStreams på Apple TV:s hemskärm visar: fortsätt titta och nästa med sina bilder, samma titlar som film- och serieaffischer, samma titlar i helskärm som karusell, var och en med sin bakgrund och logotyp, eller bara appens egen bild.",
+     "topShelf.thumbnails": "Miniatyrer",
+     "topShelf.posters": "Affischer",
++    "topShelf.carousel": "Karusell",
+     "upscaling.fullHdLabel": "Skala upp 1080p-video",
+     "upscaling.fullHdHelp": "Skalar upp 1080p-filmer och -serier till en 4K-tv med Lanczos, skarpare än Apple TV:s egen skalning. HDR- och Dolby Vision-videor, livekanaler och trailers förblir som de är. En uppskalad 1080p-video har ingen bild-i-bild och spelar Dolby Digital Plus Atmos utan höjdkanalerna. Att ändra det under en video öppnar videon igen där den är.",
+     "upscaling.liveLabel": "Skala upp livekanaler",
+@@ -1707,9 +1728,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nit",
+     "topShelf.card": "Ana ekran",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Apple TV ana ekranında AIOStreams'in üstündeki Top Shelf'in gösterdikleri: izlemeye devam et ve sıradakiler görselleriyle, aynı yapımlar film ve dizi afişleri olarak ya da yalnızca uygulamanın kendi görseli.",
++    "topShelf.help": "Apple TV ana ekranında AIOStreams'in üstündeki Top Shelf'in gösterdikleri: izlemeye devam et ve sıradakiler görselleriyle, aynı yapımlar film ve dizi afişleri olarak, aynı yapımlar her biri arka planı ve logosuyla tam ekran karusel olarak ya da yalnızca uygulamanın kendi görseli.",
+     "topShelf.thumbnails": "Küçük resimler",
+     "topShelf.posters": "Afişler",
++    "topShelf.carousel": "Karusel",
+     "upscaling.fullHdLabel": "1080p videoyu yükselt",
+     "upscaling.fullHdHelp": "1080p film ve dizileri Lanczos ile 4K televizyona yükseltir; Apple TV\u0027nin kendi ölçeklemesinden daha nettir. HDR ve Dolby Vision videolar, canlı kanallar ve fragmanlar olduğu gibi kalır. Yükseltilmiş 1080p videoda resim içinde resim yoktur ve Dolby Digital Plus Atmos yükseklik kanalları olmadan oynatılır. Video sırasında değiştirmek videoyu aynı yerden yeniden açar.",
+     "upscaling.liveLabel": "Canlı kanalları yükselt",
+@@ -1785,9 +1807,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nit",
+     "topShelf.card": "Màn hình chính",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Nội dung mà Top Shelf phía trên AIOStreams trên màn hình chính của Apple TV hiển thị: đang xem dở và tập tiếp theo kèm hình ảnh, cùng các nội dung đó dưới dạng áp phích phim và chương trình, hoặc chỉ hình ảnh của ứng dụng.",
++    "topShelf.help": "Nội dung mà Top Shelf phía trên AIOStreams trên màn hình chính của Apple TV hiển thị: đang xem dở và tập tiếp theo kèm hình ảnh, cùng các nội dung đó dưới dạng áp phích phim và chương trình, cùng các nội dung đó toàn màn hình dưới dạng băng chuyền, mỗi nội dung có hình nền và logo riêng, hoặc chỉ hình ảnh của ứng dụng.",
+     "topShelf.thumbnails": "Hình thu nhỏ",
+     "topShelf.posters": "Áp phích",
++    "topShelf.carousel": "Băng chuyền",
+     "upscaling.fullHdLabel": "Phóng to video 1080p",
+     "upscaling.fullHdHelp": "Phóng to phim và chương trình 1080p lên TV 4K bằng Lanczos, sắc nét hơn cách phóng to của chính Apple TV. Video HDR và Dolby Vision, các kênh trực tiếp và đoạn giới thiệu được giữ nguyên. Video 1080p đã phóng to không có hình trong hình và phát Dolby Digital Plus Atmos mà không có kênh độ cao. Chuyển đổi trong khi đang xem sẽ mở lại video tại vị trí hiện tại.",
+     "upscaling.liveLabel": "Phóng to kênh trực tiếp",
+@@ -1863,9 +1886,10 @@ const TEXT = {
+     "toneMap.nits": "{n} nits",
+     "topShelf.card": "主屏幕",
+     "topShelf.label": "Top Shelf",
+-    "topShelf.help": "Apple TV 主屏幕上 AIOStreams 上方的 Top Shelf 显示的内容：带有画面的继续观看和接下来播放、以电影和剧集海报显示的相同内容，或仅显示应用自己的图片。",
++    "topShelf.help": "Apple TV 主屏幕上 AIOStreams 上方的 Top Shelf 显示的内容：带有画面的继续观看和接下来播放、以电影和剧集海报显示的相同内容、以全屏轮播显示的相同内容（各带背景图和徽标），或仅显示应用自己的图片。",
+     "topShelf.thumbnails": "缩略图",
+     "topShelf.posters": "海报",
++    "topShelf.carousel": "轮播",
+     "upscaling.fullHdLabel": "提升 1080p 视频分辨率",
+     "upscaling.fullHdHelp": "使用 Lanczos 将 1080p 电影和剧集提升到 4K 电视的分辨率，比 Apple TV 自带的缩放更清晰。HDR 和 Dolby Vision 视频、直播频道和预告片保持原样。提升后的 1080p 视频不支持画中画，Dolby Digital Plus Atmos 播放时没有高度声道。在播放中切换会从当前位置重新打开视频。",
+     "upscaling.liveLabel": "提升直播频道分辨率",
+diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
+index 670290b..3cb4545 100644
+--- a/packages/web/src/lib/settings/index.ts
++++ b/packages/web/src/lib/settings/index.ts
+@@ -276,9 +276,15 @@ export type LiveRewindMinutes = (typeof LIVE_REWIND_MINUTES)[number];
+ 
+ /**
+  * What the Apple TV app's Top Shelf shows of Continue watching and Next up: their landscape
+- * pictures, the movies' and shows' posters, or nothing, which leaves the app's own image (AIOStreamsTVOS).
++ * pictures, the movies' and shows' posters, a full-screen carousel of their backdrops with their
++ * logos, or nothing, which leaves the app's own image (AIOStreamsTVOS).
+  */
+-export const TOP_SHELF_STYLES = ['thumbnails', 'posters', 'off'] as const;
++export const TOP_SHELF_STYLES = [
++  'thumbnails',
++  'posters',
++  'carousel',
++  'off',
++] as const;
+ export type TopShelfStyle = (typeof TOP_SHELF_STYLES)[number];
+ 
+ /** What plays versions inside the Android app. */

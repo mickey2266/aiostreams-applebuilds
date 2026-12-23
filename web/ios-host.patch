@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/downloads/page.tsx b/packages/web/src/app/downloads/page.tsx
-index c8dd0ea..e214710 100644
+index c8dd0eadd..e214710f3 100644
 --- a/packages/web/src/app/downloads/page.tsx
 +++ b/packages/web/src/app/downloads/page.tsx
 @@ -53,6 +53,8 @@ function status(download: Download, speed: number | undefined): string {
@@ -22,7 +22,7 @@ index c8dd0ea..e214710 100644
    }
  }
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 9b72db6..48de8a9 100644
+index 9b72db668..48de8a9ac 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -6,15 +6,24 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -164,7 +164,7 @@ index 9b72db6..48de8a9 100644
              </span>
            </>
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 86c0724..2bc7b00 100644
+index 86c0724e5..2bc7b002b 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
 @@ -36,6 +36,7 @@ import { lastVersions } from '@/lib/playback/sources';
@@ -414,7 +414,7 @@ index 86c0724..2bc7b00 100644
 +  );
 +}
 diff --git a/packages/web/src/app/player/page.tsx b/packages/web/src/app/player/page.tsx
-index ecf634b..bfc9591 100644
+index ecf634be2..bfc95917c 100644
 --- a/packages/web/src/app/player/page.tsx
 +++ b/packages/web/src/app/player/page.tsx
 @@ -450,6 +450,31 @@ function useEnded(item: BaseItemDto, mini: boolean, close?: () => void) {
@@ -466,7 +466,7 @@ index ecf634b..bfc9591 100644
      const more = !!state && state.queue.length > state.playingIndex + 1;
      party.request(
 diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
-index 7d219ed..9e8547a 100644
+index 7d219ed1a..9e8547a52 100644
 --- a/packages/web/src/app/settings/about.tsx
 +++ b/packages/web/src/app/settings/about.tsx
 @@ -9,6 +9,7 @@ import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
@@ -576,7 +576,7 @@ index 7d219ed..9e8547a 100644
 +];
 +/* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/app/settings/apps.tsx b/packages/web/src/app/settings/apps.tsx
-index 3a3c8aa..71017bb 100644
+index 3a3c8aa6c..71017bb68 100644
 --- a/packages/web/src/app/settings/apps.tsx
 +++ b/packages/web/src/app/settings/apps.tsx
 @@ -154,20 +154,39 @@ function DiscordCard({ discord }: { discord: AppDiscord }) {
@@ -631,7 +631,7 @@ index 3a3c8aa..71017bb 100644
  }
  
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 3642bff..7ba8071 100644
+index 3642bff9d..7ba80715d 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
 @@ -130,11 +130,15 @@ function OutputCard() {
@@ -692,7 +692,7 @@ index 3642bff..7ba8071 100644
          <Slider
            label={t`Delay: ${delayLabel}`}
 diff --git a/packages/web/src/app/settings/interface.tsx b/packages/web/src/app/settings/interface.tsx
-index b5fd808..d1af25f 100644
+index b5fd8087d..d1af25f90 100644
 --- a/packages/web/src/app/settings/interface.tsx
 +++ b/packages/web/src/app/settings/interface.tsx
 @@ -1,6 +1,7 @@
@@ -774,7 +774,7 @@ index b5fd808..d1af25f 100644
    );
  }
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index a4ee30f..410dd62 100644
+index a4ee30f8b..410dd62e5 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
 @@ -45,7 +45,10 @@ import {
@@ -970,7 +970,7 @@ index a4ee30f..410dd62 100644
 +  );
 +}
 diff --git a/packages/web/src/app/settings/theme.tsx b/packages/web/src/app/settings/theme.tsx
-index 08e98c2..88fdb8d 100644
+index 08e98c235..88fdb8d8e 100644
 --- a/packages/web/src/app/settings/theme.tsx
 +++ b/packages/web/src/app/settings/theme.tsx
 @@ -23,7 +23,7 @@ import {
@@ -997,7 +997,7 @@ index 08e98c2..88fdb8d 100644
          />
          {artBackground.length > 0 && surface !== 'solid' && (
 diff --git a/packages/web/src/bridge/index.ts b/packages/web/src/bridge/index.ts
-index 64e3473..7a545a9 100644
+index 64e3473df..7a545a975 100644
 --- a/packages/web/src/bridge/index.ts
 +++ b/packages/web/src/bridge/index.ts
 @@ -12,7 +12,7 @@ export interface AppPlayer {
@@ -1024,7 +1024,7 @@ index 64e3473..7a545a9 100644
    gamepadButtons?: boolean;
    /** The system's 12- or 24-hour clock, where the app can tell. */
 diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
-index 968b58d..df675e0 100644
+index 968b58d3a..df675e019 100644
 --- a/packages/web/src/components/media/item-menu.tsx
 +++ b/packages/web/src/components/media/item-menu.tsx
 @@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro';
@@ -1091,7 +1091,7 @@ index 968b58d..df675e0 100644
          <ContextMenuItem
            data-name="add-to-playlist"
 diff --git a/packages/web/src/components/send-report.tsx b/packages/web/src/components/send-report.tsx
-index fd4f5c0..1546d97 100644
+index fd4f5c00a..1546d9711 100644
 --- a/packages/web/src/components/send-report.tsx
 +++ b/packages/web/src/components/send-report.tsx
 @@ -74,6 +74,10 @@ export function SendReportDialog({
@@ -1125,7 +1125,7 @@ index fd4f5c0..1546d97 100644
                side="right"
                label={t`Also send to the developer`}
 diff --git a/packages/web/src/components/shell/glass-surface.tsx b/packages/web/src/components/shell/glass-surface.tsx
-index c2c8929..e430a09 100644
+index c2c8929a1..e430a0955 100644
 --- a/packages/web/src/components/shell/glass-surface.tsx
 +++ b/packages/web/src/components/shell/glass-surface.tsx
 @@ -9,6 +9,13 @@ export const canRefract =
@@ -1191,7 +1191,7 @@ index c2c8929..e430a09 100644
        {...props}
      >
 diff --git a/packages/web/src/components/shell/nav/mobile-nav.tsx b/packages/web/src/components/shell/nav/mobile-nav.tsx
-index e911489..98ac60c 100644
+index e911489f8..98ac60cfd 100644
 --- a/packages/web/src/components/shell/nav/mobile-nav.tsx
 +++ b/packages/web/src/components/shell/nav/mobile-nav.tsx
 @@ -6,6 +6,7 @@ import { GlassSurface } from '@/components/shell/glass-surface';
@@ -1219,7 +1219,7 @@ index e911489..98ac60c 100644
          'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out will-change-transform data-[away]:translate-y-full',
 diff --git a/packages/web/src/components/shell/nav/native-bar.ts b/packages/web/src/components/shell/nav/native-bar.ts
 new file mode 100644
-index 0000000..4e3e076
+index 000000000..4e3e07618
 --- /dev/null
 +++ b/packages/web/src/components/shell/nav/native-bar.ts
 @@ -0,0 +1,175 @@
@@ -1399,7 +1399,7 @@ index 0000000..4e3e076
 +  return on;
 +}
 diff --git a/packages/web/src/components/shell/page-stack.tsx b/packages/web/src/components/shell/page-stack.tsx
-index 81195d7..77af02a 100644
+index 81195d7c0..77af02ac8 100644
 --- a/packages/web/src/components/shell/page-stack.tsx
 +++ b/packages/web/src/components/shell/page-stack.tsx
 @@ -42,6 +42,10 @@ let made = 0;
@@ -1424,7 +1424,7 @@ index 81195d7..77af02a 100644
      <StackPage
        key={entry.id}
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
-index e200de1..3c4cbf1 100644
+index e200de1b8..3c4cbf1f9 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
 +++ b/packages/web/src/features/live-tv/channel-list.tsx
 @@ -6,10 +6,17 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -1546,7 +1546,7 @@ index e200de1..3c4cbf1 100644
        <div className="relative" style={{ height: total * ROW_HEIGHT }}>
          {rows}
 diff --git a/packages/web/src/features/live-tv/live-tv.ts b/packages/web/src/features/live-tv/live-tv.ts
-index d2c708f..aa635b0 100644
+index d2c708fc6..aa635b0b9 100644
 --- a/packages/web/src/features/live-tv/live-tv.ts
 +++ b/packages/web/src/features/live-tv/live-tv.ts
 @@ -244,6 +244,16 @@ export const caughtUp = (p: BaseItemDto | undefined) =>
@@ -1567,7 +1567,7 @@ index d2c708f..aa635b0 100644
  export function useGuideRange() {
    const { client } = useSession();
 diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
-index f0929dc..2f6301c 100644
+index f0929dcca..2f6301cb9 100644
 --- a/packages/web/src/features/player/controls.tsx
 +++ b/packages/web/src/features/player/controls.tsx
 @@ -19,6 +19,7 @@ import { cn } from '@aiostreams/ui/core/styling';
@@ -1684,7 +1684,7 @@ index f0929dc..2f6301c 100644
          ) : (
            <>
 diff --git a/packages/web/src/features/player/gestures.ts b/packages/web/src/features/player/gestures.ts
-index ff9c6fb..5f17f39 100644
+index ff9c6fb18..5f17f39e6 100644
 --- a/packages/web/src/features/player/gestures.ts
 +++ b/packages/web/src/features/player/gestures.ts
 @@ -20,6 +20,10 @@ const EDGE_PX = 24;
@@ -1736,7 +1736,7 @@ index ff9c6fb..5f17f39 100644
          p.kind = p.swipe ? 'levels' : 'none';
        } else {
 diff --git a/packages/web/src/features/player/live.tsx b/packages/web/src/features/player/live.tsx
-index d8cb0b5..2ccade8 100644
+index d8cb0b5cd..2ccade84c 100644
 --- a/packages/web/src/features/player/live.tsx
 +++ b/packages/web/src/features/player/live.tsx
 @@ -19,6 +19,7 @@ import { party } from '@/lib/party/party';
@@ -1831,7 +1831,7 @@ index d8cb0b5..2ccade8 100644
    );
  }
 diff --git a/packages/web/src/features/player/options.tsx b/packages/web/src/features/player/options.tsx
-index 52c244c..0c552da 100644
+index 52c244cf4..0c552dabb 100644
 --- a/packages/web/src/features/player/options.tsx
 +++ b/packages/web/src/features/player/options.tsx
 @@ -810,7 +810,8 @@ export function OptionButtons({
@@ -1845,7 +1845,7 @@ index 52c244c..0c552da 100644
            name="fullscreen"
            label={state.fullscreen ? t`Exit full screen` : t`Full screen`}
 diff --git a/packages/web/src/features/player/scrub-strip.tsx b/packages/web/src/features/player/scrub-strip.tsx
-index ac75697..d1dc1f9 100644
+index ac7569767..d1dc1f93b 100644
 --- a/packages/web/src/features/player/scrub-strip.tsx
 +++ b/packages/web/src/features/player/scrub-strip.tsx
 @@ -16,11 +16,16 @@ export function ScrubStrip({
@@ -1889,7 +1889,7 @@ index ac75697..d1dc1f9 100644
              </div>
            );
 diff --git a/packages/web/src/features/player/seek-bar.tsx b/packages/web/src/features/player/seek-bar.tsx
-index 7959fec..4e9e7be 100644
+index 7959fec82..4e9e7beef 100644
 --- a/packages/web/src/features/player/seek-bar.tsx
 +++ b/packages/web/src/features/player/seek-bar.tsx
 @@ -20,6 +20,8 @@ export const arrowDirection = (key: string) =>
@@ -1987,7 +1987,7 @@ index 7959fec..4e9e7be 100644
            )}
          </div>
 diff --git a/packages/web/src/features/versions/version-picker.tsx b/packages/web/src/features/versions/version-picker.tsx
-index b8b653f..ddf7f60 100644
+index b8b653f31..ddf7f6092 100644
 --- a/packages/web/src/features/versions/version-picker.tsx
 +++ b/packages/web/src/features/versions/version-picker.tsx
 @@ -31,6 +31,7 @@ import { currentHost } from '@/lib/hosts';
@@ -2012,7 +2012,7 @@ index b8b653f..ddf7f60 100644
  }
 diff --git a/packages/web/src/hooks/use-touch-press.ts b/packages/web/src/hooks/use-touch-press.ts
 new file mode 100644
-index 0000000..69686f1
+index 000000000..69686f1fd
 --- /dev/null
 +++ b/packages/web/src/hooks/use-touch-press.ts
 @@ -0,0 +1,68 @@
@@ -2085,7 +2085,7 @@ index 0000000..69686f1
 +  };
 +}
 diff --git a/packages/web/src/lib/app-links.ts b/packages/web/src/lib/app-links.ts
-index 4cfb2c4..48239a2 100644
+index 4cfb2c428..48239a215 100644
 --- a/packages/web/src/lib/app-links.ts
 +++ b/packages/web/src/lib/app-links.ts
 @@ -78,6 +78,9 @@ export function parseAppLink(raw: string): AppLink | null {
@@ -2099,7 +2099,7 @@ index 4cfb2c4..48239a2 100644
        const url = param(query, 'url');
        const start = Number(param(query, 'start'));
 diff --git a/packages/web/src/lib/artwork/shrink.ts b/packages/web/src/lib/artwork/shrink.ts
-index e16a28a..8e724dc 100644
+index e16a28a31..8e724dc94 100644
 --- a/packages/web/src/lib/artwork/shrink.ts
 +++ b/packages/web/src/lib/artwork/shrink.ts
 @@ -16,7 +16,17 @@ export type Shrunk =
@@ -2121,7 +2121,7 @@ index e16a28a..8e724dc 100644
    typeof OffscreenCanvas === 'function' &&
    typeof createImageBitmap === 'function';
 diff --git a/packages/web/src/lib/cache/store.ts b/packages/web/src/lib/cache/store.ts
-index 623fec5..42ee5b4 100644
+index 623fec500..42ee5b49e 100644
 --- a/packages/web/src/lib/cache/store.ts
 +++ b/packages/web/src/lib/cache/store.ts
 @@ -37,6 +37,7 @@ type Body =
@@ -2196,7 +2196,7 @@ index 623fec5..42ee5b4 100644
    if (!db) return null;
    const tx = db.transaction([ENTRIES, BODIES]);
 diff --git a/packages/web/src/lib/device.ts b/packages/web/src/lib/device.ts
-index 5896f71..28abbd4 100644
+index 5896f715f..28abbd410 100644
 --- a/packages/web/src/lib/device.ts
 +++ b/packages/web/src/lib/device.ts
 @@ -14,7 +14,13 @@ export function tvLayout(): boolean {
@@ -2215,7 +2215,7 @@ index 5896f71..28abbd4 100644
    return laidOut;
  }
 diff --git a/packages/web/src/lib/downloads/index.ts b/packages/web/src/lib/downloads/index.ts
-index 025e866..e2136c6 100644
+index 025e86608..e2136c671 100644
 --- a/packages/web/src/lib/downloads/index.ts
 +++ b/packages/web/src/lib/downloads/index.ts
 @@ -1,7 +1,11 @@
@@ -2317,7 +2317,7 @@ index 025e866..e2136c6 100644
          {
            id: download.id,
 diff --git a/packages/web/src/lib/downloads/types.ts b/packages/web/src/lib/downloads/types.ts
-index 7480bdf..323b571 100644
+index 7480bdfc8..323b571ca 100644
 --- a/packages/web/src/lib/downloads/types.ts
 +++ b/packages/web/src/lib/downloads/types.ts
 @@ -60,6 +60,8 @@ export interface Download {
@@ -2349,7 +2349,7 @@ index 7480bdf..323b571 100644
  /** An app that fetches files for the page and keeps them on the device. */
  export interface DownloadsHost {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index b913d52..3455b1f 100644
+index b913d521e..3455b1f46 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
 @@ -219,7 +219,12 @@ export interface Host {
@@ -2367,7 +2367,7 @@ index b913d52..3455b1f 100644
    levels?: {
      read(): Promise<{ volume: number; brightness: number }>;
 diff --git a/packages/web/src/lib/hosts/shell/bridge.ts b/packages/web/src/lib/hosts/shell/bridge.ts
-index c2fa039..3c958a9 100644
+index c2fa039ae..3c958a952 100644
 --- a/packages/web/src/lib/hosts/shell/bridge.ts
 +++ b/packages/web/src/lib/hosts/shell/bridge.ts
 @@ -56,6 +56,8 @@ export type ShellMessage =
@@ -2401,7 +2401,7 @@ index c2fa039..3c958a9 100644
    | { type: 'stream-files'; id: string; files: FileChoice[] }
    | { type: 'stream-problem'; id: string; problem: string }
 diff --git a/packages/web/src/lib/hosts/shell/downloads.ts b/packages/web/src/lib/hosts/shell/downloads.ts
-index 77ab325..1dc4818 100644
+index 77ab325a8..1dc4818c7 100644
 --- a/packages/web/src/lib/hosts/shell/downloads.ts
 +++ b/packages/web/src/lib/hosts/shell/downloads.ts
 @@ -29,5 +29,7 @@ export const shellDownloads: DownloadsHost = {
@@ -2413,7 +2413,7 @@ index 77ab325..1dc4818 100644
      }) ?? (() => {}),
  };
 diff --git a/packages/web/src/lib/hosts/shell/index.ts b/packages/web/src/lib/hosts/shell/index.ts
-index 3720226..992c343 100644
+index 3720226a6..992c34312 100644
 --- a/packages/web/src/lib/hosts/shell/index.ts
 +++ b/packages/web/src/lib/hosts/shell/index.ts
 @@ -12,6 +12,7 @@ import {
@@ -2450,7 +2450,7 @@ index 3720226..992c343 100644
      case 'webos':
 diff --git a/packages/web/src/lib/hosts/shell/ios.ts b/packages/web/src/lib/hosts/shell/ios.ts
 new file mode 100644
-index 0000000..58494cf
+index 000000000..58494cf8d
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/ios.ts
 @@ -0,0 +1,124 @@
@@ -2579,7 +2579,7 @@ index 0000000..58494cf
 +  },
 +});
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index 2c6f455..533f53b 100644
+index 2c6f45580..533f53ba8 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
 @@ -15,7 +15,7 @@ import {
@@ -2720,7 +2720,7 @@ index 2c6f455..533f53b 100644
      tunneling: video.tunneling.read(),
      gpuSubtitles: video.gpuSubtitles.read(),
 diff --git a/packages/web/src/lib/party/playback.ts b/packages/web/src/lib/party/playback.ts
-index a44eb51..6cfe8d1 100644
+index a44eb5108..6cfe8d108 100644
 --- a/packages/web/src/lib/party/playback.ts
 +++ b/packages/web/src/lib/party/playback.ts
 @@ -1,6 +1,7 @@
@@ -2771,7 +2771,7 @@ index a44eb51..6cfe8d1 100644
        this.seekStartedAt = null;
      }
 diff --git a/packages/web/src/lib/playback/brightness.ts b/packages/web/src/lib/playback/brightness.ts
-index 9771af2..f25ed5d 100644
+index 9771af28b..f25ed5dfd 100644
 --- a/packages/web/src/lib/playback/brightness.ts
 +++ b/packages/web/src/lib/playback/brightness.ts
 @@ -1,18 +1,38 @@
@@ -2814,7 +2814,7 @@ index 9771af2..f25ed5d 100644
      const levels = currentHost().levels;
      if (full) levels?.set('brightness', held);
 diff --git a/packages/web/src/lib/playback/controller.ts b/packages/web/src/lib/playback/controller.ts
-index 3424698..a0ac1ce 100644
+index 342469833..a0ac1cec1 100644
 --- a/packages/web/src/lib/playback/controller.ts
 +++ b/packages/web/src/lib/playback/controller.ts
 @@ -7,7 +7,7 @@ import type { SubtitleStyle, VideoFit } from '@/lib/settings';
@@ -2844,7 +2844,7 @@ index 3424698..a0ac1ce 100644
  
  /**
 diff --git a/packages/web/src/lib/playback/engine.ts b/packages/web/src/lib/playback/engine.ts
-index 29010aa..b886cea 100644
+index 29010aa14..b886cead7 100644
 --- a/packages/web/src/lib/playback/engine.ts
 +++ b/packages/web/src/lib/playback/engine.ts
 @@ -88,6 +88,8 @@ export type EngineState = Partial<
@@ -2866,7 +2866,7 @@ index 29010aa..b886cea 100644
    skipAhead?(skips: PlannedSkip[]): void;
    setStyle?(style: EngineStyle): void;
 diff --git a/packages/web/src/lib/playback/player-choice.ts b/packages/web/src/lib/playback/player-choice.ts
-index 778fda8..12c9810 100644
+index 778fda834..12c981011 100644
 --- a/packages/web/src/lib/playback/player-choice.ts
 +++ b/packages/web/src/lib/playback/player-choice.ts
 @@ -67,8 +67,10 @@ export const LINK_PLAYERS: readonly {
@@ -2921,7 +2921,7 @@ index 778fda8..12c9810 100644
  
  /**
 diff --git a/packages/web/src/lib/playback/thumbnails.ts b/packages/web/src/lib/playback/thumbnails.ts
-index 7327aaa..27aa262 100644
+index 7327aaad9..27aa262fa 100644
 --- a/packages/web/src/lib/playback/thumbnails.ts
 +++ b/packages/web/src/lib/playback/thumbnails.ts
 @@ -1,6 +1,23 @@
@@ -2958,7 +2958,7 @@ index 7327aaa..27aa262 100644
        addresses.push(address);
        kept = new Map(kept).set(ms, { ...thumbnail, src: address.src });
 diff --git a/packages/web/src/lib/playback/upscaling.ts b/packages/web/src/lib/playback/upscaling.ts
-index 8ae6a20..4d39259 100644
+index 8ae6a20c0..4d39259e9 100644
 --- a/packages/web/src/lib/playback/upscaling.ts
 +++ b/packages/web/src/lib/playback/upscaling.ts
 @@ -1,5 +1,6 @@
@@ -2992,7 +2992,7 @@ index 8ae6a20..4d39259 100644
  export function pickUpscaling(on: boolean): void {
    picked = on;
 diff --git a/packages/web/src/lib/playback/use-player.ts b/packages/web/src/lib/playback/use-player.ts
-index a348cbb..a7ab8f9 100644
+index a348cbb9d..a7ab8f90b 100644
 --- a/packages/web/src/lib/playback/use-player.ts
 +++ b/packages/web/src/lib/playback/use-player.ts
 @@ -510,11 +510,13 @@ export function usePlayer(
@@ -3028,7 +3028,7 @@ index a348cbb..a7ab8f9 100644
    };
  }
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 2766cd2..5962749 100644
+index 2766cd2cc..59627491d 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -280,6 +280,14 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
@@ -3153,7 +3153,7 @@ index 2766cd2..5962749 100644
        'aiostreams-android-pip',
      ]),
 diff --git a/packages/web/src/locales/ar.po b/packages/web/src/locales/ar.po
-index edeb79e..1e93441 100644
+index edeb79ed3..1e9344136 100644
 --- a/packages/web/src/locales/ar.po
 +++ b/packages/web/src/locales/ar.po
 @@ -6561,3 +6561,147 @@ msgstr "سجل مشاهدتك وإجمالياتها."
@@ -3305,7 +3305,7 @@ index edeb79e..1e93441 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "يرفع دقة القنوات المباشرة التي تقل عن 1080p، بدءًا من iOS 26: قنوات SD بتقنية الدقة الفائقة في الجهاز، و720p بتقنية Lanczos. القناة المرفوعة الدقة تشغّل Dolby Digital Plus Atmos دون قنوات الارتفاع، وقد تُعرض ثوانيها الأولى قبل أن يبدأ رفع الدقة. تبقى قنوات HDR كما هي. يسري من القناة التالية التي تنتقل إليها. وتتبعه برامج الإعادة أيضًا."
 diff --git a/packages/web/src/locales/ca.po b/packages/web/src/locales/ca.po
-index 6a7db76..dabfefb 100644
+index 6a7db7657..dabfefbee 100644
 --- a/packages/web/src/locales/ca.po
 +++ b/packages/web/src/locales/ca.po
 @@ -6466,3 +6466,19 @@ msgstr "El teu historial de visualitzacions i totals."
@@ -3329,7 +3329,7 @@ index 6a7db76..dabfefb 100644
 +msgid "Disk"
 +msgstr "Disc"
 diff --git a/packages/web/src/locales/de.po b/packages/web/src/locales/de.po
-index 6903794..c8798c9 100644
+index 690379448..c8798c90a 100644
 --- a/packages/web/src/locales/de.po
 +++ b/packages/web/src/locales/de.po
 @@ -6544,3 +6544,147 @@ msgstr "Dein Wiedergabeverlauf und deine Gesamtstatistiken."
@@ -3481,7 +3481,7 @@ index 6903794..c8798c9 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Skaliert Live-Sender unter 1080p hoch, ab iOS 26: SD-Sender mit der Super-Resolution des Geräts, 720p mit Lanczos. Ein hochskalierter Sender spielt Dolby Digital Plus Atmos ohne Höhenkanäle, und seine ersten Sekunden können vor dem Hochskalieren laufen. HDR-Sender bleiben, wie sie sind. Gilt ab dem nächsten Sender, den du einschaltest. Catch-up-Sendungen folgen der Einstellung ebenfalls."
 diff --git a/packages/web/src/locales/el.po b/packages/web/src/locales/el.po
-index 929d579..affaba5 100644
+index 929d579fd..affaba5ee 100644
 --- a/packages/web/src/locales/el.po
 +++ b/packages/web/src/locales/el.po
 @@ -6471,3 +6471,147 @@ msgstr "Το ιστορικό παρακολούθησης και τα συνο
@@ -3633,7 +3633,7 @@ index 929d579..affaba5 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Αναβαθμίζει την ανάλυση ζωντανών καναλιών κάτω από 1080p, από το iOS 26: κανάλια SD με την υπερανάλυση της συσκευής, 720p με Lanczos. Ένα αναβαθμισμένο κανάλι παίζει Dolby Digital Plus Atmos χωρίς τα κανάλια ύψους, και τα πρώτα του δευτερόλεπτα μπορεί να παίξουν πριν ξεκινήσει η αναβάθμιση. Τα κανάλια HDR μένουν ως έχουν. Ισχύει από το επόμενο κανάλι που θα επιλέξετε. Τα προγράμματα catch-up το ακολουθούν επίσης."
 diff --git a/packages/web/src/locales/en-GB.po b/packages/web/src/locales/en-GB.po
-index 7766f09..c7f032a 100644
+index 7766f090c..c7f032a51 100644
 --- a/packages/web/src/locales/en-GB.po
 +++ b/packages/web/src/locales/en-GB.po
 @@ -6716,3 +6716,147 @@ msgstr "Your watch history and totals."
@@ -3785,7 +3785,7 @@ index 7766f09..c7f032a 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 diff --git a/packages/web/src/locales/en.po b/packages/web/src/locales/en.po
-index 0141e68..ccd913d 100644
+index 0141e684f..ccd913d51 100644
 --- a/packages/web/src/locales/en.po
 +++ b/packages/web/src/locales/en.po
 @@ -6534,3 +6534,19 @@ msgstr "Your watch history and totals."
@@ -3809,7 +3809,7 @@ index 0141e68..ccd913d 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/es.po b/packages/web/src/locales/es.po
-index 3a58e18..3db264f 100644
+index 3a58e18c2..3db264fe7 100644
 --- a/packages/web/src/locales/es.po
 +++ b/packages/web/src/locales/es.po
 @@ -6565,3 +6565,147 @@ msgstr "Tu historial de visualizaciones y totales."
@@ -3961,7 +3961,7 @@ index 3a58e18..3db264f 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Escala los canales en directo por debajo de 1080p, desde iOS 26: los canales SD con la superresolución del dispositivo, el 720p con Lanczos. Un canal escalado reproduce Dolby Digital Plus Atmos sin sus canales de altura, y sus primeros segundos pueden reproducirse antes de que empiece el escalado. Los canales HDR se quedan como están. Se aplica desde el siguiente canal que sintonices. Los programas de catch-up también lo siguen."
 diff --git a/packages/web/src/locales/fi.po b/packages/web/src/locales/fi.po
-index 60bf403..59a27d5 100644
+index 60bf4036b..59a27d58b 100644
 --- a/packages/web/src/locales/fi.po
 +++ b/packages/web/src/locales/fi.po
 @@ -6465,3 +6465,19 @@ msgstr ""
@@ -3985,7 +3985,7 @@ index 60bf403..59a27d5 100644
 +msgid "Disk"
 +msgstr "Levy"
 diff --git a/packages/web/src/locales/fr.po b/packages/web/src/locales/fr.po
-index c7ea34e..e5fda10 100644
+index c7ea34edf..e5fda10a2 100644
 --- a/packages/web/src/locales/fr.po
 +++ b/packages/web/src/locales/fr.po
 @@ -6617,3 +6617,147 @@ msgstr "Votre historique de visionnage et totaux."
@@ -4137,7 +4137,7 @@ index c7ea34e..e5fda10 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Met à l'échelle les chaînes en direct en dessous de 1080p, à partir d'iOS 26 : les chaînes SD avec la super-résolution de l'appareil, le 720p avec Lanczos. Une chaîne mise à l'échelle lit le Dolby Digital Plus Atmos sans ses canaux de hauteur, et ses premières secondes peuvent passer avant que la mise à l'échelle commence. Les chaînes HDR restent telles quelles. Prend effet à partir de la prochaine chaîne regardée. Les programmes en replay le suivent aussi."
 diff --git a/packages/web/src/locales/he.po b/packages/web/src/locales/he.po
-index 8791a21..07b84ec 100644
+index 8791a2144..07b84eca0 100644
 --- a/packages/web/src/locales/he.po
 +++ b/packages/web/src/locales/he.po
 @@ -6465,3 +6465,19 @@ msgstr "היסטוריית הצפייה והסיכומים שלך."
@@ -4161,7 +4161,7 @@ index 8791a21..07b84ec 100644
 +msgid "Disk"
 +msgstr "דיסק"
 diff --git a/packages/web/src/locales/id.po b/packages/web/src/locales/id.po
-index 7c42d94..7b9a048 100644
+index 7c42d9415..7b9a04849 100644
 --- a/packages/web/src/locales/id.po
 +++ b/packages/web/src/locales/id.po
 @@ -6584,3 +6584,147 @@ msgstr "Riwayat tontonan dan total aktivitas menonton Anda."
@@ -4313,7 +4313,7 @@ index 7c42d94..7b9a048 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Meningkatkan resolusi saluran langsung di bawah 1080p, mulai iOS 26: saluran SD dengan resolusi super perangkat, 720p dengan Lanczos. Saluran yang ditingkatkan memutar Dolby Digital Plus Atmos tanpa kanal ketinggian, dan beberapa detik pertamanya bisa diputar sebelum peningkatan dimulai. Saluran HDR tetap seperti apa adanya. Berlaku mulai saluran berikutnya yang Anda pilih. Program tayangan ulang juga mengikutinya."
 diff --git a/packages/web/src/locales/it.po b/packages/web/src/locales/it.po
-index 429e63d..c651449 100644
+index 429e63d06..c6514499f 100644
 --- a/packages/web/src/locales/it.po
 +++ b/packages/web/src/locales/it.po
 @@ -6465,3 +6465,147 @@ msgstr "Cronologia di visione e totali."
@@ -4465,7 +4465,7 @@ index 429e63d..c651449 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta la risoluzione dei canali in diretta sotto i 1080p, da iOS 26: i canali SD con la super risoluzione del dispositivo, il 720p con Lanczos. Un canale aumentato riproduce il Dolby Digital Plus Atmos senza i canali di altezza, e i primi secondi possono passare prima che inizi l'aumento. I canali HDR restano come sono. Vale dal prossimo canale sintonizzato. Anche i programmi in catch-up lo seguono."
 diff --git a/packages/web/src/locales/ms.po b/packages/web/src/locales/ms.po
-index 92ba8c3..6ca9116 100644
+index 92ba8c38f..6ca91160f 100644
 --- a/packages/web/src/locales/ms.po
 +++ b/packages/web/src/locales/ms.po
 @@ -6465,3 +6465,147 @@ msgstr "Sejarah tontonan dan jumlah anda."
@@ -4617,7 +4617,7 @@ index 92ba8c3..6ca9116 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Meningkatkan resolusi saluran langsung di bawah 1080p, mulai iOS 26: saluran SD dengan resolusi super peranti, 720p dengan Lanczos. Saluran yang ditingkatkan memainkan Dolby Digital Plus Atmos tanpa saluran ketinggian, dan beberapa saat pertamanya mungkin dimainkan sebelum peningkatan bermula. Saluran HDR kekal seperti asal. Berkuat kuasa mulai saluran seterusnya yang anda pilih. Rancangan tonton semula juga mengikutinya."
 diff --git a/packages/web/src/locales/nb.po b/packages/web/src/locales/nb.po
-index d3526d5..bc1c24b 100644
+index d3526d5ca..bc1c24b95 100644
 --- a/packages/web/src/locales/nb.po
 +++ b/packages/web/src/locales/nb.po
 @@ -6535,3 +6535,19 @@ msgstr "Seerhistorikken og totalene dine."
@@ -4641,7 +4641,7 @@ index d3526d5..bc1c24b 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/nl.po b/packages/web/src/locales/nl.po
-index 429f7cd..e1af451 100644
+index 429f7cdb9..e1af45176 100644
 --- a/packages/web/src/locales/nl.po
 +++ b/packages/web/src/locales/nl.po
 @@ -6472,3 +6472,19 @@ msgstr ""
@@ -4665,7 +4665,7 @@ index 429f7cd..e1af451 100644
 +msgid "Disk"
 +msgstr "Schijf"
 diff --git a/packages/web/src/locales/pl.po b/packages/web/src/locales/pl.po
-index 6168c2d..b062751 100644
+index 6168c2d0b..b0627517e 100644
 --- a/packages/web/src/locales/pl.po
 +++ b/packages/web/src/locales/pl.po
 @@ -6471,3 +6471,147 @@ msgstr "Twoja historia oglądania i podsumowania."
@@ -4817,7 +4817,7 @@ index 6168c2d..b062751 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Skaluje w górę kanały na żywo poniżej 1080p, od iOS 26: kanały SD za pomocą superrozdzielczości urządzenia, 720p za pomocą Lanczos. Skalowany kanał odtwarza Dolby Digital Plus Atmos bez kanałów wysokości, a jego pierwsze sekundy mogą się odtworzyć, zanim zacznie się skalowanie. Kanały HDR pozostają bez zmian. Obowiązuje od następnego włączonego kanału. Programy catch-up też za nim podążają."
 diff --git a/packages/web/src/locales/pt-BR.po b/packages/web/src/locales/pt-BR.po
-index 1749c94..7acc925 100644
+index 1749c94c6..7acc925e9 100644
 --- a/packages/web/src/locales/pt-BR.po
 +++ b/packages/web/src/locales/pt-BR.po
 @@ -6465,3 +6465,147 @@ msgstr "Seu histórico de exibição e totais."
@@ -4969,7 +4969,7 @@ index 1749c94..7acc925 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta a resolução de canais ao vivo abaixo de 1080p, a partir do iOS 26: canais SD com a super-resolução do dispositivo, 720p com Lanczos. Um canal aumentado reproduz Dolby Digital Plus Atmos sem os canais de altura, e os primeiros segundos podem tocar antes de o aumento começar. Canais HDR ficam como estão. Vale a partir do próximo canal que você sintonizar. Programas de catch-up também seguem a configuração."
 diff --git a/packages/web/src/locales/pt.po b/packages/web/src/locales/pt.po
-index 0555b3c..9582f1e 100644
+index 0555b3cfe..9582f1ed3 100644
 --- a/packages/web/src/locales/pt.po
 +++ b/packages/web/src/locales/pt.po
 @@ -6603,3 +6603,147 @@ msgstr "O seu histórico e totais."
@@ -5121,7 +5121,7 @@ index 0555b3c..9582f1e 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta a resolução de canais em direto abaixo de 1080p, a partir do iOS 26: canais SD com a super-resolução do dispositivo, 720p com Lanczos. Um canal aumentado reproduz Dolby Digital Plus Atmos sem os canais de altura, e os primeiros segundos podem passar antes de o aumento começar. Canais HDR ficam como estão. Aplica-se a partir do próximo canal que sintonizar. Os programas de catch-up também o seguem."
 diff --git a/packages/web/src/locales/ro.po b/packages/web/src/locales/ro.po
-index ae52c24..7b33f38 100644
+index ae52c2496..7b33f38e8 100644
 --- a/packages/web/src/locales/ro.po
 +++ b/packages/web/src/locales/ro.po
 @@ -6561,3 +6561,147 @@ msgstr "Istoricul tău de vizionare și totalurile."
@@ -5273,7 +5273,7 @@ index ae52c24..7b33f38 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Mărește rezoluția canalelor live sub 1080p, începând cu iOS 26: canalele SD cu super-rezoluția dispozitivului, 720p cu Lanczos. Un canal mărit redă Dolby Digital Plus Atmos fără canalele de înălțime, iar primele secunde pot rula înainte să înceapă mărirea. Canalele HDR rămân cum sunt. Se aplică de la următorul canal pe care îl alegi. Și emisiunile catch-up o urmează."
 diff --git a/packages/web/src/locales/ru.po b/packages/web/src/locales/ru.po
-index ce4e2c7..e3bc265 100644
+index ce4e2c7ed..e3bc26503 100644
 --- a/packages/web/src/locales/ru.po
 +++ b/packages/web/src/locales/ru.po
 @@ -6470,3 +6470,19 @@ msgstr ""
@@ -5297,7 +5297,7 @@ index ce4e2c7..e3bc265 100644
 +msgid "Disk"
 +msgstr "Диск"
 diff --git a/packages/web/src/locales/sl.po b/packages/web/src/locales/sl.po
-index a0d3f82..ad83f0e 100644
+index a0d3f822e..ad83f0ecf 100644
 --- a/packages/web/src/locales/sl.po
 +++ b/packages/web/src/locales/sl.po
 @@ -6464,3 +6464,19 @@ msgstr ""
@@ -5321,7 +5321,7 @@ index a0d3f82..ad83f0e 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/sv.po b/packages/web/src/locales/sv.po
-index fa2db95..5411876 100644
+index fa2db958e..541187638 100644
 --- a/packages/web/src/locales/sv.po
 +++ b/packages/web/src/locales/sv.po
 @@ -6465,3 +6465,19 @@ msgstr "Din visningshistorik och statistik."
@@ -5345,7 +5345,7 @@ index fa2db95..5411876 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/tr.po b/packages/web/src/locales/tr.po
-index a2c432e..7db9e36 100644
+index a2c432e85..7db9e368c 100644
 --- a/packages/web/src/locales/tr.po
 +++ b/packages/web/src/locales/tr.po
 @@ -6613,3 +6613,147 @@ msgstr "İzleme geçmişin ve toplamların."
@@ -5497,7 +5497,7 @@ index a2c432e..7db9e36 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "1080p'nin altındaki canlı kanalları iOS 26'dan itibaren ölçekler: SD kanalları cihazın süper çözünürlüğüyle, 720p'yi Lanczos ile. Ölçeklenen bir kanal Dolby Digital Plus Atmos'u yükseklik kanalları olmadan oynatır ve ilk saniyeleri ölçekleme başlamadan oynayabilir. HDR kanallar olduğu gibi kalır. Açtığınız bir sonraki kanaldan itibaren geçerli olur. Catch-up programları da bu ayarı izler."
 diff --git a/packages/web/src/locales/vi.po b/packages/web/src/locales/vi.po
-index 59c31b3..0d2ae19 100644
+index 59c31b3cf..0d2ae19c9 100644
 --- a/packages/web/src/locales/vi.po
 +++ b/packages/web/src/locales/vi.po
 @@ -6499,3 +6499,19 @@ msgstr ""
@@ -5521,7 +5521,7 @@ index 59c31b3..0d2ae19 100644
 +msgid "Disk"
 +msgstr "Ổ đĩa"
 diff --git a/packages/web/src/locales/zh-Hans.po b/packages/web/src/locales/zh-Hans.po
-index 3348bf9..5b59903 100644
+index 3348bf954..5b59903dd 100644
 --- a/packages/web/src/locales/zh-Hans.po
 +++ b/packages/web/src/locales/zh-Hans.po
 @@ -6622,3 +6622,147 @@ msgstr "你的观看历史和统计数据。"
@@ -5673,7 +5673,7 @@ index 3348bf9..5b59903 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "从 iOS 26 起，提升 1080p 以下直播频道的画质：SD 频道使用设备的超分辨率，720p 使用 Lanczos。提升画质的频道播放 Dolby Digital Plus Atmos 时不含高度声道，开头几秒可能在提升开始前播放。HDR 频道保持原样。从你切换到的下一个频道开始生效。回看节目也遵循此设置。"
 diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
-index 6786a1a..a947913 100644
+index 6786a1a6d..a947913b6 100644
 --- a/packages/web/src/styles.css
 +++ b/packages/web/src/styles.css
 @@ -506,6 +506,140 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)

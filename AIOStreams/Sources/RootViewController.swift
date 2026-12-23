@@ -71,23 +71,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         configuration.applicationNameForUserAgent = "AIOStreams-iOS/\(AppInfo.version)"
         configuration.websiteDataStore = .default()
         bridge.install(into: configuration.userContentController)
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: LaunchLogo.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-        )
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: FullBleedWebView.columnStyle, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-        )
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: Haptics.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-        )
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: FullBleedWebView.noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-        )
-        if let seed = DemoMode.storageScript {
-            configuration.userContentController.addUserScript(
-                WKUserScript(source: seed, injectionTime: .atDocumentStart, forMainFrameOnly: true)
-            )
-        }
+        installScripts(configuration.userContentController)
 
         let webView = FullBleedWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
@@ -197,7 +181,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         DownloadQueue.shared.send = { [weak self] message in self?.bridge.send(message) }
         bridge.onMessage = { [weak self] type, message in self?.handle(type, message) }
         EngineHost.shared.send = { [weak self] json in self?.bridge.send(json: json) }
-        webView.load(URLRequest(url: DemoMode.startURL ?? WebAssets.startURL))
+        loadPage(DemoMode.startURL ?? WebAssets.startURL)
         stuckTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkStuck() }
         }
@@ -283,7 +267,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) { [weak self] in
             guard let self else { return }
             player?.pageLoading()
-            webView.load(URLRequest(url: WebAssets.startURL))
+            loadPage(WebAssets.startURL)
         }
     }
 
@@ -457,7 +441,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         case "save-file":
             saveFile(name: message["name"] as? String ?? "file.txt", text: message["text"] as? String ?? "")
         case "restart":
-            webView.reload()
+            reloadPage()
         case "log":
             let level = message["level"] as? String
             let text = message["message"] as? String ?? ""
@@ -627,6 +611,41 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         // On the player's page, the page opens the title again as it loads.
         let path = webView.url?.path ?? ""
         player?.pageLoading(reopens: path.hasPrefix("/play/") && !path.hasPrefix("/play/trailer/"))
+        reloadPage()
+    }
+
+    /**
+     * The scripts the page gets as it loads, the bridge's built afresh, so its facts are read for each load: the
+     * page's Time format on Automatic follows the clock's 12- or 24-hour choice (`hours24`), which can change in
+     * Settings while the app runs. WebKit can't replace one user script, so all go and come back in order.
+     */
+    private func installScripts(_ controller: WKUserContentController) {
+        controller.removeAllUserScripts()
+        controller.addUserScript(bridge.userScript())
+        controller.addUserScript(
+            WKUserScript(source: LaunchLogo.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        controller.addUserScript(
+            WKUserScript(source: FullBleedWebView.columnStyle, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        controller.addUserScript(
+            WKUserScript(source: Haptics.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        controller.addUserScript(
+            WKUserScript(source: FullBleedWebView.noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
+        if let seed = DemoMode.storageScript {
+            controller.addUserScript(WKUserScript(source: seed, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+    }
+
+    private func loadPage(_ url: URL) {
+        installScripts(webView.configuration.userContentController)
+        webView.load(URLRequest(url: url))
+    }
+
+    private func reloadPage() {
+        installScripts(webView.configuration.userContentController)
         webView.reload()
     }
 

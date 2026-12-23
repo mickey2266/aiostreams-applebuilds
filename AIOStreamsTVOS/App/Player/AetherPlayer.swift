@@ -687,7 +687,7 @@ final class AetherPlayer {
         // Remote IO's undocumented media clock (property 2024), which the engine leaves unset unless asked since #1377,
         // and compiles only with the BitstreamMediaClock trait (AetherHost/Package.swift) since #1384. Eight channels need it;
         // stereo would get the HDMI clock without it from a silent Atmos clip, about two seconds later. It's
-        // on for this test build, as a Samsung HW-Q990F needed it to lock on the first play after a restart.
+        // on for passthrough, as a Samsung HW-Q990F needed it to lock on the first play after a restart.
         options.audioBitstreamMediaClock = passthrough
         options.audioShaping = shaping
         options.audioDelaySeconds = settings.audioDelayMs / 1000
@@ -1346,6 +1346,10 @@ final class AetherPlayer {
         queued = nil
         let wasPlaying = current != nil && !ended
         if wasPlaying { keepLastVideo(ending: "stopped") }
+        if wasPlaying {
+            EngineLogBook.note(String(format: "[player] stopped: the page was told %.1f s, the clock read %.1f s",
+                                      shownSeconds, engine.clock.currentTime))
+        }
         endLineWatch()
         current = nil
         ended = true
@@ -1733,7 +1737,8 @@ final class AetherPlayer {
         guard let began = seekBegan else { return }
         seekBegan = nil
         let took = (ProcessInfo.processInfo.systemUptime - began) * 1000
-        EngineLogBook.note(String(format: "[player] seek to %.1f s took %.0f ms", seekTarget, took))
+        EngineLogBook.note(String(format: "[player] seek to %.1f s took %.0f ms; clock at %.1f s", seekTarget, took,
+                                  engine.clock.currentTime))
     }
 
     func seek(_ positionMs: Double) {

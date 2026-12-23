@@ -636,11 +636,25 @@ again.
   and sends it again when the setting changes.
 - **Top Shelf**, in a Home screen card of its own after the Home card in the settings, a setting
   of the Apple TV app's own for this Apple TV, picks how it shows them: as **Thumbnails**, each title's landscape picture (the
-  default), as **Posters**, each movie's or show's poster (an episode shows its show's), or Off, which
-  leaves the Top Shelf image. The page sends the choice with the list (`shelf` on `watch-next`, and
+  default), as **Posters**, each movie's or show's poster (an episode shows its show's), as a **Carousel**,
+  or Off, which leaves the Top Shelf image. The page sends the choice with the list (`shelf` on `watch-next`, and
   each title's `poster`, `patches/web/0104-tvos-top-shelf-setting.patch`).
+- **Carousel** shows the same titles full screen, as the TV app shows its own (`TVTopShelfCarouselContent`,
+  `.details` style, which lays no button over the picture), in the list's order. The app draws each title's picture itself, as NuvioTVOS does
+  (`App/Support/TopShelfCarousel.swift`): the movie's or show's backdrop without its title, darkened toward the
+  left, with the title's logo at the same place on every one (120 points from the left, centred a quarter of
+  the way down), or its name in large type without a logo; never an episode's still. It draws them at 3840 by
+  2160 into a `Carousel` folder in each App Group container, named after what they're drawn from, and the
+  extension shows them; until a picture is drawn, the landscape poster stands in.
+  A picture that couldn't be fetched is tried again with the next list and when the app is next opened, and
+  setting the Top Shelf to something else takes the pictures away. With "Blur episodes you haven't started" on,
+  such an episode's name and overview stay out of the list. Focused in the shelf, the
+  title shows the row it's from and the episode (`Continue watching · S1 E3`), its overview and running time.
+  The page sends each title's `backdrop`, `logo`
+  and landscape poster `art`, and its overview as `description` (`patches/web/0181-tvos-top-shelf-carousel.patch`).
 - Selecting a title opens its page in the app (`aiostreams://item/…`); Play plays it, from where it
-  stopped (`aiostreams://play/…`).
+  stopped (`aiostreams://play/…`). The carousel has a button for each:
+  Play, and More Info for the title's page.
 - The list is as of the app's last run: the page asks the server again a couple of seconds after
   the app leaves the screen, and the app stays awake that long.
 - With nothing to show, or no list from the app where the extension can read it (the app not yet

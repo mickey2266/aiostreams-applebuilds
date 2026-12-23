@@ -85,6 +85,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         endBackgroundTask()
+        TopShelf.appWillEnterForeground()
     }
 
     private func endBackgroundTask() {

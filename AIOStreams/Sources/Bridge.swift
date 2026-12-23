@@ -14,11 +14,12 @@ final class Bridge: NSObject {
 
     func install(into controller: WKUserContentController) {
         controller.add(WeakHandler(self), name: Self.handlerName)
-        controller.addUserScript(WKUserScript(
-            source: Self.script(),
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        ))
+    }
+
+    /// The bridge's script, built afresh for each page load (RootViewController's `installScripts`): its facts
+    /// are read as it's built, and the clock's 12- or 24-hour choice (`hours24`) can change while the app runs.
+    func userScript() -> WKUserScript {
+        WKUserScript(source: Self.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
     func pageLoading() {
