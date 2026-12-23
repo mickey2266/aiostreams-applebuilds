@@ -5,14 +5,15 @@ import UIKit
  * keyboard embedded over the page (not presented over it) for as long as the Search page shows, so
  * the page's results update beneath it as each letter is typed.
  *
- * The linear keyboard runs in one row in the page's space beside the sidebar, as Tubi's does; the sidebar
- * keeps the screen's whole height. The page's content goes below the keys (`layout`, then the bridge's
+ * tvOS has two, and which one it draws (Settings → General → Keyboard; always the grid with an IR remote) can't be
+ * chosen or asked, only measured (`layout`):
+ * - The linear one runs in one row across the top, beside the page's sidebar, as Tubi's does, or under its top bar.
+ *   The page's content goes below the keys, which scroll up with it (`setKeys`).
+ * - The grid one is a block of keys down one side, next to the sidebar or under the top bar. The page's content goes
+ *   beside it.
+ * Each is laid out in a space of its own (MainViewController's `searchFrame`), so the last one drawn is remembered
+ * (`KeyboardMemory`), and the screen is built again when tvOS draws the other. The page makes the room (RendererBridge's
  * `searchKeys`).
- *
- * The grid keyboard (Settings → General → Keyboard, and always with an IR remote) isn't laid out for
- * here yet: once tvOS draws it, `layout` says `.grid`, the keys close, and the page's own field stays, which
- * opens the renderer's keyboard on OK (`KeyboardMemory` keeps that for the next visit). Which one tvOS draws
- * can't be chosen or asked, only measured.
  *
  * What's typed goes straight into the page's field (`onChange`); a term the page puts there itself
  * comes back with `setText`, without going to the page again.
@@ -22,14 +23,16 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     enum Layout: Equatable {
         /// The keys across the top: where they end, from the screen's top, in points.
         case linear(bottom: CGFloat)
-        case grid
+        /// The block of keys with the search field over it, on the screen, in points.
+        case grid(CGRect)
     }
 
     /// What to embed, over the page, at the screen's size.
     let controller: UIViewController
     private let search: UISearchController
     private let container: EmbeddedSearch
-    private var text: String
+    /// What's in the field.
+    private(set) var text: String
     private let onChange: (String) -> Void
 
     /// Which keyboard tvOS drew, and where it ends; called as it changes.
@@ -96,25 +99,56 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         search.searchBar.text = value
     }
 
+    /// The keys show; not while the page's sidebar, or a menu, has the remote and opens over where they are.
+    private(set) var keysShown = true
+    /// How far up the keys are, in points: the linear ones scroll with the page.
+    private(set) var keysUp: CGFloat = 0
     /**
-     * The keys gone, while the page's sidebar has the remote and opens over where they are, and back. They stay as
-     * they are while its results have it, as Tubi's do. tvOS draws its keyboard (`UIKeyboard`) in the app's own
-     * window but outside the container, so that view is found in the window and faded with it, and put back as the
-     * keys come back and as the screen closes, as the next keyboard is drawn in it too.
+     * The page is scrolled down as the keys open, on the way back from a title: they're not seen until they have gone
+     * where the page is. Barely there rather than hidden, as tvOS lays them out and `measure` reads them meanwhile.
      */
-    func setKeysShown(_ shown: Bool, animated: Bool = true) {
-        let found = keyboardHosts()
-        for host in found where !faded.contains(where: { $0 === host }) { faded.append(host) }
-        faded.removeAll { $0.window == nil && $0.superview == nil }
-        let alpha: CGFloat = shown ? 1 : 0
-        let views: [UIView] = [container.view] + faded
-        let change = { for each in views { each.alpha = alpha } }
-        if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
-        if shown { faded.removeAll() }
+    private(set) var keysVeiled = false
+
+    func veilKeys() {
+        keysVeiled = true
+        placeKeys()
     }
 
-    /// Faded keyboard views, to put back.
-    private var faded: [UIView] = []
+    /**
+     * Shows or fades the keys, and moves them up with the page. tvOS draws its keyboard (`UIKeyboard`) in the app's own
+     * window but outside the container, so that view is found in the window and goes with it, and is put back as the
+     * screen closes, as the next keyboard is drawn in it too.
+     */
+    func setKeys(shown: Bool, up: CGFloat, animated: Bool = true) {
+        let moves = keysUp != up || keysVeiled
+        guard moves || keysShown != shown else { return }
+        keysShown = shown
+        keysUp = up
+        keysVeiled = false
+        guard animated else { return placeKeys() }
+        UIView.animate(withDuration: moves ? 0.25 : 0.2, delay: 0, options: .curveEaseOut) { self.placeKeys() }
+    }
+
+    /// The page scrolled: the keys at once where it now is.
+    func scrollKeys(up: CGFloat) {
+        guard up != keysUp else { return }
+        keysUp = up
+        placeKeys()
+    }
+
+    private func placeKeys() {
+        for host in keyboardHosts() where !placed.contains(where: { $0 === host }) { placed.append(host) }
+        placed.removeAll { $0.window == nil && $0.superview == nil }
+        let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
+        let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
+        for each in [container.view] + placed {
+            each.alpha = alpha
+            each.transform = transform
+        }
+    }
+
+    /// The keyboard views faded or moved, to put back.
+    private var placed: [UIView] = []
 
     /**
      * tvOS's keyboard views in the window, each up to the last view above it that doesn't hold the container (the
@@ -151,7 +185,13 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     func close() {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
         focusWatch = nil
-        setKeysShown(true, animated: false)
+        keysShown = true
+        keysUp = 0
+        keysVeiled = false
+        placeKeys()
+        placed.removeAll()
+        for line in hiddenLines.allObjects { line.isHidden = false }
+        hiddenLines.removeAllObjects()
         search.searchBar.resignFirstResponder()
         search.isActive = false
         container.view.endEditing(true)
@@ -188,12 +228,17 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
      * Which keyboard tvOS drew, read from its views: a view of tvOS's
      * keyboard taller than 320 pt and narrower than 900 pt is the grid, a wide, short one the linear. For
      * the linear, where its row ends: the lowest of its keyboard views and the search field above them,
-     * with the hairline tvOS draws under the row, so the page starts clear of it. In the screen's points.
+     * with the hairline tvOS draws under the row, so the page starts clear of it. For the grid, the narrowest of its
+     * tall views, the keys themselves rather than a view around them, with the search field's row over them
+     * (`withField`). In the screen's points.
      */
     private func measure() {
-        guard let window = container.view.window else { return }
+        // Where they are while scrolled up isn't where they go.
+        guard keysUp == 0, let window = container.view.window else { return }
+        // tvOS's view for them may have come since.
+        if keysVeiled || !keysShown { placeKeys() }
         let screen: UIView = window
-        var grid = false
+        var keys: CGRect?
         var linear = false
         var bottom: CGFloat = 0
         func look(_ view: UIView) {
@@ -203,7 +248,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
             if name.contains("Keyboard") {
                 let size = view.bounds.size
                 if size.height > 320, size.width > 200, size.width < 900 {
-                    grid = true
+                    if size.width < keys?.width ?? .infinity { keys = frame }
                 } else if size.width > 400, size.height > 40, size.height <= 320, frame.minY < screen.bounds.midY {
                     linear = true
                     bottom = max(bottom, frame.maxY)
@@ -214,10 +259,18 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
             for subview in view.subviews { look(subview) }
         }
         // The keyboard may be drawn in a window of its own.
-        for each in window.windowScene?.windows ?? [window] { look(each) }
+        let windows = window.windowScene?.windows ?? [window]
+        for each in windows { look(each) }
         let now: Layout
-        if grid {
-            now = .grid
+        if let keys {
+            // Mid-way through being drawn, off the screen.
+            guard screen.bounds.contains(CGPoint(x: keys.midX, y: keys.midY)) else { return }
+            let block = withField(keys, in: windows, on: screen)
+            hideLines(past: block, on: screen)
+            // A point or two either way is the same place.
+            if case let .grid(was)? = current, abs(was.minX - block.minX) <= 2, abs(was.maxX - block.maxX) <= 2,
+               abs(was.minY - block.minY) <= 2, abs(was.maxY - block.maxY) <= 2 { return }
+            now = .grid(block)
         } else if linear, bottom > 0 {
             // Below the hairline under the row.
             now = .linear(bottom: (bottom + Self.belowRow).rounded())
@@ -227,6 +280,53 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         guard now != current else { return }
         current = now
         layout(now)
+    }
+
+    /**
+     * The grid's keys with the search field's row above them: its glyph, its text and "Hold to dictate", which ran
+     * about 50 pt past the keys' right edge in photos of the TV, where its label isn't found among the views.
+     */
+    private func withField(_ keys: CGRect, in windows: [UIWindow], on screen: UIView) -> CGRect {
+        var drawn = keys
+        func look(_ view: UIView, inField: Bool) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            let name = String(describing: type(of: view))
+            let within = inField || name.contains("SearchBar") || name.contains("SearchField") || name.contains("TextField")
+            if within, view is UILabel || view is UIImageView {
+                let frame = view.convert(view.bounds, to: screen)
+                if frame.width > 0, frame.height > 0, frame.maxY <= keys.minY + 8,
+                   frame.maxX > keys.minX - 120, frame.maxX < keys.maxX + 160 {
+                    drawn = drawn.union(frame)
+                }
+            }
+            for subview in view.subviews { look(subview, inField: within) }
+        }
+        for each in windows { look(each, inField: false) }
+        let right = min(max(drawn.maxX, keys.maxX + Self.hintOverhang), screen.bounds.maxX)
+        return CGRect(x: drawn.minX, y: drawn.minY, width: right - drawn.minX, height: drawn.height).integral
+    }
+
+    /// How far the grid's "Hold to dictate" runs past its keys.
+    private static let hintOverhang: CGFloat = 56
+
+    /// tvOS's thin lines hidden while the grid keyboard shows, put back as it goes.
+    private let hiddenLines = NSHashTable<UIView>.weakObjects()
+
+    /// The search field's underline runs the whole width of the grid keyboard's space, out over the page beside it.
+    private func hideLines(past block: CGRect, on screen: UIView) {
+        func look(_ view: UIView) {
+            guard !view.isHidden else { return }
+            let frame = view.convert(view.bounds, to: screen)
+            if frame.height > 0, frame.height <= 3, frame.width >= 40, !(view is UILabel),
+               frame.maxX > block.maxX + 1 || frame.minX < block.minX - 40 {
+                view.isHidden = true
+                hiddenLines.add(view)
+                return
+            }
+            for subview in view.subviews { look(subview) }
+        }
+        look(container.view)
+        for host in keyboardHosts() { look(host) }
     }
 
     /// Room below the keys' row for tvOS's hairline under it.
@@ -258,11 +358,35 @@ private final class SeeThrough: UIViewController {
     }
 }
 
-/// Which keyboard tvOS drew on the Search page last: the grid one isn't embedded, so the next visit doesn't try.
+/// What tvOS drew on the Search page last, which the next visit starts from.
 enum KeyboardMemory {
     private static let gridKey = "keyboard.gridLayout.v7"
     static var grid: Bool {
         get { UserDefaults.standard.bool(forKey: gridKey) }
         set { UserDefaults.standard.set(newValue, forKey: gridKey) }
+    }
+
+    /**
+     * How far into its space tvOS draws the grid keyboard's block, from the side the page's navigation is on, so the
+     * space can be put where the block lands beside the navigation. 190 pt from the left as first measured, on the
+     * WebKit app's keyboard over the page.
+     */
+    static func gridInset(rtl: Bool) -> CGFloat {
+        CGFloat(UserDefaults.standard.object(forKey: insetKey(rtl)) as? Double ?? 190)
+    }
+
+    static func setGridInset(_ inset: CGFloat, rtl: Bool) {
+        UserDefaults.standard.set(Double(inset), forKey: insetKey(rtl))
+    }
+
+    private static func insetKey(_ rtl: Bool) -> String { rtl ? "keyboard.gridInset.rtl.v8" : "keyboard.gridInset.v8" }
+
+    /**
+     * tvOS has told focus of a move between the grid keyboard's keys, as it does of the linear's. Until it has, a click
+     * with no move after it can't be told from one with (MainViewController's `awaitEdge`).
+     */
+    static var gridReportsMoves: Bool {
+        get { UserDefaults.standard.bool(forKey: "keyboard.gridReportsMoves.v8") }
+        set { UserDefaults.standard.set(newValue, forKey: "keyboard.gridReportsMoves.v8") }
     }
 }

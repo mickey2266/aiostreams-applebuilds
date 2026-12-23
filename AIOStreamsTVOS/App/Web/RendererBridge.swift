@@ -62,6 +62,8 @@ enum RendererBridge {
    */
   var framed = false;
   var heldMessages = null;
+  /** When Back last came: over the Search page's keys, it's what takes focus to the page's navigation. */
+  var backAt = -1000;
   function flush() {
     var messages = heldMessages;
     heldMessages = null;
@@ -85,6 +87,7 @@ enum RendererBridge {
   // The app's messages for the page.
   Object.defineProperty(window, '__aioReceive', {
     value: function (message) {
+      if (message && message.type === 'back') backAt = performance.now();
       listeners.forEach(function (listener) {
         try {
           listener(message);
@@ -303,6 +306,8 @@ enum RendererBridge {
    * - A swipe's arrows are told from a click's (`swiping`), which the app says with each (`arrow`).
    */
   var NAV_SIDE = '[data-ui="tv-rail"], [data-ui="sidebar"], [data-ui="corner-menu"]';
+  /** The navigation across the top. */
+  var TOP_NAV = '[data-ui="top-tabs"]';
   var OWN_KEYS =
     '[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=slider], [role=combobox], ' +
     'input, textarea, select, [contenteditable=""], [contenteditable=true], [data-ui="player-controls"]';
@@ -322,8 +327,8 @@ enum RendererBridge {
     return !!el && el.isConnected && el.getClientRects().length > 0;
   }
   /** Where the navigation is entered: its own entry for the page, the page a link came from, or its first. */
-  function navEntry() {
-    var nav = Array.prototype.find.call(document.querySelectorAll(NAV_SIDE), shownEl);
+  function navEntry(which) {
+    var nav = Array.prototype.find.call(document.querySelectorAll(which || NAV_SIDE), shownEl);
     if (!nav) return null;
     var named = nav.dataset.navEnter && nav.querySelector(nav.dataset.navEnter);
     if (shownEl(named)) return named;
@@ -384,6 +389,8 @@ enum RendererBridge {
         focusNav(card);
         return;
       }
+      // With the grid keyboard beside the results, that way lie its keys (the search part below).
+      if (event.key === towardKeys()) return;
       if (event.key === towardNav() && inRow(el) && startsGridLine(el)) {
         var to = navEntry();
         if (!to) return;
@@ -479,14 +486,16 @@ enum RendererBridge {
   );
 
   /*
-   * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's linear search keyboard embedded over
-   * the page while the Search page shows, beside the sidebar, which keeps the screen's whole height. The keys type into
-   * the page's field (`input`). The app says where the keys end (`searchKeys`), and the page's content goes below
-   * them, its title and own field hidden, as the keys and their field stand for them, in a style that comes after a
-   * theme's. The page's content is masked out above the keys' bottom (a gradient mask, which the renderer draws; it
-   * has no clip-path), so nothing scrolled up shows under them, and the page's own background, artwork included,
-   * shows behind the keys.
-   * With the top tabs, and with tvOS's grid keyboard, the page keeps its own field, which opens the renderer's keyboard.
+   * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's search keyboard embedded over the page
+   * while the Search page shows. The keys type into the page's field (`input`), and its title and own field are hidden,
+   * as the keys and their field stand for them, in a style that comes after a theme's.
+   * - The linear keyboard runs across the top: beside the sidebar, which keeps the screen's whole height, or under the
+   *   top bar. The page's content goes below the keys, and they scroll up with it (`tellScroll`).
+   * - The grid keyboard is a column down the side: next to the sidebar, or under the top bar at the page's left. The
+   *   page's content goes beside the keys, in fewer columns, and scrolls beside them. It's masked out where they are (a
+   *   gradient mask, which the renderer draws; it has no clip-path), so no row sliding along shows under them.
+   * The page says where its navigation leaves room (`searchPlace`), and the app where tvOS drew the keys
+   * (`searchKeys`). The page's own background, artwork included, shows behind the keys.
    */
   var NOT_TEXT = ['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file', 'image', 'hidden'];
   function isTextField(el) {
@@ -504,32 +513,40 @@ enum RendererBridge {
   }
 
   var searchScreen = null;
-  /** The app gave the keys up for this visit (tvOS drew its grid keyboard): the page's own field until Search is left. */
+  /** The app gave the keys up for this visit: the page's own field until Search is left. */
   var keysOff = false;
   var SEARCH_FIELD_TRIES = 40;
   var SEARCH_FIELD_WAIT = 50;
   var KEYS_PAGE_BODY = '[data-page="search"]:not([inert]) [data-ui="page-body"]';
-  var KEYS_PAGE = 'html[data-tvos-keys] ' + KEYS_PAGE_BODY;
   /*
-   * Where the keys ended last time, in the page's pixels, or 'grid' if tvOS drew its grid keyboard instead: the page
-   * makes room for the keys as soon as it asks for them, not once the app has measured them, which took a couple of
-   * seconds with the page's own field showing meanwhile.
+   * Where the keys were last time, in the page's pixels: the page makes room for them as soon as it asks for them, not
+   * once the app has measured them, which took a couple of seconds with the page's own field showing meanwhile. Kept
+   * for each kind of navigation, as the keys go elsewhere with each.
    */
   var KEYS_SAVED = 'aiostreams-tvos-keys-bottom';
   /** How long the room is kept without the app's keys coming: then the page's own field shows again. */
   var KEYS_WAIT = 3000;
   var keysWait = null;
+  function keysSavedAs() {
+    return KEYS_SAVED + (topNav() ? '-top' : '');
+  }
   function savedKeys() {
     try {
-      return localStorage.getItem(KEYS_SAVED);
+      var saved = JSON.parse(localStorage.getItem(keysSavedAs()));
+      // A number is the linear keys' bottom, as builds before the grid keyboard kept it.
+      if (typeof saved === 'number') return { layout: 'linear', bottom: saved };
+      return saved && (saved.layout === 'linear' || saved.layout === 'grid') ? saved : null;
     } catch (error) {
       return null;
     }
   }
-  function saveKeys(value) {
+  function saveKeys(room) {
     try {
-      localStorage.setItem(KEYS_SAVED, String(value));
+      localStorage.setItem(keysSavedAs(), JSON.stringify(room));
     } catch (error) {}
+  }
+  function topNav() {
+    return Array.prototype.find.call(document.querySelectorAll(TOP_NAV), shownEl) || null;
   }
   function onSearchPage() {
     return location.hash.slice(1).split('?')[0] === '/search';
@@ -541,59 +558,201 @@ enum RendererBridge {
     return box && (isTextField(box) ? box : box.querySelector('input'));
   }
   /**
-   * Where the Search page's content starts, beside the sidebar, in the page's pixels: the keys start there. Read from
-   * where it is on screen, and never left of the sidebar's right edge: the renderer gives offsetLeft from the page's own
-   * box, not the screen, which put the keys over the sidebar. Coming back from a title page the page slides in, so the
-   * reads repeat until two agree (`openSearchScreen`).
+   * Where the page's navigation leaves room for the keys, in the page's pixels: from its left and right, beside a
+   * sidebar, and from its top, under a top bar (0 with a sidebar). Read from where things are on screen, and never
+   * under the sidebar: the renderer gives offsetLeft from the page's own box, not the screen, which put the keys over
+   * the sidebar. Coming back from a title page the page slides in, so the reads repeat until two agree
+   * (`openSearchScreen`).
    */
-  function searchLeft() {
+  function searchPlace() {
+    var place = { nav: 'side', rtl: rtl(), left: 0, right: 0, top: 0, pageWidth: window.innerWidth };
     var body = document.querySelector(KEYS_PAGE_BODY);
-    if (!body) return 0;
+    if (!body) return place;
     var left = body.getBoundingClientRect().left;
-    try {
-      left += parseFloat(getComputedStyle(body).paddingLeft) || 0;
-    } catch (error) {}
-    var rail = document.querySelector('[data-ui="tv-rail"]');
-    if (rail) {
-      var edge = rail.getBoundingClientRect();
-      if (edge.width > 0) left = Math.max(left, edge.right);
+    // Beside the grid keyboard the padding is the room the bridge makes for it.
+    if (keysLayout !== 'grid') {
+      try {
+        left += parseFloat(getComputedStyle(body).paddingLeft) || 0;
+      } catch (error) {}
     }
-    return Math.round(Math.max(0, left));
+    var right = 0;
+    var bar = topNav();
+    if (bar) {
+      place.nav = 'top';
+      // It scrolls with the page.
+      place.top = Math.round(bar.getBoundingClientRect().bottom + (window.scrollY || 0));
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ui="tv-rail"], [data-ui="corner-menu"]'), function (side) {
+      // A docked rail's own box is as wide as it opens to; the sidebar around it is what it takes of the page.
+      var edge = (side.closest('[data-ui="sidebar"]') || side).getBoundingClientRect();
+      if (!edge.width) return;
+      if (edge.left + edge.width / 2 < window.innerWidth / 2) left = Math.max(left, edge.right);
+      else right = Math.max(right, window.innerWidth - edge.left);
+    });
+    place.left = Math.round(Math.max(0, left));
+    place.right = Math.round(Math.max(0, right));
+    return place;
   }
-  // The keys have the remote, so the page's focus leaves its sidebar, which stays open while it holds focus.
-  function leaveSidebar() {
+  // The keys have the remote, so the page's focus leaves its navigation (a sidebar stays open while it holds focus)
+  // and its own field, which the keys stand for.
+  function leaveNav() {
     var active = document.activeElement;
-    if (active && active.closest && active.closest(NAV_SIDE)) active.blur();
+    if (!active || !active.closest) return;
+    if (active === searchScreen || active.closest(NAV_SIDE) || active.closest(TOP_NAV)) active.blur();
   }
   /*
-   * Where the remote is on the Search page while the keys show: 'keys', 'results' (Down from the keys: the keys
-   * stay) or 'sidebar' (Left from their first key, or Left from the results: the keys fade). Up from the results'
-   * top row, Right from the sidebar, or Back from either gives it back to the keys.
+   * Where the remote is on the Search page while the keys show:
+   * - 'keys';
+   * - 'results' (Down from the linear keys, or across from the grid's last column): the keys stay, the linear ones
+   *   scrolling with the page;
+   * - 'sidebar' (toward it from the keys' first key, or from the results beside it): the keys fade, as it opens over them;
+   * - 'tabs' (Up from the keys, or from the results beside the grid): the keys stay;
+   * - 'cover', a menu or dialog over the page: the keys, which tvOS draws over the whole page, fade.
+   * Up from the results' top row (linear) or toward the keys from their first column (grid), away from the sidebar, Down
+   * from the tabs, or Back from the results or the sidebar gives it back to the keys, and the page goes to its top,
+   * where they are. Away from a sidebar the results opened goes back to them instead.
    */
   var pageFocus = 'keys';
+  var COVERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+  /** 'linear' or 'grid' while the keys show or are coming, and which side the grid's are on. */
+  var keysLayout = null;
+  var keysSide = 'left';
+  /** The app has said where the keys are, so they're on screen. */
+  var keysDrawn = false;
+  /** The page came by Back: focus goes back to the result it left, which takes the remote once the keys are drawn. */
+  var cameBack = false;
+  var returning = false;
+  /** What had the remote as the sidebar opened. */
+  var sideFrom = 'keys';
   function setPageFocus(where) {
     if (pageFocus === where) return;
+    if (where === 'sidebar') sideFrom = pageFocus;
     pageFocus = where;
-    post({ type: 'tvos-search-owner', owner: where });
+    returning = false;
+    toTop++;
+    scrolledUp = scrolledBy();
+    post({ type: 'tvos-search-owner', owner: where, up: scrolledUp, pageWidth: window.innerWidth });
+  }
+  /** Goes up as a scroll to the top starts or is given up. */
+  var toTop = 0;
+  /** The page to its top, where the linear keys are, as the app slides them back there. */
+  function scrollToTop() {
+    var turn = ++toTop;
+    var from = window.scrollY || 0;
+    var start = performance.now();
+    (function step() {
+      if (turn !== toTop || !from) return;
+      var t = Math.min(1, (performance.now() - start) / 250);
+      window.scrollTo(0, Math.round(from * Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    })();
   }
   function searchToKeys() {
-    leaveSidebar();
-    // No focus ring left on a result behind the keys.
+    leaveNav();
+    // No focus ring left on a result.
     var active = document.activeElement;
     if (active && active !== document.body && active.closest && active.closest('[data-page="search"]')) active.blur();
+    // The way back out of the sidebar is the keys, not the poster it was once entered from.
+    leftFrom = null;
+    returning = false;
     pageFocus = 'keys';
-    post({ type: 'tvos-search-owner', owner: 'keys' });
+    // With the page's term, which a recent search picked there changes.
+    post({ type: 'tvos-search-owner', owner: 'keys', value: searchScreen ? searchScreen.value : undefined });
+    if (keysLayout !== 'grid') scrollToTop();
+  }
+  /** Back from a title, on the result that led to it: the remote is its, and the page at its top where it fits there. */
+  function landBack(el) {
+    setPageFocus('results');
+    keepAtTop(el);
+    if (atTopFor === el) scrollToTop();
+  }
+  /** The first of what the search finds takes focus, once it's there, unless something else has by then. */
+  function landOnResults() {
+    var until = performance.now() + 5000;
+    (function look() {
+      if (!searchScreen || pageFocus !== 'results' || performance.now() > until) return;
+      if (document.activeElement && document.activeElement !== document.body) return;
+      var found = document.querySelector('[data-page="search"]:not([inert]) [data-ui="search-results"]');
+      var first = searchTargets().filter(function (el) {
+        return found && found.contains(el);
+      })[0];
+      if (!first) return void setTimeout(look, 100);
+      window.scrollTo(0, 0);
+      first.focus({ preventScroll: true, focusVisible: true });
+    })();
+  }
+  // "Clear all", which leaves nothing there to reach: back to the keys.
+  document.addEventListener('click', function () {
+    setTimeout(function () {
+      if (!searchScreen || pageFocus !== 'results' || document.activeElement !== document.body) return;
+      if (!searchTargets().length) searchToKeys();
+    }, 300);
+  });
+  /** The arrow that goes from the results to the grid keyboard's keys; none with the linear. */
+  function towardKeys() {
+    if (!searchScreen || keysLayout !== 'grid') return null;
+    return keysSide === 'right' ? 'ArrowRight' : 'ArrowLeft';
+  }
+  /*
+   * With the linear keys, what fits on the page's first screen is shown there, with the keys over it, rather than where
+   * the page would scroll it to, nearer the screen's middle: they scroll off as focus goes further down, and not for a
+   * step along the first row. `data-nav-top` says so to the page (its focus.ts), which scrolls right after the focus.
+   */
+  var atTopFor = null;
+  function keepAtTop(el, always) {
+    if (atTopFor) atTopFor.removeAttribute('data-nav-top');
+    atTopFor = null;
+    var page = el.closest('[data-page="search"]');
+    if (keysLayout !== 'linear' || (!page && !always)) return;
+    if (!always) {
+      // A row comes into view whole, with its title.
+      var box = el.closest('[data-ui="media-row"]') || el;
+      if (box.getBoundingClientRect().bottom - page.getBoundingClientRect().top > window.innerHeight - 16) return;
+    }
+    atTopFor = el;
+    el.setAttribute('data-nav-top', '');
   }
   document.addEventListener('focusin', function () {
     if (!searchScreen) return;
     var active = document.activeElement;
-    if (!active || !active.closest) return;
-    // Into the sidebar, from the results (Left from them) or by the app (Left from the keys' first key).
-    if (active.closest(NAV_SIDE)) return setPageFocus('sidebar');
-    // Out of the sidebar into the page's results.
-    if (pageFocus === 'sidebar' && active.closest('[data-page="search"]')) setPageFocus('results');
+    if (!active || !active.closest || active === document.body) return;
+    if (active.closest(COVERS)) return setPageFocus('cover');
+    var side = active.closest(NAV_SIDE);
+    var top = active.closest(TOP_NAV);
+    if (pageFocus === 'keys') {
+      // Back over the keys goes to the navigation, and Back from a title to the result that led to it. Otherwise the
+      // page moved focus itself, as it does each time it puts what's typed in its address: the keys keep the remote.
+      if ((side || top) && performance.now() - backAt < 300) return setPageFocus(side ? 'sidebar' : 'tabs');
+      if (returning && !side && !top && active !== searchScreen) return keysDrawn ? landBack(active) : undefined;
+      // Not scrolled to either.
+      keepAtTop(active, true);
+      return active.blur();
+    }
+    if (active.closest('[data-page="search"]')) keepAtTop(active);
+    // Into the sidebar, from the results or by the app (from the keys' first key); past the grid keyboard, only by the keys.
+    if (side) return pageFocus === 'results' && towardKeys() === towardNav() ? searchToKeys() : setPageFocus('sidebar');
+    if (top && pageFocus === 'results') {
+      // A recent search was picked, and with it gone the page puts focus on its tab: to what it finds instead.
+      if (performance.now() - lastArrow > 400) {
+        active.blur();
+        return landOnResults();
+      }
+      // The linear keys lie between the results and the tabs.
+      if (keysLayout !== 'grid') return searchToKeys();
+    }
+    if (top) return setPageFocus('tabs');
+    if (active.closest('[data-page="search"]')) setPageFocus('results');
   });
-  /** What the remote can reach on the Search page below the keys, in the page's order: chips, then results. */
+  /** From the keys into the page's navigation, if it has an entry to go to. */
+  function searchNav(which, where) {
+    var to = navEntry(which);
+    if (!to) return;
+    setPageFocus(where);
+    // The top bar scrolls off with the page.
+    if (where === 'tabs') window.scrollTo(0, 0);
+    focusNav(to);
+  }
+  /** What the remote can reach on the Search page beside the keys, in the page's order: chips, then results. */
   function searchTargets() {
     var body = document.querySelector(KEYS_PAGE_BODY);
     if (!body) return [];
@@ -619,22 +778,50 @@ enum RendererBridge {
       if (now === from || !inResults) searchToKeys();
     }, 120);
   }
+  /** No other result lies between `el` and the grid keyboard's keys, on its line. */
+  function besideKeys(el) {
+    var toRight = towardKeys() === 'ArrowRight';
+    var at = el.getBoundingClientRect();
+    return !searchTargets().some(function (other) {
+      if (other === el || other.contains(el) || el.contains(other)) return false;
+      var r = other.getBoundingClientRect();
+      var shared = Math.min(r.bottom, at.bottom) - Math.max(r.top, at.top);
+      if (shared < Math.min(r.height, at.height) / 2) return false;
+      var ahead = r.left + r.width / 2 - (at.left + at.width / 2);
+      return toRight ? ahead > 1 : ahead < -1;
+    });
+  }
+  /** The last arrow is a held key's repeat (`arrow`). */
+  var holding = false;
+  var lastArrow = -1000;
   /*
-   * The keys' part of the remote, from the page's own key events (the renderer's arrows come to the page as keys):
-   * Right from the sidebar back to the keys, taken before the page sees it; Up in the results checked after.
+   * The keys' part of the remote, from the page's own key events (the renderer's arrows come to the page as keys), taken
+   * before the page sees them: away from the sidebar, Down from the tabs, and toward the grid keyboard from the results
+   * beside it all go to the keys. A held key, or a swipe's own momentum, stops at that edge rather than going past it.
+   * Up in the results is checked after the page's own move.
    */
   addEventListener(
     'keydown',
     function (event) {
-      if (!searchScreen) return;
+      if (!searchScreen || event.key.indexOf('Arrow') !== 0) return;
+      var now = performance.now();
+      var carried = holding || (swiping && now - lastArrow < 250);
+      lastArrow = now;
       var active = document.activeElement;
-      if (pageFocus === 'sidebar' && event.key === fromNav() && !event.repeat && active && active.closest && active.closest(NAV_SIDE)) {
+      if (!active || !active.closest) return;
+      // The last thing there was to reach has gone.
+      if (pageFocus === 'results' && active === document.body && !searchTargets().length) return searchToKeys();
+      var toKeys =
+        (pageFocus === 'sidebar' && sideFrom === 'keys' && event.key === fromNav() && !event.repeat && active.closest(NAV_SIDE)) ||
+        (pageFocus === 'tabs' && event.key === 'ArrowDown' && active.closest(TOP_NAV)) ||
+        (pageFocus === 'results' && event.key === towardKeys() && active.closest('[data-page="search"]') && besideKeys(active));
+      if (toKeys) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        searchToKeys();
+        if (pageFocus !== 'results' || !carried) searchToKeys();
         return;
       }
-      if (pageFocus === 'results' && event.key === 'ArrowUp') searchUpCheck(active);
+      if (pageFocus === 'results' && event.key === 'ArrowUp' && keysLayout !== 'grid') searchUpCheck(active);
     },
     true
   );
@@ -644,37 +831,46 @@ enum RendererBridge {
    */
   var SETTLE_EVERY = 100;
   var SETTLE_TRIES = 15;
+  function postPlace(more) {
+    var message = searchPlace();
+    message.type = 'tvos-search-screen';
+    message.open = true;
+    for (var name in more) message[name] = more[name];
+    post(message);
+  }
   function openSearchScreen(el) {
     searchScreen = el;
     pageFocus = 'keys';
-    leaveSidebar();
+    returning = cameBack;
+    keysDrawn = false;
+    leaveNav();
     keysComing();
-    var last = -1;
+    var last = '';
     function settle(tries) {
       if (searchScreen !== el) return;
-      var shown = document.querySelector('[data-page="search"]:not([inert])');
-      var left = shown ? searchLeft() : -1;
-      if (tries < SETTLE_TRIES && (left <= 0 || left !== last)) {
-        last = left;
+      var place = document.querySelector('[data-page="search"]:not([inert])') ? searchPlace() : null;
+      var now = place && place.left > 0 ? [place.left, place.right, place.top].join() : '';
+      if (tries < SETTLE_TRIES && (!now || now !== last)) {
+        last = now;
         setTimeout(function () {
           settle(tries + 1);
         }, SETTLE_EVERY);
         return;
       }
-      if (pageFocus === 'keys') leaveSidebar();
-      post({
-        type: 'tvos-search-screen',
-        open: true,
-        value: el.value || '',
-        label: el.getAttribute('aria-label') || el.placeholder || '',
-        left: Math.max(0, left),
-        pageWidth: window.innerWidth,
-      });
-      // Once more later, for the app to build the keys again should the content have moved after all.
+      if (pageFocus === 'keys') leaveNav();
+      postPlace({ up: scrolledBy(), value: el.value || '', label: el.getAttribute('aria-label') || el.placeholder || '' });
+      // Once more later, for the app to build the keys again should the content have moved after all. Not while the
+      // sidebar has the remote, as it's wider open.
       setTimeout(function () {
-        if (searchScreen !== el) return;
-        post({ type: 'tvos-search-screen', open: true, resend: true, left: searchLeft(), pageWidth: window.innerWidth });
+        if (searchScreen === el && pageFocus === 'keys') postPlace({ resend: true });
       }, 1000);
+      // Past this, focus coming into the results isn't the page's way back to the one it left, and the keys, scrolled
+      // off with the page, have the remote.
+      setTimeout(function () {
+        if (searchScreen !== el || !returning) return;
+        returning = false;
+        if (pageFocus === 'keys' && window.scrollY > 0) searchToKeys();
+      }, 3000);
     }
     settle(0);
   }
@@ -701,8 +897,6 @@ enum RendererBridge {
       }
       return;
     }
-    // With the top tabs, the page's own field.
-    if (document.querySelector('[data-ui="top-tabs"]')) return;
     if (el === searchScreen) return;
     // The page drew its field again: the keys type into the new one.
     if (searchScreen && !searchScreen.isConnected) {
@@ -732,73 +926,156 @@ enum RendererBridge {
     '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
     'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
   var keysStyle = null;
-  /** The keys are asked for: room for them where they ended last time, until the app's measure comes. */
+  /** The keys are asked for: room for them where they were last time, until the app's measure comes. */
   function keysComing() {
-    var saved = savedKeys();
-    if (saved === 'grid') return;
-    keysRoom('coming', parseInt(saved, 10) || 0);
+    keysRoom(savedKeys() || { layout: 'linear', bottom: 0 });
     clearTimeout(keysWait);
     keysWait = setTimeout(function () {
-      if (document.documentElement.dataset.tvosKeys === 'coming') searchKeys(null);
+      if (!keysDrawn) searchKeys(null);
     }, KEYS_WAIT);
   }
   function searchKeys(geometry) {
     var root = document.documentElement;
     clearTimeout(keysWait);
     if (!geometry || !geometry.width) {
+      keysDrawn = false;
+      keysLayout = null;
+      if (atTopFor) atTopFor.removeAttribute('data-nav-top');
+      atTopFor = null;
       delete root.dataset.tvosKeys;
-      root.style.removeProperty('--tvos-keys-bottom');
-      root.style.removeProperty('--tvos-keys-clip');
+      if (keysStyle) keysStyle.remove();
       setKeysInert(false);
       return;
     }
-    // The app measures in the screen's points; the page lays out in its own pixels.
-    var bottom = Math.round(geometry.bottom * (window.innerWidth / geometry.width));
-    saveKeys(bottom);
-    keysRoom(geometry.layout, bottom);
+    var room = roomFor(geometry);
+    if (!room) return;
+    saveKeys(room);
+    keysRoom(room);
+    keysDrawn = true;
+    // Back from a title, on the result that led to it: that has the remote, now the keys are there beside it.
+    var active = document.activeElement;
+    if (returning && pageFocus === 'keys' && active && searchTargets().indexOf(active) >= 0) landBack(active);
   }
-  /** The page's title and field hidden, and its content below `bottom` (in its pixels; none known yet: 0). */
-  function keysRoom(layout, bottom) {
-    var root = document.documentElement;
-    setKeysInert(true);
-    if (!keysStyle) {
-      keysStyle = document.createElement('style');
-      keysStyle.textContent =
-        KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom,0px) + 2rem)!important}' +
-        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
-        // Nothing of the page drawn above the keys' bottom: its content scrolls up under a mask.
-        'html[data-tvos-keys] [data-page="search"]:not([inert]){' +
-        '-webkit-mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px));' +
-        'mask-image:linear-gradient(to bottom,transparent var(--tvos-keys-clip,0px),#000 var(--tvos-keys-clip,0px))}';
-    }
-    // Last in the document, after any theme's style, each time the keys come.
-    (document.body || root).appendChild(keysStyle);
-    keysBottom = bottom;
-    root.style.setProperty('--tvos-keys-bottom', bottom + 'px');
-    root.dataset.tvosKeys = layout;
-    maskBelowKeys();
+  /** Between the grid keyboard and the page's content, and past the keys to where the content is masked. */
+  var KEYS_GAP = 32;
+  var KEYS_MASK = 8;
+  /** The app measures in the screen's points; the page lays out in its own pixels. */
+  function roomFor(geometry) {
+    var scale = window.innerWidth / geometry.width;
+    if (geometry.layout !== 'grid') return { layout: 'linear', bottom: Math.round(geometry.bottom * scale) };
+    var body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return null;
+    var inner = body.getBoundingClientRect();
+    var outer = body.closest('[data-page="search"]').getBoundingClientRect();
+    var toRight = geometry.side === 'right';
+    var edge = geometry.edge * scale;
+    return {
+      layout: 'grid',
+      side: toRight ? 'right' : 'left',
+      pad: Math.max(0, Math.round(toRight ? inner.right - edge : edge - inner.left)) + KEYS_GAP,
+      clip: Math.max(0, Math.round(toRight ? outer.right - edge : edge - outer.left)) + KEYS_MASK,
+      across: Math.round(inner.width),
+    };
   }
   /*
-   * Where the mask starts, in the Search page's own box: the keys' bottom on the screen, less where the page's top is
-   * on it, as the document scrolls the page up beneath the keys.
+   * The columns of the page's grids (upstream's card-grid.tsx, GRID_COLUMNS: by poster size, from 1024, 1280 and 1536
+   * px wide), which go by the screen's width: fewer beside the grid keyboard, so posters stay about as large.
+   */
+  var GRID_COLUMNS = {
+    poster: { small: [8, 9, 12], medium: [6, 7, 10], large: [5, 6, 8] },
+    wide: { small: [5, 5, 6], medium: [4, 4, 5], large: [3, 3, 4] },
+  };
+  function columnRules(share) {
+    var width = window.innerWidth;
+    var at = width >= 1536 ? 2 : width >= 1280 ? 1 : width >= 1024 ? 0 : -1;
+    if (at < 0) return '';
+    var rules = '';
+    Object.keys(GRID_COLUMNS).forEach(function (shape) {
+      Object.keys(GRID_COLUMNS[shape]).forEach(function (size) {
+        var columns = Math.max(2, Math.round(GRID_COLUMNS[shape][size][at] * share));
+        rules +=
+          KEYS_ON + KEYS_PAGE_BODY + ' [data-ui="card-grid"][data-shape="' + shape + '"][data-size="' + size + '"]' +
+          '{grid-template-columns:repeat(' + columns + ',minmax(0,1fr))!important}';
+      });
+    });
+    return rules;
+  }
+  var KEYS_ON = 'html[data-tvos-keys] ';
+  /** Clear up to `clip` px along the way it goes, and the page from there. */
+  function maskFrom(way, clip) {
+    return 'linear-gradient(to ' + way + ',transparent ' + clip + 'px,#000 ' + clip + 'px)';
+  }
+  function roomRules(room) {
+    var body = KEYS_ON + KEYS_PAGE_BODY;
+    var page = KEYS_ON + '[data-page="search"]:not([inert])';
+    var rules =
+      body + '>[data-ui="page-title"],' + body + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
+    if (room.layout === 'grid') {
+      var content = Math.max(0, room.across - room.pad - 40);
+      var across = maskFrom(room.side === 'right' ? 'left' : 'right', room.clip);
+      return (
+        rules +
+        body + '{padding-top:1rem!important;padding-' + room.side + ':' + room.pad + 'px!important}' +
+        // Rows slide along under the keys.
+        page + '{-webkit-mask-image:' + across + '!important;mask-image:' + across + '!important}' +
+        columnRules(content / Math.max(1, room.across - 40))
+      );
+    }
+    // The page's own box starts lower under a top bar. What comes first keeps its own space above it.
+    var el = document.querySelector(KEYS_PAGE_BODY);
+    var outer = el && el.closest('[data-page="search"]');
+    var above = outer ? el.getBoundingClientRect().top - outer.getBoundingClientRect().top : 0;
+    return (
+      rules +
+      body + '{padding-top:' + Math.max(0, Math.round(room.bottom - above)) + 'px!important}'
+    );
+  }
+  /** The page's title and field hidden, and its content clear of the keys (`roomFor`, in its pixels). */
+  function keysRoom(room) {
+    var root = document.documentElement;
+    setKeysInert(true);
+    keysLayout = room.layout;
+    keysSide = room.side || 'left';
+    keysBottom = room.bottom || 0;
+    if (!keysStyle) keysStyle = document.createElement('style');
+    keysStyle.textContent = roomRules(room);
+    // Last in the document, after any theme's style, each time the keys come.
+    (document.body || root).appendChild(keysStyle);
+    root.dataset.tvosKeys = room.layout;
+  }
+  /*
+   * The linear keys scroll with the page, which the app moves them by (`tvos-search-scroll`): how far up the page is
+   * drawn, in its pixels. The page jumps to where it scrolls and glides there after (its glide.ts), so it's told each
+   * frame until the page is still. Past where the keys are off the screen there's nothing more to tell.
    */
   var keysBottom = 0;
-  var maskQueued = false;
-  function maskBelowKeys() {
-    var page = document.querySelector('[data-page="search"]:not([inert])');
-    if (!page || !document.documentElement.dataset.tvosKeys) return;
-    var clip = Math.max(0, Math.round(keysBottom - page.getBoundingClientRect().top));
-    document.documentElement.style.setProperty('--tvos-keys-clip', clip + 'px');
+  var scrolledUp = 0;
+  function scrolledBy() {
+    var page = keysLayout === 'linear' ? document.querySelector('[data-page="search"]:not([inert])') : null;
+    return page ? Math.round(Math.min(Math.max(0, -page.getBoundingClientRect().top), keysBottom + 100) * 2) / 2 : 0;
+  }
+  var stillFor = 0;
+  var following = false;
+  function tellScroll() {
+    var up = searchScreen && keysLayout === 'linear' ? scrolledBy() : scrolledUp;
+    if (up !== scrolledUp) {
+      scrolledUp = up;
+      stillFor = 0;
+      post({ type: 'tvos-search-scroll', up: up, pageWidth: window.innerWidth });
+    } else if (++stillFor > 5) {
+      following = false;
+      return;
+    }
+    requestAnimationFrame(tellScroll);
   }
   addEventListener(
     'scroll',
     function () {
-      if (!searchScreen || maskQueued) return;
-      maskQueued = true;
-      requestAnimationFrame(function () {
-        maskQueued = false;
-        maskBelowKeys();
-      });
+      if (!searchScreen || keysLayout !== 'linear') return;
+      stillFor = 0;
+      if (following) return;
+      following = true;
+      requestAnimationFrame(tellScroll);
     },
     { passive: true, capture: true }
   );
@@ -810,6 +1087,8 @@ enum RendererBridge {
     var original = history[name];
     if (typeof original !== 'function') return;
     history[name] = function () {
+      // A page's own replace, as Search's of its term, isn't an arrival.
+      if (name === 'pushState') cameBack = false;
       var result = original.apply(this, arguments);
       setTimeout(function () {
         openSearchKeyboard();
@@ -818,6 +1097,7 @@ enum RendererBridge {
     };
   });
   addEventListener('popstate', function () {
+    cameBack = true;
     openSearchKeyboard();
   });
   addEventListener('hashchange', function () {
@@ -832,6 +1112,7 @@ enum RendererBridge {
       /** An arrow from the app (RemoteInput): a click on the clickpad's edge, held or not, or a swipe's. */
       arrow: function (name, isDown, repeat, swipe) {
         swiping = !!swipe;
+        holding = !!repeat;
         var code = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[name];
         // The player seeks by a held Left or Right: told it's held, it shows the row of pictures to stop on.
         var seeks = repeat && (code === 37 || code === 39) && !!document.querySelector('[data-ui="player-controls"]');
@@ -864,6 +1145,7 @@ enum RendererBridge {
       input: function (value) {
         if (editing && editing.isConnected) return setValue(editing, value);
         var el = searchScreen;
+        returning = false;
         // The Search page drew its field again since the keys came: into the new one.
         if (el && !el.isConnected) {
           var now = findSearchField();
@@ -878,35 +1160,37 @@ enum RendererBridge {
         editedAt = performance.now();
         if (el && el.isConnected) el.focus({ preventScroll: true, focusVisible: true });
       },
-      /** Left from the keys' first key: the sidebar opens on the current page's entry. */
+      /** Toward the sidebar from the keys' first key: it opens on the current page's entry. */
       searchSidebar: function () {
-        var side = document.querySelector('[data-ui="tv-rail"]') || document.querySelector(NAV_SIDE);
-        if (!side) return;
-        var to = side.querySelector('[aria-current="page"]') || side.querySelector('a[href], button');
-        if (!to) return;
-        pageFocus = 'sidebar';
-        focusNav(to);
+        if (searchScreen && pageFocus === 'keys') searchNav(NAV_SIDE, 'sidebar');
       },
-      /** Back in the Search page's results or sidebar: back to the keys. */
+      /** Up from the keys: the tabs, on the current page's. */
+      searchTabs: function () {
+        if (searchScreen && pageFocus === 'keys') searchNav(TOP_NAV, 'tabs');
+      },
+      /** Back in the page while its keys show: to the keys from the results or the sidebar; else the page's own Back. */
       searchToKeys: function () {
-        if (searchScreen && pageFocus !== 'keys') searchToKeys();
+        if (!searchScreen || pageFocus === 'keys') return;
+        if (pageFocus === 'results' || pageFocus === 'sidebar') return searchToKeys();
+        // A menu closes; the tabs leave Search, as on any page.
+        if (window.__aioReceive) window.__aioReceive({ type: 'back' });
       },
-      /** Down from the keys: the first chip or result, in the page's order, if it has one. */
+      /** Off the keys to the results: the first chip or result, in the page's order, if it has one. */
       searchResults: function () {
         if (!searchScreen || pageFocus !== 'keys') return;
         var first = searchTargets()[0];
         if (!first) return;
-        pageFocus = 'results';
-        post({ type: 'tvos-search-owner', owner: 'results' });
-        first.focus({ focusVisible: true });
+        setPageFocus('results');
+        // At the page's top, so the keys stay in sight over it.
+        window.scrollTo(0, 0);
+        first.focus({ preventScroll: true, focusVisible: true });
       },
-      /** Where the keys end (`SearchScreen`), or null as they go. */
+      /** Where the keys are (`SearchScreen`), or null as they go. */
       searchKeys: function (geometry) {
-        searchKeys(geometry);
+        if (searchScreen || !geometry) searchKeys(geometry);
       },
-      /** The app gave the keys up (tvOS drew its grid keyboard): the page's own field, until Search is left. */
+      /** The app gave the keys up: the page's own field, until Search is left. */
       searchKeysGone: function () {
-        saveKeys('grid');
         keysOff = true;
         searchScreen = null;
         pageFocus = 'keys';

@@ -210,7 +210,7 @@ final class MainViewController: UIViewController, PressWatcher {
             }
             switch press.type {
             case .menu:
-                // Back in the Search page's results or sidebar: back to its keys.
+                // Back in the Search page's results or sidebar: back to its keys. The page says so (RendererBridge).
                 if searchScreen != nil, !searchKeysActive {
                     callTV("searchToKeys()")
                 } else if connected {
@@ -596,12 +596,17 @@ final class MainViewController: UIViewController, PressWatcher {
         case "tvos-search-screen":
             searchScreenMessage(message)
         case "tvos-search-owner":
-            // Who has the remote on the Search page: its results, its sidebar, or the keys.
+            // Who has the remote on the Search page: its results, its navigation, something over it, or the keys.
             switch message.text("owner") {
-            case "results": searchToPage(sidebar: false)
-            case "sidebar": searchToPage(sidebar: true)
-            default: searchToKeys()
+            case "results", "tabs": searchToPage(covered: false, up: searchUp(message))
+            case "sidebar", "cover": searchToPage(covered: true, up: searchUp(message))
+            default:
+                if let value = message.text("value") { searchScreen?.setText(value) }
+                searchToKeys()
             }
+        case "tvos-search-scroll":
+            // Not while the keys have the remote, as they're on their way back to the page's top, or there.
+            if !searchKeysActive { searchScreen?.scrollKeys(up: searchUp(message)) }
         case "tvos-keyboard":
             showListKeyboard(message)
         case "tvos-pip":
@@ -725,94 +730,178 @@ final class MainViewController: UIViewController, PressWatcher {
     // MARK: Search page
 
     /*
-     * The Search page's keyboard in the page (`SearchScreen`): tvOS's linear search keyboard embedded over the page,
-     * beside its sidebar, for as long as the Search page shows, as Tubi's and Prime Video's are. The page lays its
-     * results out below the keys, hides its own field, and masks its content out above the keys' bottom
-     * (RendererBridge's search part). The remote goes between the keys, the results
-     * (Down from the keys, Up from the results' top row) and the sidebar (Left from the keys' first key, Back);
-     * Right from the sidebar, or Back, comes back to the keys. tvOS's grid keyboard isn't embedded: the page keeps its
-     * own field, which opens the renderer's keyboard on OK.
+     * The Search page's keyboard in the page (`SearchScreen`): tvOS's search keyboard embedded over the page for as
+     * long as the Search page shows, as Tubi's and Prime Video's are, whichever of its two tvOS draws and whether the
+     * page has its sidebar or its top bar. The page hides its own field, lays its results out below the linear keys,
+     * which scroll up with them (`tvos-search-scroll`), or beside the grid's (RendererBridge's search part). The remote
+     * goes between the keys, the results and the page's navigation:
+     * - Linear: Down to the results, Up from their top row back, or Back from anywhere in them.
+     * - Grid: across from the last column to the results, and back from the results' first.
+     * - Sidebar: toward it from the first key, or Back; away from it, or Back, returns to the keys.
+     * - Top bar: Up from the keys, or Back; Down returns to the keys.
      */
 
     /// The Search page's keyboard, embedded over the page while it shows (`tvos-search-screen`).
     private var searchScreen: SearchScreen?
-    /// The page's message that opened it, to build it again where the page's content moved to.
+    /// The page's message that opened it, to build it again.
     private var searchMessage: Message?
-    /// Where the Search page's content starts beside the sidebar, and the page's width, in the page's pixels.
-    private var searchLeft: CGFloat = 0
-    private var searchPageWidth: CGFloat = 0
-    /// The keys have the remote, rather than the page: false while its results or sidebar have it.
+    /// Where the page's navigation leaves room for the keys (RendererBridge's `searchPlace`), in the page's pixels.
+    private struct SearchPlace: Equatable {
+        var left: CGFloat = 0
+        var right: CGFloat = 0
+        /// The top bar's bottom.
+        var top: CGFloat = 0
+        var pageWidth: CGFloat = 0
+        var topBar = false
+        /// The page runs right to left, with its sidebar on the right.
+        var rtl = false
+
+        init() {}
+
+        init(_ message: Message) {
+            func number(_ key: String) -> CGFloat { CGFloat(message.number(key) ?? 0) }
+            left = number("left")
+            right = number("right")
+            top = number("top")
+            pageWidth = number("pageWidth")
+            topBar = message.text("nav") == "top"
+            rtl = message.flag("rtl") == true
+        }
+
+        func moved(from other: SearchPlace) -> Bool {
+            topBar != other.topBar || rtl != other.rtl || abs(left - other.left) > 4 ||
+                abs(right - other.right) > 4 || abs(top - other.top) > 4
+        }
+    }
+    private var searchPlace = SearchPlace()
+    /// The space the keys were built in is the grid keyboard's, rather than the linear's.
+    private var searchGrid = false
+    /// How far into that space the grid keyboard was taken to be drawn (`KeyboardMemory.gridInset`), as it was placed.
+    private var searchGridInset: CGFloat = 0
+    /// The grid keyboard's keys are at the screen's right.
+    private var searchGridAtRight = false
+    /// How often the keys were built again on this visit, so tvOS going back and forth can't go on for ever.
+    private var searchRebuilds = 0
+    /// The keys have the remote, rather than the page: false while its results or navigation have it.
     private var searchKeysActive = true
-    /// A Left click over the keys not yet followed by a move: from the first key ("123"), the sidebar (`noticed`).
-    private var searchLeftClick = 0
-    /// How long a Left click's move has to come before it counts as Left from the first key.
+    /// Goes up with each click over the keys and each move between them, so a click with no move after it is told
+    /// from one with (`awaitEdge`).
+    private var searchKeyStep = 0
+    /// When focus last moved between the keys.
+    private var searchKeyMoved = Date.distantPast
+    /// The arrow held down over the keys.
+    private var searchKeyHeld: UIPress.PressType?
+    /// How long a click's move has to come before it counts as one off the keys' edge.
     private static let searchMoveWait: TimeInterval = 0.35
     /// Play/Pause held over the keys, for the app menu; a short press is tvOS's, which switches its keyboard.
     private var keysPlayPause: Timer?
-    private var searchFocusWatch: NSObjectProtocol?
+    private var searchFocusWatches: [NSObjectProtocol] = []
 
     /**
-     * How far down the keys start, in points of the 1080-high screen: the keys' container is moved down this far, so
-     * tvOS's search field starts about where Tubi's does on the same Apple TV (judged from a photo of each).
+     * How far down the keys start beside a sidebar, in points of the 1080-high screen: the keys' container is moved down
+     * this far, so tvOS's search field starts about where Tubi's does on the same Apple TV (judged from a photo of each).
      */
     private static let searchTop: CGFloat = 72
+    /// Between the top bar and the keys under it.
+    private static let searchBelowBar: CGFloat = 16
+    /// Between the sidebar and the grid keyboard's keys.
+    private static let searchGridLead: CGFloat = 24
+    /// The space tvOS lays its grid keyboard out in, the one the WebKit app's keyboard over the page had: in a wider one
+    /// its search field's line would run on over the results.
+    private static let searchGridSize = CGSize(width: 840, height: 860)
+    /// The far side of that space tvOS keeps clear, as it did there.
+    private static let searchGridMargin: CGFloat = 120
 
     /**
      * The page reaches the screen's edges (`viewSafeAreaInsetsDidChange`), but the keys are laid out inside the margins
-     * a TV shows all of, as tvOS lays its own out. Not on the left, where the keys start beside the sidebar, nor at the
+     * a TV shows all of, as tvOS lays its own out. Not beside the sidebar, where the keys start at its edge, nor at the
      * top, where the container itself is moved down (`placeSearchScreen`).
      */
     private func restoreSafeArea() {
         guard let searchScreen else { return }
         let added = additionalSafeAreaInsets
-        let restored = UIEdgeInsets(top: 0, left: 0, bottom: -added.bottom, right: -added.right)
+        let place = searchPlace
+        let restored: UIEdgeInsets
+        if searchGrid {
+            restored = UIEdgeInsets(top: 0, left: place.rtl ? Self.searchGridMargin : 0,
+                                    bottom: 0, right: place.rtl ? 0 : Self.searchGridMargin)
+        } else {
+            restored = UIEdgeInsets(top: 0, left: place.topBar || place.rtl ? -added.left : 0,
+                                    bottom: -added.bottom, right: place.topBar || !place.rtl ? -added.right : 0)
+        }
         if searchScreen.controller.additionalSafeAreaInsets != restored {
             searchScreen.controller.additionalSafeAreaInsets = restored
         }
     }
 
-    /// Where the keys start beside the sidebar, in the screen's points.
-    private var searchLeftPoints: CGFloat {
+    /// Where the keys go, in the screen's points: clear of the sidebar, or of the top bar.
+    private func searchEdges() -> (left: CGFloat, right: CGFloat, top: CGFloat) {
         let bounds = view.bounds
-        let scale = searchPageWidth > 0 ? bounds.width / searchPageWidth : 1
-        return min(max(0, (searchLeft * scale).rounded()), bounds.width / 2)
+        let scale = searchPlace.pageWidth > 0 ? bounds.width / searchPlace.pageWidth : 1
+        func points(_ pixels: CGFloat) -> CGFloat { min(max(0, (pixels * scale).rounded()), bounds.width / 2) }
+        let top = searchPlace.topBar ? points(searchPlace.top) + Self.searchBelowBar : Self.searchTop
+        return (points(searchPlace.left), points(searchPlace.right), top)
     }
 
     /**
-     * The keys in the page's space, from where its content starts beside the sidebar to the screen's right: the
-     * sidebar keeps the screen's whole height. Moved down by the container's frame: tvOS draws the keyboard in a
-     * window of its own, placed by where the container is, and took no notice of a top margin on it.
+     * The space tvOS lays its keyboard out in. Moved by the container's frame: tvOS places the keyboard by where the
+     * container is, and took no notice of a top margin on it.
+     *
+     * The linear keys have the page's space, from the sidebar to the screen's other side, or under the top bar the
+     * screen's whole width. The grid's have a space of the size tvOS drew them well in, put so that they land at the
+     * sidebar's edge, or at the page's, for how far in tvOS draws them (`KeyboardMemory.gridInset`).
      */
-    private func placeSearchScreen() {
-        guard let searchScreen else { return }
+    private func searchFrame() -> CGRect {
         let bounds = view.bounds
-        let left = searchLeftPoints
-        let frame = CGRect(x: left, y: Self.searchTop, width: bounds.width - left, height: bounds.height - Self.searchTop)
+        let edges = searchEdges()
+        guard searchGrid else {
+            let left = searchPlace.topBar || searchPlace.rtl ? 0 : edges.left
+            let right = searchPlace.topBar || !searchPlace.rtl ? 0 : edges.right
+            return CGRect(x: left, y: edges.top, width: bounds.width - left - right, height: bounds.height - edges.top)
+        }
+        let size = CGSize(width: Self.searchGridSize.width, height: min(Self.searchGridSize.height, bounds.height - edges.top))
+        let start = searchGridStart - searchGridInset
+        let left = searchPlace.rtl ? bounds.width - start - size.width : start
+        return CGRect(origin: CGPoint(x: left, y: edges.top), size: size)
+    }
+
+    /// Where the grid's keys should start, from the side the page starts on.
+    private var searchGridStart: CGFloat {
+        let edges = searchEdges()
+        let edge = searchPlace.rtl ? edges.right : edges.left
+        // Under the top bar, where the page's content starts, inside what a TV shows all of.
+        return searchPlace.topBar ? max(edge, 80) : edge + Self.searchGridLead
+    }
+
+    private func placeSearchScreen() {
+        // A frame set while they're scrolled up with the page would put them back.
+        guard let searchScreen, searchScreen.keysUp == 0 else { return }
+        let frame = searchFrame()
         if searchScreen.controller.view.frame != frame { searchScreen.controller.view.frame = frame }
     }
 
     // MARK: PressWatcher
 
     func noticed(_ press: UIPress) {
-        guard let screen = searchScreen, searchKeysActive, presentedViewController == nil else { return }
-        switch (press.type, press.phase) {
-        case (.downArrow, .began):
-            // The linear keys are one row, so Down is always off them: to the page's first chip or result, if any.
-            callTV("searchResults()")
-        case (.leftArrow, .began):
-            /*
-             * tvOS's keyboard moves between its keys itself, and each move is a focus update heading the way it went;
-             * Left from the first key, with nowhere to go, makes none. A Left click with no move after it opens the
-             * sidebar. A swipe isn't a click, so swiping along the keys can't.
-             */
-            searchLeftClick += 1
-            let click = searchLeftClick
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.searchMoveWait) { [weak self] in
-                guard let self, self.searchScreen === screen, self.searchKeysActive, self.searchLeftClick == click
-                else { return }
-                self.callTV("searchSidebar()")
-                self.searchToPage(sidebar: true)
+        guard searchScreen != nil, searchKeysActive, presentedViewController == nil else {
+            searchKeyHeld = nil
+            return
+        }
+        if let heading = Self.heading(press.type) {
+            if press.phase == .began {
+                searchKeyHeld = press.type
+                // The linear keys are one row, so Up and Down are always off them.
+                if !searchGrid, heading == .up || heading == .down {
+                    leaveKeys(heading, clicked: true)
+                } else {
+                    awaitEdge(heading, clicked: true, wait: Self.searchMoveWait)
+                }
+            } else if press.phase == .ended || press.phase == .cancelled {
+                searchKeyHeld = nil
             }
+            return
+        }
+        switch (press.type, press.phase) {
         case (.playPause, .began):
             keysPlayPause?.invalidate()
             keysPlayPause = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
@@ -827,6 +916,63 @@ final class MainViewController: UIViewController, PressWatcher {
         default:
             break
         }
+    }
+
+    private static func heading(_ type: UIPress.PressType) -> UIFocusHeading? {
+        switch type {
+        case .upArrow: return .up
+        case .downArrow: return .down
+        case .leftArrow: return .left
+        case .rightArrow: return .right
+        default: return nil
+        }
+    }
+
+    /**
+     * tvOS's keyboard is one item to its focus system, spanning the window, and moves between its keys itself; each move
+     * is a focus update heading the way it went, and one off its edge, with nowhere to go, makes none. So a click with
+     * no move after it left the keys that way.
+     */
+    private func awaitEdge(_ heading: UIFocusHeading, clicked: Bool, wait: TimeInterval) {
+        searchKeyStep += 1
+        guard let screen = searchScreen, keysExit(heading, clicked: clicked) != nil else { return }
+        // Until tvOS has once told of a move along the grid's keys, every click would look like one off their edge.
+        if clicked, searchGrid, !KeyboardMemory.gridReportsMoves { return }
+        let step = searchKeyStep
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self, self.searchScreen === screen, self.searchKeysActive, self.searchKeyStep == step,
+                  self.presentedViewController == nil else { return }
+            self.leaveKeys(heading, clicked: clicked)
+        }
+    }
+
+    /**
+     * tvOS found nothing to move to that way from the keys: a swipe off their edge, as a click is seen before
+     * (`noticed`). Not the end of a longer swipe along them, whose last move was only just now, nor a held arrow's.
+     */
+    private func keysBlocked(_ heading: UIFocusHeading) {
+        guard searchScreen != nil, searchKeysActive, presentedViewController == nil, searchKeyHeld == nil,
+              Date().timeIntervalSince(searchKeyMoved) > 0.3,
+              let way = [UIFocusHeading.up, .down, .left, .right].first(where: { heading.contains($0) }),
+              keysExit(way, clicked: false) != nil else { return }
+        awaitEdge(way, clicked: false, wait: 0.1)
+    }
+
+    /// What the page does (`__aioTV`) as the remote goes off the keys that way, or nil where nothing lies there.
+    private func keysExit(_ heading: UIFocusHeading, clicked: Bool) -> String? {
+        if searchGrid {
+            if heading == (searchGridAtRight ? .left : .right) { return "searchResults()" }
+        } else if heading == .down {
+            return "searchResults()"
+        }
+        if searchPlace.topBar { return heading == .up ? "searchTabs()" : nil }
+        // A swipe along the keys can't open the sidebar, only a click from the first.
+        return clicked && heading == (searchPlace.rtl ? .right : .left) ? "searchSidebar()" : nil
+    }
+
+    /// The page takes the remote, if it has something there, and says so (`tvos-search-owner`).
+    private func leaveKeys(_ heading: UIFocusHeading, clicked: Bool) {
+        if let exit = keysExit(heading, clicked: clicked) { callTV(exit) }
     }
 
     /*
@@ -914,6 +1060,7 @@ final class MainViewController: UIViewController, PressWatcher {
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
         if searchScreen != nil, searchKeysActive, let page, let next = context.nextFocusedView,
            next.isDescendant(of: page.view) {
+            if !context.focusHeading.isEmpty { keysBlocked(context.focusHeading) }
             return false
         }
         if !context.focusHeading.isEmpty, let page, pageHasRemote,
@@ -929,33 +1076,52 @@ final class MainViewController: UIViewController, PressWatcher {
     /// The page's `tvos-search-screen`: the Search page showed, with its field's term, or went.
     private func searchScreenMessage(_ message: Message) {
         guard message.flag("open") == true else { return closeSearchScreen() }
-        let left = message.number("left").map { CGFloat($0) }
-        searchPageWidth = message.number("pageWidth").map { CGFloat($0) } ?? searchPageWidth
+        let place = SearchPlace(message)
         if let searchScreen {
             if let value = message.text("value") { searchScreen.setText(value) }
             // Where the page's content starts moved: tvOS lays its keyboard out once, so the keys are built again there.
-            if let left, abs(left - searchLeft) > 4, let opened = searchMessage {
-                searchLeft = left
-                closeSearchScreen(keepEditing: true)
-                openSearchScreen(opened)
+            if searchKeysActive, place.moved(from: searchPlace) {
+                searchPlace = place
+                rebuildSearchScreen()
             }
             return
         }
         // A later check from the page, for keys that are open; with none, nothing.
         if message.flag("resend") == true { return }
-        if let left { searchLeft = left }
-        openSearchScreen(message)
+        searchPlace = place
+        searchRebuilds = 0
+        // The one tvOS drew last time.
+        searchGrid = KeyboardMemory.grid
+        openSearchScreen(message, text: message.text("value") ?? "")
+        // Back from a title, further down the page: the page says next who has the remote.
+        if searchUp(message) > 0, !searchGrid { searchScreen?.veilKeys() }
     }
 
-    private func openSearchScreen(_ message: Message) {
+    /// How far up the page is scrolled, as it says, in the screen's points.
+    private func searchUp(_ message: Message) -> CGFloat {
+        guard let up = message.number("up"), let width = message.number("pageWidth"), width > 0 else { return 0 }
+        return CGFloat(up / width) * view.bounds.width
+    }
+
+    /// The keys again, in the space `searchFrame` now gives, with what was typed.
+    private func rebuildSearchScreen() {
+        guard let searchScreen, let message = searchMessage else { return }
+        searchRebuilds += 1
+        let text = searchScreen.text
+        let veiled = searchScreen.keysVeiled
+        closeSearchScreen(keepEditing: true)
+        openSearchScreen(message, text: text)
+        if veiled { self.searchScreen?.veilKeys() }
+    }
+
+    private func openSearchScreen(_ message: Message, text: String) {
         guard presentedViewController == nil, let page else { return }
         input.interrupt()
         releasePagePresses()
         searchMessage = message
-        // tvOS drew its grid keyboard last time: the page's own field instead (`KeyboardMemory`).
-        if KeyboardMemory.grid { return callTV("searchKeysGone()") }
+        searchGridInset = KeyboardMemory.gridInset(rtl: searchPlace.rtl)
         let screen = SearchScreen(
-            text: message.text("value") ?? "",
+            text: text,
             prompt: message.text("label") ?? "",
             onChange: { [weak self] text in
                 guard let self else { return }
@@ -963,37 +1129,55 @@ final class MainViewController: UIViewController, PressWatcher {
             }
         )
         screen.submitted = { [weak self] in self?.callTV("submitSearch()") }
-        screen.layout = { [weak self] layout in self?.searchLaidOut(layout) }
+        // After the screen's own turn, as it may be closed and built again for it.
+        screen.layout = { [weak self, weak screen] layout in
+            DispatchQueue.main.async {
+                guard let self, let screen, self.searchScreen === screen else { return }
+                self.searchLaidOut(layout)
+            }
+        }
         addChild(screen.controller)
         view.insertSubview(screen.controller.view, aboveSubview: page.view)
         screen.controller.didMove(toParent: self)
         searchScreen = screen
         searchKeysActive = true
-        searchLeftClick += 1
+        searchKeyStep += 1
+        searchKeyHeld = nil
         placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
-        // A move left along the keys: the Left click that made it wasn't from the first key.
-        searchFocusWatch = searchFocusWatch ?? NotificationCenter.default.addObserver(
-            forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            MainActor.assumeIsolated {
-                guard let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
-                else { return }
-                if context.focusHeading.contains(.left) { self?.searchLeftClick += 1 }
-            }
+        watchKeysFocus()
+    }
+
+    /// The moves between the keys, and those that found nowhere to go (`awaitEdge`, `keysBlocked`).
+    private func watchKeysFocus() {
+        guard searchFocusWatches.isEmpty else { return }
+        func watch(_ name: Notification.Name, _ then: @escaping @MainActor (MainViewController, UIFocusHeading) -> Void) {
+            searchFocusWatches.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+                [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self, let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey]
+                        as? UIFocusUpdateContext, !context.focusHeading.isEmpty else { return }
+                    then(self, context.focusHeading)
+                }
+            })
         }
+        watch(UIFocusSystem.didUpdateNotification) { controller, _ in
+            controller.searchKeyStep += 1
+            controller.searchKeyMoved = Date()
+            if controller.searchGrid, controller.searchKeysActive { KeyboardMemory.gridReportsMoves = true }
+        }
+        watch(UIFocusSystem.movementDidFailNotification) { controller, heading in controller.keysBlocked(heading) }
     }
 
     /**
-     * The page has the remote: its results (Down from the keys), where the keys stay as they are, or its sidebar
-     * (Left from their first key, Back, or Left from the results), where they fade out of its way and the page is
-     * drawn whole again.
+     * The page has the remote: its results or its top bar, where the keys stay, or what lies over them, its sidebar or a
+     * menu (`covered`), where they fade out of its way. The linear keys go where the page is scrolled to (`up`).
      */
-    private func searchToPage(sidebar: Bool) {
+    private func searchToPage(covered: Bool, up: CGFloat) {
         guard let searchScreen else { return }
-        searchScreen.setKeysShown(!sidebar)
+        searchScreen.setKeys(shown: !covered, up: up, animated: up == searchScreen.keysUp)
         guard searchKeysActive else { return }
         searchKeysActive = false
         keysPlayPause?.invalidate()
@@ -1001,30 +1185,62 @@ final class MainViewController: UIViewController, PressWatcher {
         focusPage()
     }
 
-    /// Back to the keys from the page (Up from the results' top row, Right from the sidebar, or Back).
+    /// Back to the keys from the page.
     private func searchToKeys() {
-        guard let searchScreen, !searchKeysActive else { return }
+        guard let searchScreen else { return }
+        // Before focus goes to them, as they may be off the screen; the page scrolls to its top alongside.
+        searchScreen.setKeys(shown: true, up: 0)
+        guard !searchKeysActive else { return }
         searchKeysActive = true
-        searchScreen.setKeysShown(true)
+        searchKeyStep += 1
+        searchKeyHeld = nil
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }
 
     /**
-     * tvOS laid the keyboard out. The linear one: the page lays itself out below it, in its own units, which it works
-     * out from the screen's width in points. The grid one: the keys close and the page keeps its own field,
-     * remembered so the next Search goes there at once.
+     * tvOS laid the keyboard out, and the page makes room for it: below the linear keys, beside the grid's, in its own
+     * units, which it works out from the screen's width in points. Drawn as the other one than the space was for, or the
+     * grid's away from where they should start, the keys are built again; both are remembered for the next visit, so
+     * that comes once.
      */
     private func searchLaidOut(_ layout: SearchScreen.Layout) {
+        let bounds = view.bounds
+        // Only so often, whatever tvOS does; and not under the page's remote.
+        let again = searchRebuilds < 2 && searchKeysActive
         switch layout {
         case let .linear(bottom):
             KeyboardMemory.grid = false
-            callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(view.bounds.width))})")
-        case .grid:
+            if searchGrid {
+                searchGrid = false
+                if again { return rebuildSearchScreen() }
+            }
+            callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(bounds.width))})")
+        case let .grid(keys):
             KeyboardMemory.grid = true
-            closeSearchScreen()
-            callTV("searchKeysGone()")
+            guard searchGrid else {
+                searchGrid = true
+                if again { return rebuildSearchScreen() }
+                return giveUpKeys()
+            }
+            let frame = searchFrame()
+            let start = searchPlace.rtl ? bounds.width - keys.maxX : keys.minX
+            let off = start - searchGridStart
+            KeyboardMemory.setGridInset(searchPlace.rtl ? frame.maxX - keys.maxX : keys.minX - frame.minX, rtl: searchPlace.rtl)
+            if abs(off) > 12, again { return rebuildSearchScreen() }
+            // No room left for the results beside keys this far in.
+            searchGridAtRight = keys.midX > bounds.midX
+            let edge = searchGridAtRight ? keys.minX : keys.maxX
+            guard (searchGridAtRight ? edge : bounds.width - edge) > bounds.width / 3 else { return giveUpKeys() }
+            callTV("searchKeys({layout:'grid',side:'\(searchGridAtRight ? "right" : "left")',edge:\(Int(edge)),"
+                + "width:\(Int(bounds.width))})")
         }
+    }
+
+    /// The keys can't be fitted to the page: its own field until Search is left, which opens the renderer's keyboard on OK.
+    private func giveUpKeys() {
+        closeSearchScreen()
+        callTV("searchKeysGone()")
     }
 
     /// The Search page went, or the page itself: the keys with it, and the remote back to the page.
@@ -1035,8 +1251,9 @@ final class MainViewController: UIViewController, PressWatcher {
         searchKeysActive = true
         keysPlayPause?.invalidate()
         keysPlayPause = nil
-        if let searchFocusWatch { NotificationCenter.default.removeObserver(searchFocusWatch) }
-        searchFocusWatch = nil
+        for watch in searchFocusWatches { NotificationCenter.default.removeObserver(watch) }
+        searchFocusWatches = []
+        searchKeyHeld = nil
         screen.close()
         screen.controller.willMove(toParent: nil)
         screen.controller.view.removeFromSuperview()

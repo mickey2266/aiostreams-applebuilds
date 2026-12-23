@@ -395,24 +395,35 @@ What changed from the WebKit builds, on this branch:
   back on there. A launch that ends before its page has run 20 s turns it off for the next, which says so; leaving
   the app in that time doesn't count.
 - **Not there yet:** Font from a link (it needed WebKit's scheme handler).
-- **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
-  `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
-  for as long as Search shows, starting at the sidebar's right edge. The page lays its results out below the
-  keys and hides its own title and field (the search part of `RendererBridge.swift`), and its content is masked
-  out above the keys' bottom with a gradient mask, so nothing scrolled up shows under them and the page's own
-  background, artwork included, shows behind the keys. (The renderer draws no `clip-path`, which the WebKit
-  branch used.)
+- **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, first made for the WebKit app's
+  `feat/native-keyboard`): tvOS's search keyboard, embedded over the page for as long as Search shows, with either of
+  tvOS's keyboards (Settings → General → Keyboard) and either navigation. The page hides its own title and field and
+  makes the room (the search part of `RendererBridge.swift`), with its own background, artwork included, behind the keys.
+  - **Linear keyboard:** one row across the top, beside the sidebar 72 pt down, as Tubi's is, or under the top bar. The
+    page's content goes below it. What fits on the first screen is shown with the keys over it, and further down they
+    scroll off with the page: the page tells the app each frame how far up it's drawn (`tvos-search-scroll`).
+  - **Grid keyboard:** a column next to the sidebar, or under the top bar at the page's left (on the right for a
+    right-to-left page). The content goes beside it, in fewer columns, and scrolls while the keys stay. A gradient mask
+    keeps rows that slide along from showing under the keys. (The renderer draws no `clip-path`.)
+  - **Which keyboard:** tvOS doesn't say, so it's measured once drawn, and laid out again if it isn't the one drawn last
+    time. That, and where tvOS put the grid, are remembered (`KeyboardMemory`), so it happens once.
+  - **Recent searches and suggestions** are one row of pills that scrolls along, first under the linear keyboard or
+    beside the grid, with Clear all at its end; holding OK on a recent one removes it
+    (`patches/web/0192-tvos-search-terms-in-a-row-of-pills.patch`). A picked one goes into tvOS's field too.
   - **No field before the keys:** the page hides its title and field as soon as it asks for the keys, with
-    its content where the keys ended last time (saved in the page's storage), rather than once the app has
+    its content clear of where they were last time (saved in the page's storage), rather than once the app has
     measured tvOS's keyboard, a couple of seconds later. With no keys within 3 s, its field shows again.
-  - **The remote:** Down goes from the keys to the first chip or result; Up from the results' top row comes
-    back. Left from the keys' first key ("123") opens the sidebar, and the keys fade; Right from the sidebar,
-    or Back from the results or the sidebar, comes back to the keys. Back over the keys leaves Search.
-    Play/Pause switches tvOS's keyboard, and held it opens the app menu. The window sees these presses first
-    (`AppWindow`), as tvOS's keyboard has them otherwise.
-  - **Not embedded:** tvOS's grid keyboard (Settings → General → Keyboard) and the top tabs layout. There the
-    page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
-    grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
+  - **The remote:** off the keys, Down (linear) or across from the last column (grid) goes to the first pill or result;
+    Up from the results' top row (linear), or back across from their first column (grid), returns. A held key stops at
+    the grid's edge rather than going past it. Toward the sidebar from the first key opens it, and the keys fade; away
+    from it, or Back, returns. Up from the keys goes to the top bar, and Down returns. Back in the results goes to the
+    keys, and from there to the navigation. Back from a title goes to the result that led to it. Play/Pause switches
+    tvOS's keyboard, and held it opens the app menu.
+  - **The keys' edges:** tvOS's keyboard is one item to tvOS's focus system. A move between keys is a focus update; a
+    click off its edge makes none, and is told by that 0.35 s later (`awaitEdge`), and a swipe by tvOS finding nowhere
+    to go (`keysBlocked`). A swipe can't open the sidebar. The window sees the presses first (`AppWindow`).
+  - **Focus the page moves itself:** it puts focus on its tab, or on a first result, each time what's typed goes into
+    its address. While the keys have the remote the bridge undoes that.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
   [AIOStreams/renderer](https://github.com/AIOStreams/renderer) (`v0.7.0`, which has the fixes the app first took
   from the fork mickey2266/renderer). It checks it against the release's `SHA256SUMS`, and puts

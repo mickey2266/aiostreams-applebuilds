@@ -1,0 +1,174 @@
+diff --git a/packages/web/src/app/search/page.tsx b/packages/web/src/app/search/page.tsx
+index 2ae7b6e..127e972 100644
+--- a/packages/web/src/app/search/page.tsx
++++ b/packages/web/src/app/search/page.tsx
+@@ -198,73 +198,47 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
+       </div>
+       {link && <LinkRow link={link} text={typed} />}
+       {hints.length > 0 && (
+-        <ul data-ui="search-suggestions" className="-mx-2 max-w-xl">
++        <TermRow data-ui="search-suggestions">
+           {hints.map((hint) => (
+-            <li
++            <TermPill
+               key={hint.Id}
+               data-ui="search-suggestion"
+-              className="flex rounded-lg transition-colors hover:bg-white/[0.04]"
+-            >
+-              <TermButton
+-                icon={<BiSearch />}
+-                label={hint.Name ?? ''}
+-                detail={hint.ProductionYear?.toString()}
+-                onClick={() => choose(hint.Name ?? '')}
+-              />
+-            </li>
++              icon={<BiSearch />}
++              label={hint.Name ?? ''}
++              detail={hint.ProductionYear?.toString()}
++              onClick={() => choose(hint.Name ?? '')}
++            />
+           ))}
+-        </ul>
++        </TermRow>
+       )}
+       {!typed && history.terms.length > 0 && (
+-        <section data-ui="search-history" className="max-w-xl space-y-1">
+-          <div className="flex items-center justify-between gap-3">
+-            <h2
+-              data-ui="section-title"
+-              className="text-sm font-semibold text-[--muted]"
+-            >
+-              <Trans>Recent searches</Trans>
+-            </h2>
+-            <Button size="sm" intent="gray-link" onClick={history.clear}>
+-              <Trans>Clear all</Trans>
+-            </Button>
+-          </div>
+-          <ul className="-mx-2">
+-            {history.terms.map((term) => (
+-              <li
+-                key={term}
+-                data-ui="search-history-item"
+-                className="flex items-center rounded-lg transition-colors hover:bg-white/[0.04]"
+-              >
+-                {/* A TV, with no remove button, holds Select for it. */}
+-                <ContextMenu>
+-                  <ContextMenuTrigger asChild>
+-                    <TermButton
+-                      icon={<BiHistory />}
+-                      label={term}
+-                      onClick={() => choose(term)}
+-                    />
+-                  </ContextMenuTrigger>
+-                  <ContextMenuContent data-ui="search-history-menu">
+-                    <ContextMenuItem onClick={() => history.remove(term)}>
+-                      <BiX />
+-                      <Trans>Remove</Trans>
+-                    </ContextMenuItem>
+-                  </ContextMenuContent>
+-                </ContextMenu>
+-                {!tvLayout() && (
+-                  <IconButton
+-                    size="sm"
+-                    intent="gray-basic"
+-                    className="me-1 flex-none rounded-full"
+-                    icon={<BiX className="text-lg" />}
+-                    aria-label={t`Remove ${term}`}
+-                    onClick={() => history.remove(term)}
+-                  />
+-                )}
+-              </li>
+-            ))}
+-          </ul>
+-        </section>
++        <TermRow data-ui="search-history" aria-label={t`Recent searches`}>
++          {history.terms.map((term) => (
++            // Holding Select removes one.
++            <ContextMenu key={term}>
++              <ContextMenuTrigger asChild>
++                <TermPill
++                  data-ui="search-history-item"
++                  icon={<BiHistory />}
++                  label={term}
++                  onClick={() => choose(term)}
++                />
++              </ContextMenuTrigger>
++              <ContextMenuContent data-ui="search-history-menu">
++                <ContextMenuItem onClick={() => history.remove(term)}>
++                  <BiX />
++                  <Trans>Remove</Trans>
++                </ContextMenuItem>
++              </ContextMenuContent>
++            </ContextMenu>
++          ))}
++          <TermPill
++            data-ui="search-history-clear"
++            icon={<BiX />}
++            label={t`Clear all`}
++            onClick={history.clear}
++          />
++        </TermRow>
+       )}
+       {searching && (
+         <div
+@@ -412,33 +386,41 @@ function useKeyboardCompletions(names: string[]) {
+   React.useEffect(() => () => show?.([]), [show]);
+ }
+ 
+-const TermButton = React.forwardRef<
++/** Recent searches or suggestions in one row that scrolls along, under tvOS's keyboard (AIOStreamsTVOS). */
++function TermRow(props: React.HTMLAttributes<HTMLDivElement>) {
++  return (
++    <div
++      role="group"
++      data-nav-group
++      data-nav-row
++      {...props}
++      // Out to the screen's edge, with room for a focused pill's ring, which the scroller would clip.
++      className="relative -my-1 -ms-1 -me-4 flex gap-2 overflow-x-auto py-1 pe-4 ps-1 [scrollbar-width:none] lg:-me-10 lg:pe-10 [&>*]:flex-none"
++    />
++  );
++}
++
++const TermPill = React.forwardRef<
+   HTMLButtonElement,
+-  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+-    icon: React.ReactElement<{ className?: string }>;
++  React.ComponentPropsWithoutRef<typeof Button> & {
++    icon: React.ReactElement;
+     label: string;
+     detail?: string;
+   }
+->(function TermButton({ icon, label, detail, className, ...props }, ref) {
++>(function TermPill({ icon, label, detail, ...props }, ref) {
+   return (
+-    <button
++    <Button
+       ref={ref}
+-      type="button"
+-      data-focus="own"
+-      className={cn(
+-        'flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-start focus-visible:bg-white/10 [[data-tv]_&]:py-3',
+-        className
+-      )}
++      size="sm"
++      intent="gray-subtle"
++      className="rounded-full"
++      leftIcon={icon}
++      iconSpacing="0.375rem"
+       {...props}
+     >
+-      {React.cloneElement(icon, {
+-        className: 'flex-none text-lg text-[--muted]',
+-      })}
+-      <span className="truncate">{label}</span>
+-      {detail && (
+-        <span className="flex-none text-sm text-[--muted]">{detail}</span>
+-      )}
+-    </button>
++      <span className="max-w-[18rem] truncate">{label}</span>
++      {detail && <span className="ms-1.5 opacity-60">{detail}</span>}
++    </Button>
+   );
+ });
+ 

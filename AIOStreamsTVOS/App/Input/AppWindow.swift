@@ -15,8 +15,8 @@ protocol PressWatcher: AnyObject {
 
 /**
  * The app's window. While the Search page's keys have the remote (`SearchScreen`), its presses go to tvOS's
- * keyboard, not past the renderer's view to MainViewController, so the window notices them first: Down off
- * the keys and Left from their first key (`noticed`), and Menu, which goes to the page as Back rather than to
+ * keyboard, not past the renderer's view to MainViewController, so the window notices them first: those off
+ * the keys' edges, to the results or the page's navigation (`noticed`), and Menu, which goes to the page as Back rather than to
  * the keyboard (`claims`). While the page has the remote, its arrows and swipes stop here too, for the app's own
  * handling of them (`steers`).
  */
