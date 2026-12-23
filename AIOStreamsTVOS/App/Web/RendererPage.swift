@@ -79,7 +79,8 @@ final class RendererPage: NSObject, RendererViewListener {
         return above as? UICollectionView
     }
 
-    func start(startScript: String) {
+    /// `customCSS` off starts the page with none (CustomCSS).
+    func start(startScript: String, customCSS: Bool) {
         guard !started else { return }
         started = true
         try? FileManager.default.createDirectory(at: RendererLog.folder, withIntermediateDirectories: true)
@@ -87,8 +88,9 @@ final class RendererPage: NSObject, RendererViewListener {
         if let crash = RendererView.log(toFolder: RendererLog.folder.path) {
             EngineLogBook.note("[renderer] the last run crashed: \(crash)")
         }
-        EngineLogBook.note("[renderer] starting \(RendererBridge.address) from \(root.lastPathComponent)")
-        view.startFolder(root.path, address: RendererBridge.address, port: RendererBridge.port, startScript: startScript)
+        let address = customCSS ? RendererBridge.address : RendererBridge.addressWithoutCSS
+        EngineLogBook.note("[renderer] starting \(address) from \(root.lastPathComponent)")
+        view.startFolder(root.path, address: address, port: RendererBridge.port, startScript: startScript)
     }
 
     /// Runs `script` in the page, through the bridge.

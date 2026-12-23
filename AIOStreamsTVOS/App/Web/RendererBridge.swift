@@ -15,6 +15,8 @@ import Foundation
 enum RendererBridge {
     /// The address the page believes it was loaded from: the renderer reads anything under it from the web build.
     static let address = "https://aiostreams.localhost/index.html"
+    /// The same with custom CSS off for the visit: the web app reads `?safe` as it starts (CustomCSS).
+    static let addressWithoutCSS = address + "?safe"
     /// The name on `window` of the renderer's port to the app.
     static let port = "aiostreamsRendererPort"
     /// The page's origin, which the app's copy of its storage (WebStorage) is kept under.
@@ -1060,13 +1062,35 @@ enum RendererBridge {
     document.documentElement.setAttribute('data-tvos', '');
   } catch (error) {}
 
-  // The page's errors, for the app menu's report.
+  // The page's errors, for the app menu's report. JavaScriptCore's stacks don't start with the error's own words.
+  function told(a) {
+    return a instanceof Error ? String(a) + (a.stack ? '\n' + a.stack : '') : typeof a === 'string' ? a : JSON.stringify(a);
+  }
   window.addEventListener('error', function (event) {
     post({ type: 'web-error', message: String((event && (event.message || event.error)) || 'error') });
   });
   window.addEventListener('unhandledrejection', function (event) {
-    post({ type: 'web-error', message: 'unhandled: ' + String(event && event.reason) });
+    post({ type: 'web-error', message: 'unhandled: ' + told(event && event.reason) });
   });
+  // Those the page catches itself and only logs, such as one React throws while drawing. The first few, and none
+  // while one is being sent, as a failed send is logged too.
+  var consoleError = console.error;
+  var toldErrors = 0;
+  var telling = false;
+  console.error = function () {
+    if (toldErrors < 20 && !telling) {
+      toldErrors++;
+      telling = true;
+      try {
+        var text = Array.prototype.map.call(arguments, told).join(' ');
+        post({ type: 'web-error', message: 'console.error: ' + text.slice(0, 560) });
+      } catch (error) {
+      } finally {
+        telling = false;
+      }
+    }
+    return consoleError.apply(console, arguments);
+  };
 
   // The page's language, for the app's own screens.
   var sentLanguage = '';

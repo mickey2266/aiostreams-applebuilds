@@ -390,9 +390,11 @@ What changed from the WebKit builds, on this branch:
   Up from the top entry, but not a held Up. The keyboard types into the field as it goes (`tvos-keyboard`).
   The keyboard's own presses come on to the app's screen as well, and OK on a key picked the first result: while
   anything is over the page, the page gets no presses (`MainViewController.isCovered`).
-- **Not there yet:** starting with custom CSS off after a theme keeps the page from loading (`?safe`), Font from a
-  link (it needed WebKit's scheme handler), and the app menu's Reload and
-  Reload without custom CSS (the renderer shows one page a launch).
+- **Custom CSS off** (`App/Web/CustomCSS.swift`): the renderer shows one page a launch, so in place of the WebKit
+  app's Reload without custom CSS, the app menu has "Turn off custom CSS", from the next launch until it's turned
+  back on there. A launch that ends before its page has run 20 s turns it off for the next, which says so; leaving
+  the app in that time doesn't count.
+- **Not there yet:** Font from a link (it needed WebKit's scheme handler).
 - **The Search page's keyboard is in the page** (`App/Input/SearchScreen.swift`, ported from the WebKit app's
   `feat/native-keyboard`): tvOS's linear search keyboard, embedded beside the sidebar 72 pt down, as Tubi's is,
   for as long as Search shows, starting at the sidebar's right edge. The page lays its results out below the
@@ -430,6 +432,7 @@ AIOStreams once proven out:
 | `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
 | Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
 | A timer set by a promise is slept through until something else wakes the page, and due timers wait while the page has tasks, so a trailer that rests for 2.5 s began after 12 and more | Fixed in the fork (`tv-0.6.0-8`) | `dom/src/tasks.ts` |
+| Done on tvOS's keyboard only closes it: the form isn't sent, and the next OK sends it instead of opening the keyboard | Fixed in the fork, from the release after `tv-0.6.0-8`: Done sends the form, or goes to a required field still empty | `apple/RendererView.m`, `dom/src/fields.ts` |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
 | `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 

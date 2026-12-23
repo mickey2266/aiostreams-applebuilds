@@ -101,6 +101,7 @@ final class MainViewController: UIViewController, PressWatcher {
         page.onOpenLink = { [weak self] in self?.open($0) }
         page.onFailed = { [weak self] reason in
             self?.connected = false
+            CustomCSS.settled()
             self?.showStatus("The renderer can't show the page.\n\(reason)\n\nHold Play/Pause for options.")
         }
     }
@@ -114,6 +115,8 @@ final class MainViewController: UIViewController, PressWatcher {
         // Before the copy is read for the page: the WebKit builds' copy, sign-in included, taken in over what a
         // renderer page wrote. Read first, the page got the copy without it and put nothing back.
         let replace = storage.adopt(into: RendererBridge.origin)
+        cssNoticeDue = CustomCSS.begin()
+        cssOff = CustomCSS.off
         page.start(startScript: RendererBridge.make(
             version: "\(Identity.version)-tvos",
             device: Identity.device,
@@ -123,9 +126,14 @@ final class MainViewController: UIViewController, PressWatcher {
             // The page loading now is the one whose storage writes count, from here on.
             load: storage.begin(),
             replace: replace
-        ))
+        ), customCSS: !cssOff)
         focusPage()
     }
+
+    /// This launch's page started with custom CSS off (CustomCSS).
+    private var cssOff = false
+    /// It's off as the last launch ended while its page started: said once this one is up.
+    private var cssNoticeDue = false
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
         if let searchScreen, searchKeysActive { return [searchScreen.controller] }
@@ -267,9 +275,9 @@ final class MainViewController: UIViewController, PressWatcher {
     }
 
     /// A notice that clears itself.
-    private func flashStatus(_ text: String) {
+    private func flashStatus(_ text: String, seconds: TimeInterval = 4) {
         showStatus(text)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             if self?.status.text == text { self?.status.isHidden = true }
         }
     }
@@ -365,7 +373,7 @@ final class MainViewController: UIViewController, PressWatcher {
             lines.append("")
         }
         if let page {
-            lines.append("Page: AIOStreams' renderer, \(page.summary)")
+            lines.append("Page: AIOStreams' renderer, \(page.summary)\(cssOff ? "; custom CSS off" : "")")
             let tail = RendererLog.tail(15)
             if !tail.isEmpty { lines += ["Renderer log, newest last:"] + tail.map { "  " + $0 } }
             lines.append("")
@@ -386,11 +394,19 @@ final class MainViewController: UIViewController, PressWatcher {
         let report = appReport()
         let held = AetherPlayer.heldSourceConnection
         let priming = AudioOutput.primerEnabled
+        let withoutCSS = CustomCSS.off
         let menu = AppMenu(title: "AIOStreams", text: report, actions: [
             AppMenu.Action(title: "Open the log on a phone…", destructive: false) { [weak self] in
                 self?.shareLog(report)
             },
             AppMenu.Action(title: "Play a test video…", destructive: false) { [weak self] in self?.askTestVideo() },
+            // The page reads it as it starts, once a launch.
+            AppMenu.Action(title: withoutCSS ? "Turn custom CSS back on" : "Turn off custom CSS", destructive: false) {
+                [weak self] in
+                CustomCSS.off = !withoutCSS
+                self?.flashStatus("Custom CSS is \(withoutCSS ? "on" : "off") from the next launch. "
+                    + "Close the app and open it again.")
+            },
             AppMenu.Action(title: held ? "Use ranged source requests" : "Hold one source connection", destructive: false) {
                 [weak self] in
                 AetherPlayer.heldSourceConnection = !held
@@ -476,6 +492,7 @@ final class MainViewController: UIViewController, PressWatcher {
             guard let self else { return }
             // First, so the page's clearing is no longer copied (WebStorage's `load`).
             self.storage.clear()
+            CustomCSS.off = false
             self.page?.evaluate("try{localStorage.clear()}catch(e){}")
             EngineStreams.shared.reset()
             self.flashStatus("The app's data is reset. Close the app and open it again.")
@@ -568,6 +585,12 @@ final class MainViewController: UIViewController, PressWatcher {
             if !pageReady {
                 pageReady = true
                 offerUpdate()
+                DispatchQueue.main.asyncAfter(deadline: .now() + CustomCSS.settles) { CustomCSS.settled() }
+            }
+            if cssNoticeDue {
+                cssNoticeDue = false
+                flashStatus("The app closed last time as the page started, so custom CSS, if any, is off for now.\n"
+                    + "Turn it back on in the app menu (hold Play/Pause).", seconds: 10)
             }
         case "tvos-repeated":
             repeatInFlight = false
@@ -1112,6 +1135,7 @@ final class MainViewController: UIViewController, PressWatcher {
 
     func appWillResignActive() {
         storage.save()
+        CustomCSS.settled()
         // The presses down now end unseen.
         input.interrupt()
         input.forgetPresses()
