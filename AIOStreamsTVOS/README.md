@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 113 that remain.
+  draws all its own art. See `patches/web` for the 114 that remain.
 - **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
   notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -352,10 +352,14 @@ What changed from the WebKit builds, on this branch:
 - **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web
   app marks a grid's cards off the screen for the arrows to skip, and once more titles had loaded, the older cards
   kept the mark for good: on the way back up focus slipped sideways, then jumped to the page's top.
-- **Fast scrolling:** quick swipes bring up a tvOS bar that scrolls the renderer's invisible focus grid, not the page, so
-  the page stood still until it went. In the fork (`tv-0.6.0-7`) the page follows the grid row by row, fast scrolling
-  ends once the grid has been still for 0.6 s, and the bar isn't drawn, as it was as long as the grid rather than the
-  page. The app logs how far the grid went (`[renderer] tvOS's fast scrolling moved the focus grid`).
+  A held Up could also outrun the marks and the drawing of the next row, with the same end; it now waits for the
+  row (`patches/web/0190-tvos-a-held-up-stays-in-its-grid.patch`).
+- **The arrows are the app's own**, as in the WebKit app (`RemoteInput`): a swipe up or down moves one row, or two when
+  it's long, across it moves as many posters as its length, and a held edge repeats. The renderer's come from tvOS's
+  focus moving through an invisible grid, which goes by a swipe's speed, and quick swipes put that in tvOS's fast
+  scrolling. While the page has the remote, `AppWindow` keeps the arrows and swipes from tvOS and gives them to the
+  page through the bridge (`arrow`). A held edge's repeats are presses of their own, as the page drops about half of
+  those marked as repeats.
 - **Scrolling by held or quick steps** goes at one even speed (`patches/web/0184-tvos-quick-steps-scroll-at-one-even-speed.patch`):
   the focus grid sends every step as a press of its own, never as a held key's repeat, so the page eased each
   row to rest and a long grid surged with every one. Steps under 320 ms apart now carry one motion on from its
@@ -379,7 +383,7 @@ What changed from the WebKit builds, on this branch:
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
   goes into the navigation rather than to the end of the line above, and Right comes back to that poster. A
   swipe's arrows are told from a click's for Live TV (`__aioTV.swiping`, patches/web/0135 and 0164): the app
-  sees the finger move on the clickpad and a click's press (`AppWindow`), and says which (`swipe`).
+  says which with each arrow.
 - **Searchable lists** (the pickers with up and down carets): cmdk takes OK in their search field to pick the
   highlighted entry, so the renderer never opens its keyboard there. As in the WebKit app, OK picks the
   highlighted entry, and with nothing highlighted opens tvOS's full-screen keyboard (`FieldKeyboard`); so does
@@ -903,7 +907,7 @@ Back behaviour and the bundled-player path. It also means:
 
 | Siri Remote                         | Does                                              |
 | ----------------------------------- | ------------------------------------------------- |
-| Clickpad edges / swipe              | Moves focus, through tvOS's focus and the renderer's focus grid |
+| Clickpad edges / swipe              | Arrow keys (held edges repeat; a swipe up or down moves one row, or two when it's long; across, it moves as many posters as its length; an edge the swipe starts or ends on adds no arrow of its own; Left from a row's or a grid line's first poster opens the navigation) |
 | Click                               | Enter; on a text field, the renderer's full-screen keyboard |
 | Back / Menu                         | The page's Back; before the page has loaded, leaves the app |
 | Play/Pause                          | Play/Pause                                        |
