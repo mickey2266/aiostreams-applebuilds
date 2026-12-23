@@ -92,6 +92,11 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
     }
 
+    func startEditing() {
+        search.isActive = true
+        search.searchBar.becomeFirstResponder()
+    }
+
     /// The page's field changed on its own: onto the keyboard's field, without going back to the page.
     func setText(_ value: String) {
         guard value != text else { return }

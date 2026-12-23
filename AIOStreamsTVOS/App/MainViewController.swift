@@ -1195,8 +1195,11 @@ final class MainViewController: UIViewController, PressWatcher {
         let system = UIFocusSystem.focusSystem(for: view)
         let focused = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
         guard !focused.contains("Keyboard") else { return }
-        system?.requestFocusUpdate(to: searchScreen.controller)
-        system?.updateFocusIfNeeded()
+        // Not getting there by itself: the keys' field starts editing, as a press onto them has it do.
+        if tries == 8 { searchScreen.startEditing() }
+        // Asked of this screen, which has the page's focus in it: tvOS ignores it of the keys, which don't.
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
         let now = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
         if now.contains("Keyboard") || tries == 20 {
             NSLog("[search] focus was on %@, now on %@ after %d tries", focused, now, tries + 1)
