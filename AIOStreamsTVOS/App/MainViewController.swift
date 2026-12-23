@@ -1188,6 +1188,18 @@ final class MainViewController: UIViewController, PressWatcher {
         focusPage()
     }
 
+    /// Focus onto the keys, if they have the remote and it isn't there yet.
+    private func focusKeys() {
+        guard let searchScreen, searchKeysActive, presentedViewController == nil else { return }
+        let system = UIFocusSystem.focusSystem(for: view)
+        let focused = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
+        guard !focused.contains("Keyboard") else { return }
+        system?.requestFocusUpdate(to: searchScreen.controller)
+        system?.updateFocusIfNeeded()
+        NSLog("[search] focus was on %@, now on %@", focused,
+              system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing")
+    }
+
     /// Back to the keys from the page.
     private func searchToKeys() {
         guard let searchScreen else { return }
@@ -1213,6 +1225,8 @@ final class MainViewController: UIViewController, PressWatcher {
         let again = searchRebuilds < 2 && searchKeysActive
         NSLog("[search] %@ in %@, built for the %@ keyboard, %d again", String(describing: layout),
               String(describing: searchScreen?.controller.view.frame ?? .zero), searchGrid ? "grid" : "linear", searchRebuilds)
+        // tvOS had no keyboard yet to give focus to as the keys were asked for, and then waited for a press.
+        focusKeys()
         switch layout {
         case let .linear(bottom):
             KeyboardMemory.grid = false

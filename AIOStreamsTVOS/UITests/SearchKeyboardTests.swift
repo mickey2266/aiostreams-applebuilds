@@ -30,9 +30,10 @@ final class SearchKeyboardTests: XCTestCase {
         guard focus("General", in: settings) else { return dump(settings) }
         press(.select, "general", wait: 2)
         guard focus("Keyboard Layout", in: settings) else { return dump(settings) }
-        for _ in 0..<3 where !focusedLabel(in: settings).contains(layout) { press(.select, "keyboard-layout", wait: 1.5) }
+        press(.select, "keyboard-layout", wait: 2)
+        guard focus(layout, in: settings) else { return dump(settings) }
+        press(.select, layout.lowercased(), wait: 2)
         note("keyboard layout: \(focusedLabel(in: settings))")
-        dump(settings)
         remote.press(.home)
         sleep(1)
     }
@@ -67,16 +68,20 @@ final class SearchKeyboardTests: XCTestCase {
         openSearch(keyboard: "linear", topBar: topBar)
         press(.right, "along", 3)
         press(.left, "back-along", 3)
+        press(.right, "one-along")
+        press(.left, "and-back")
         if topBar {
             press(.up, "up-to-tabs")
             press(.down, "down-to-keys")
         } else {
-            press(.left, "left-to-sidebar", 6, wait: 1)
+            press(.left, "left-to-sidebar", wait: 1)
             press(.right, "right-to-keys", wait: 1)
         }
         press(.down, "down-to-pills", wait: 1)
         press(.right, "along-pills", 2)
         press(.up, "up-to-keys", wait: 1)
+        // Past 123 and SPACE.
+        press(.right, "to-letters", 3)
         type()
         press(.down, "down-to-results", wait: 1)
         press(.down, "down-again", wait: 1.2)
