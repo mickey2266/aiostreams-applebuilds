@@ -9,8 +9,8 @@ import Foundation
  * port's messages, each a message for the page, or `{"__aioEval": script}`, which the app runs in the
  * page (`RendererPage.evaluate`).
  *
- * Beside the facts it keeps the app's copy of the page's storage (WebStorage), the update notice
- * setting, the player's picture-in-picture button and `hello`, as the WebKit builds' bridge did.
+ * Beside the facts it hands an earlier version's copy of the page's storage over (StorageHandover), and keeps the
+ * update notice setting, the player's picture-in-picture button and `hello`, as the WebKit builds' bridge did.
  */
 enum RendererBridge {
     /// The address the page believes it was loaded from: the renderer reads anything under it from the web build.
@@ -19,25 +19,21 @@ enum RendererBridge {
     static let addressWithoutCSS = address + "?safe"
     /// The name on `window` of the renderer's port to the app.
     static let port = "aiostreamsRendererPort"
-    /// The page's origin, which the app's copy of its storage (WebStorage) is kept under.
+    /// The page's origin, which earlier versions kept their copy of its storage under (StorageHandover).
     static let origin = "https://aiostreams.localhost"
 
-    /// `storage` is the app's copy of localStorage by origin, as JSON; `load` the page load whose
-    /// storage writes it takes (WebStorage's `begin`), sent with each. With `replace`, the copy's values go
-    /// over the page's own, as on the launch that takes in the WebKit builds' copy (`WebStorage.adopt`).
-    static func make(version: String, device: String, deviceId: String, hours24: Bool, storage: String,
-                     load: String, replace: Bool) -> String {
+    /// `handover` is an earlier version's copy of localStorage, where one is left to hand over.
+    static func make(version: String, device: String, deviceId: String, hours24: Bool,
+                     handover: StorageHandover.Copy?) -> String {
         template
             .replacingOccurrences(of: "__PORT__", with: literal(port))
             .replacingOccurrences(of: "__VERSION__", with: literal(version))
             .replacingOccurrences(of: "__DEVICE__", with: literal(device))
             .replacingOccurrences(of: "__DEVICE_ID__", with: literal(deviceId))
             .replacingOccurrences(of: "__HOURS24__", with: hours24 ? "true" : "false")
-            .replacingOccurrences(of: "__STORAGE_REPLACE__", with: replace ? "true" : "false")
-            .replacingOccurrences(of: "__STORAGE_LOAD__", with: literal(load))
-            .replacingOccurrences(of: "__ORIGIN__", with: literal(origin))
+            .replacingOccurrences(of: "__HANDOVER_REPLACES__", with: handover?.replaces == true ? "true" : "false")
             // Last, as the copy can hold any of the names above.
-            .replacingOccurrences(of: "__STORAGE__", with: storage)
+            .replacingOccurrences(of: "__HANDOVER__", with: handover?.json ?? "null")
     }
 
     private static func literal(_ text: String) -> String {
@@ -119,28 +115,26 @@ enum RendererBridge {
   });
 
   /*
-   * tvOS can empty the app's Caches, where the renderer keeps the page's storage, and with it the page's
-   * sign-in. The app keeps a copy of localStorage, puts back what is missing as the page starts, and hears
-   * of every change.
+   * localStorage as an earlier version of the app kept it, put into the page's once. Every value is set, the page's
+   * own where that stays, so that the renderer saves, and with that makes its own copy. It gathers writes for half a
+   * second, so by the message it has saved, and the app lets go of the old copy.
    */
-  // The app's own name for the page's origin, whatever the renderer reports.
-  var origin = __ORIGIN__;
   try {
-    var saved = (__STORAGE__ || {})[origin];
-    var replace = __STORAGE_REPLACE__;
-    var restored = 0;
-    if (saved && typeof saved === 'object') {
-      Object.keys(saved).forEach(function (key) {
-        var value = saved[key];
-        if (typeof value !== 'string') return;
-        if (!replace && localStorage.getItem(key) !== null) return;
-        localStorage.setItem(key, value);
-        restored++;
+    var handed = __HANDOVER__;
+    if (handed) {
+      var replaces = __HANDOVER_REPLACES__;
+      var count = 0;
+      Object.keys(handed).forEach(function (key) {
+        var own = replaces ? null : localStorage.getItem(key);
+        localStorage.setItem(key, own === null ? handed[key] : own);
+        if (own === null) count++;
       });
+      setTimeout(function () {
+        post({ type: 'tvos-storage-handed-over', count: count, replaced: replaces });
+      }, 2000);
     }
-    post({ type: 'tvos-storage-restored', count: restored, replace: replace });
   } catch (error) {
-    post({ type: 'tvos-storage-restored', error: String(error) });
+    post({ type: 'tvos-storage-handed-over', error: String(error) });
   }
 
   var UPDATE_NOTICE = 'aiostreams-web-app-update-notice';
@@ -159,67 +153,13 @@ enum RendererBridge {
 
   try {
     var proto = Storage.prototype;
-    var setItem = proto.setItem;
-    var removeItem = proto.removeItem;
-    var clear = proto.clear;
-    /*
-     * The renderer's localStorage is a Proxy whose methods are bound to the Storage inside it, so `this` in
-     * them is that Storage, never `window.localStorage`. A method of our own, called through the Proxy, hands
-     * back the Storage inside, to tell localStorage's writes from sessionStorage's.
-     */
-    var inner = null;
-    try {
-      proto.__aioSelf = function () {
-        return this;
+    ['setItem', 'removeItem', 'clear'].forEach(function (name) {
+      var method = proto[name];
+      proto[name] = function (key) {
+        method.apply(this, arguments);
+        if (name === 'clear' || String(key) === UPDATE_NOTICE) tellNotice();
       };
-      inner = window.localStorage.__aioSelf();
-    } catch (error) {
-    } finally {
-      try {
-        delete proto.__aioSelf;
-      } catch (error) {}
-    }
-    var local = function (store) {
-      try {
-        return store === window.localStorage || (inner !== null && store === inner);
-      } catch (error) {
-        return false;
-      }
-    };
-    // This load's id, without which the app takes none of these: through a reset of the app's data, the
-    // page still writes.
-    var load = __STORAGE_LOAD__;
-    proto.setItem = function (key, value) {
-      setItem.call(this, key, value);
-      if (!local(this)) return;
-      post({ type: 'tvos-storage', origin: origin, load: load, key: String(key), value: String(value) });
-      if (String(key) === UPDATE_NOTICE) tellNotice();
-    };
-    proto.removeItem = function (key) {
-      removeItem.call(this, key);
-      if (!local(this)) return;
-      post({ type: 'tvos-storage', origin: origin, load: load, key: String(key), value: null });
-      if (String(key) === UPDATE_NOTICE) tellNotice();
-    };
-    proto.clear = function () {
-      clear.call(this);
-      if (!local(this)) return;
-      post({ type: 'tvos-storage', origin: origin, load: load, clear: true });
-      tellNotice();
-    };
-    // Once the page has started, all it holds, which brings the app's copy up to it (WebStorage's `snapshot`).
-    setTimeout(function () {
-      try {
-        var all = {};
-        for (var i = 0; i < localStorage.length; i++) {
-          var key = localStorage.key(i);
-          if (key === null) continue;
-          var value = localStorage.getItem(key);
-          if (value !== null) all[key] = value;
-        }
-        post({ type: 'tvos-storage', origin: origin, load: load, snapshot: all });
-      } catch (error) {}
-    }, 5000);
+    });
   } catch (error) {}
   try {
     tellNotice();

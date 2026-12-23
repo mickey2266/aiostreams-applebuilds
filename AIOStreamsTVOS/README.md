@@ -329,8 +329,8 @@ What changed from the WebKit builds, on this branch:
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
   draws all its own art. See `patches/web` for the 115 that remain.
-- **Kept, in the renderer's bridge:** the app's copy of the page's storage (see Saved data), the update
-  notice setting, the player's picture-in-picture button, the `player-load` framing and `hello`.
+- **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
+  `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
   a row's cards are numbered (`data-index`) for themes, a catalog nothing shows keeps only its first two pages, and
   the docked preview is measured only for scrolls that move it. In the bridge: `data-tvos` on the page for custom CSS,
@@ -339,14 +339,14 @@ What changed from the WebKit builds, on this branch:
   shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). In a dialog (the versions dialog), its box
   is as tall as the screen from the dialog's top, trimmed by the dialog: stretched to the dialog's edges it
   stopped about 50 px short of the bottom on the TV, though not headless. Its backdrop came up to 20 s
-  late behind the posters still loading, which the fork's picture queue fixes (below).
+  late behind the posters still loading, which the renderer's v0.7.0 fixes, loading the newest pictures first.
   It also keeps up with the remote (`patches/web/0186-tvos-the-wash-keeps-up-with-the-remote.patch`): the page
   makes a wash as focus lands on a card, not half a second later, with the next card's the same way, and the ones
   beside it once its own shows. It shows after 350 ms on a card (500 upstream) and fades in 350 ms (600), and the
   page keeps the last 40 it made rather than all of them.
   A renderer that offers `artworkWash` makes it instead, off the page's thread
   (`patches/web/0188-tvos-the-renderer-makes-the-wash.patch`): the same picture, which the page's thread took about
-  0.1 s over. The fork's does from `tv-0.6.0-5`; with any other the page makes its own.
+  0.1 s over. Only the fork's `tv-0.6.0-5` to `-10` do; with AIOStreams' own the page makes it.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
 - **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web
@@ -414,28 +414,19 @@ What changed from the WebKit builds, on this branch:
     page keeps its own field, which opens the renderer's keyboard on OK. The app remembers that tvOS drew the
     grid keyboard (`KeyboardMemory`), so the next visit doesn't try.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
-  [mickey2266/renderer](https://github.com/mickey2266/renderer) (`tv-0.6.0-10`): AIOStreams' v0.6.0 with the
-  picture queue's fix (below) and the artwork background's wash, published by the fork's Apple TV
-  workflow. It checks it against the release's `SHA256SUMS`, and puts `Renderer.xcframework` and its
-  `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
+  [AIOStreams/renderer](https://github.com/AIOStreams/renderer) (`v0.7.0`, which has the fixes the app first took
+  from the fork mickey2266/renderer). It checks it against the release's `SHA256SUMS`, and puts
+  `Renderer.xcframework` and its `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
   project. The renderer's own build takes a Mac with Xcode and Rust nightly. It's AGPL-3.0-only, like the
   torrent and usenet engine.
 
 #### Renderer workarounds
 
-Bugs found in AIOStreams' renderer (v0.6.0), worked around in the app or fixed in the fork, each to go to
-AIOStreams once proven out:
+Bugs found in AIOStreams' renderer and still in v0.7.0, worked around in the app:
 
 | Bug | Workaround in the app | Where the fix belongs |
 | --- | --- | --- |
-| `document.body.offsetParent` is the body, so walking `offsetParent` never ends | The bridge's `searchLeft` stops at the body | `dom/src/elements.ts`: `null` for the body |
-| `offsetLeft` isn't measured from the `offsetParent` it reports | The bridge's `searchLeft` reads `getBoundingClientRect` | `dom/src/elements.ts` and the native measure |
-| Pictures load through one first-come queue (4 threads), with no priority, whether a URL, bytes the page hands over, or a picture already saved; anything new waits behind every poster still loading | Fixed in the fork: downloads and decodes newest first, disk work on threads of its own | `crates/browser/src/pictures` |
-| A timer set by a promise is slept through until something else wakes the page, and due timers wait while the page has tasks, so a trailer that rests for 2.5 s began after 12 and more | Fixed in the fork (`tv-0.6.0-8`) | `dom/src/tasks.ts` |
-| Done on tvOS's keyboard only closes it: the form isn't sent, and the next OK sends it instead of opening the keyboard | Fixed in the fork (`tv-0.6.0-9`): Done sends the form, or goes to a required field still empty | `apple/RendererView.m`, `dom/src/fields.ts` |
-| `fetch` refuses a `data:` address, and a canvas has no `toBlob`, so the player's chapter pictures and a server's trickplay never showed | Fixed in the fork (`tv-0.6.0-10`) | `dom/src/fetch.ts`, `dom/src/canvas.ts` |
 | A 2 px gradient mask at a box's bottom leaves the 3 rows above it unshaded by its children | The bridge drops that mask from title art and the hero's art without the artwork background (with it, the mask is the art's fade) | `crates/paint` (the mask's fast path) |
-| `localStorage`'s methods run with the Storage inside its Proxy as `this` | The bridge finds that Storage once to tell `localStorage` apart | `dom/src/storage.ts` |
 
 Not found to be the renderer's: a trailer covered by the page's background (upstream's hole draws right in the
 headless renderer; the page draws its background around a trailer instead, which stays). Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
@@ -939,20 +930,15 @@ Back behaviour and the bundled-player path. It also means:
 ## Saved data
 
 The renderer keeps the page's storage in the app's Caches folder, which tvOS can empty when it runs
-short of space, and with it the page's sign-in. The app keeps a copy of the page's localStorage in its
-own settings (about 450 KB at most, values over 200 KB left out), puts back what is missing as the page
-starts, and hears of every change (`WebStorage`, through `RendererBridge`). A value it has no room for
-leaves the one it had, so a full copy never loses the sign-in or the settings by their being written
-again. The page's copies of community and URL CSS items (`aiostreams-web-css:<hash>`) only take the
-room that's left, and any other value pushes them out first.
+short of space, and with it the page's sign-in. So it keeps a copy in the app's own settings too, and starts from
+that when the folder is empty. The copy is 400 KB at most: past that, the longest values are left out of it.
 
-Whenever one is there, the app takes in the WebKit builds' copy, under whatever origin WebKit gave it (the largest
-other origin in the copy), and the bridge puts its values back over what the renderer's page holds, so
-you stay signed in (`WebStorage.adopt`). The app menu's report shows the copy's origins, how many keys
-each holds, and how many the bridge put back as the page started.
+Earlier versions of the app kept a copy of their own. The first launch after one hands it to the page, over what an
+older renderer page held if a WebKit build wrote it, so you stay signed in, and then deletes it (`StorageHandover`).
+The app menu's report shows how many keys were handed over at this launch.
 
-**Reset the app's data** in the app menu clears the copy and the page's storage. Close the app and open
-it again afterwards: the renderer shows one page a launch.
+**Reset the app's data** in the app menu clears the page's storage, and the renderer's copy with it. Close the
+app and open it again afterwards: the renderer shows one page a launch.
 
 ## External players
 

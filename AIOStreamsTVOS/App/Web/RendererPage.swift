@@ -53,7 +53,7 @@ final class RendererPage: NSObject, RendererViewListener {
     private var fastScroll: (grid: UICollectionView, from: CGPoint, began: Date)?
 
     /**
-     * Notes how far tvOS's fast-scroll bar took the renderer's focus grid. The fork's grid (`apple/FocusGrid.m`) has the
+     * Notes how far tvOS's fast-scroll bar took the renderer's focus grid. The renderer's (`apple/FocusGrid.m`) has the
      * page follow it row by row, so this tells whether there were any to follow. Focus on anything in the grid that
      * isn't a cell is that bar.
      */

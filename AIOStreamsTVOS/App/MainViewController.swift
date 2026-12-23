@@ -17,7 +17,6 @@ final class MainViewController: UIViewController, PressWatcher {
     private var engine: AetherPlayer?
     private var player: PlayerChannel?
     private var pip: PictureInPicture?
-    private let storage = WebStorage()
     /// The page has said hello, so it takes Back.
     private var connected = false
     /// `aiostreams://` links, held until the page listens for them.
@@ -112,9 +111,6 @@ final class MainViewController: UIViewController, PressWatcher {
         connected = false
         linksReady = false
         status.isHidden = true
-        // Before the copy is read for the page: the WebKit builds' copy, sign-in included, taken in over what a
-        // renderer page wrote. Read first, the page got the copy without it and put nothing back.
-        let replace = storage.adopt(into: RendererBridge.origin)
         cssNoticeDue = CustomCSS.begin()
         cssOff = CustomCSS.off
         page.start(startScript: RendererBridge.make(
@@ -122,10 +118,7 @@ final class MainViewController: UIViewController, PressWatcher {
             device: Identity.device,
             deviceId: Identity.deviceId,
             hours24: Identity.hours24,
-            storage: storage.json,
-            // The page loading now is the one whose storage writes count, from here on.
-            load: storage.begin(),
-            replace: replace
+            handover: StorageHandover.take(for: RendererBridge.origin)
         ), customCSS: !cssOff)
         focusPage()
     }
@@ -364,8 +357,8 @@ final class MainViewController: UIViewController, PressWatcher {
         // In steps: as one expression, the compiler gives up type-checking it.
         var lines: [String] = [
             "App commit: \(WebApp.appCommit)",
-            "App \(Identity.version) · web app \(WebApp.commit) · \(storage.keyCount) saved keys",
-            "Saved data copy: \(storage.summary); put back as the page started: \(storageRestored)", "",
+            "App \(Identity.version) · web app \(WebApp.commit)",
+            "Saved data from an earlier version: \(storageHandedOver)", "",
         ]
         if !pageErrors.isEmpty {
             lines.append("Page errors, newest last:")
@@ -490,10 +483,12 @@ final class MainViewController: UIViewController, PressWatcher {
         )
         confirm.addAction(UIAlertAction(title: "Reset", style: .destructive) { [weak self] _ in
             guard let self else { return }
-            // First, so the page's clearing is no longer copied (WebStorage's `load`).
-            self.storage.clear()
+            StorageHandover.done()
             CustomCSS.off = false
-            self.page?.evaluate("try{localStorage.clear()}catch(e){}")
+            // The page runs on until the app is closed, and nothing it still writes may be there at the next launch.
+            self.page?.evaluate(
+                "try{localStorage.clear();Storage.prototype.setItem=function(){}}catch(e){}"
+            )
             EngineStreams.shared.reset()
             self.flashStatus("The app's data is reset. Close the app and open it again.")
             self.focusPage()
@@ -504,8 +499,8 @@ final class MainViewController: UIViewController, PressWatcher {
         present(confirm, animated: true)
     }
 
-    /// What the bridge put back of the copy as the page started (`tvos-storage-restored`).
-    private var storageRestored = "not told yet"
+    /// What the page took of an earlier version's copy of its storage at this launch (`tvos-storage-handed-over`).
+    private var storageHandedOver = "none handed over"
 
     /// The page's language as it last said (`tvos-language`), for the app's own screens.
     private var pageLanguage = "en-GB"
@@ -654,15 +649,14 @@ final class MainViewController: UIViewController, PressWatcher {
             sendLinks()
         case "exit":
             leaveApp()
-        case "tvos-storage":
-            storage.apply(message)
-        case "tvos-storage-restored":
-            // How many of the copy's keys the bridge put back as the page started, for the app menu.
+        case "tvos-storage-handed-over":
             if let error = message.text("error") {
-                storageRestored = "failed: \(error.prefix(200))"
+                // Handed over again at the next launch.
+                storageHandedOver = "failed: \(error.prefix(200))"
             } else {
-                let count = Int(message.number("count") ?? 0)
-                storageRestored = "\(count) keys" + (message.flag("replace") == true ? ", over the page's own" : "")
+                storageHandedOver = "\(Int(message.number("count") ?? 0)) keys"
+                    + (message.flag("replaced") == true ? ", over the page's own" : "")
+                StorageHandover.done()
             }
         case "tvos-update-notice":
             // Settings > About > Update notices, kept for the next launch's notice (`offerUpdate`).
@@ -1137,7 +1131,6 @@ final class MainViewController: UIViewController, PressWatcher {
     // MARK: App state
 
     func appWillResignActive() {
-        storage.save()
         CustomCSS.settled()
         // The presses down now end unseen.
         input.interrupt()

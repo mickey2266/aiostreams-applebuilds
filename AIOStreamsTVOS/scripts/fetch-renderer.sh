@@ -2,16 +2,15 @@
 # Fetches AIOStreams' renderer, which shows the page (App/Web/RendererPage.swift): Renderer.xcframework from the renderer's
 # release (renderer-apple.zip), checked against that release's SHA256SUMS, into build/Renderer.xcframework,
 # which project.yml embeds. The renderer's own build takes a Mac with Xcode and Rust nightly
-# (github.com/AIOStreams/renderer, scripts/apple.sh), so the app takes the released one: from mickey2266/renderer,
-# a fork with fixes for the Apple TV not yet in AIOStreams' release (its Apple TV workflow publishes tv-* releases).
+# (github.com/AIOStreams/renderer, scripts/apple.sh), so the app takes the released one.
 #
 #   bash scripts/fetch-renderer.sh            # the release named below
-#   RENDERER_REPO=AIOStreams/renderer RENDERER_VERSION=v0.7.0 bash scripts/fetch-renderer.sh
+#   RENDERER_REPO=mickey2266/renderer RENDERER_VERSION=tv-0.6.0-10 bash scripts/fetch-renderer.sh
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-repo="${RENDERER_REPO:-mickey2266/renderer}"
-version="${RENDERER_VERSION:-tv-0.6.0-10}"
+repo="${RENDERER_REPO:-AIOStreams/renderer}"
+version="${RENDERER_VERSION:-v0.7.0}"
 base="https://github.com/$repo/releases/download/$version"
 out="$here/build"
 work="$(mktemp -d)"
