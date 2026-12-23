@@ -127,3 +127,21 @@ jobs:
           name: search-walk
           path: walk
           if-no-files-found: warn
+
+      # The artifact is on a storage host not everything that reads this run can reach; the job's log is on GitHub's own.
+      - name: The walk in the log
+        if: always()
+        run: |
+          cd "$SHOTS"
+          echo "##[group]Log"
+          grep -E '\[(search|walk)\]|web-error|rror' walk.log | cut -c1-400 | tail -1200 || true
+          for t in *tree.txt; do echo "== $t"; grep -iE 'key|search|focus' "$t" | cut -c1-260 | head -70; done
+          echo "##[endgroup]"
+          echo "##[group]Pictures"
+          for jpg in *.jpg; do
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$jpg" --out /tmp/small.jpg >/dev/null
+            echo "PICTURE $jpg"
+            base64 -i /tmp/small.jpg | fold -w 3000
+            echo
+          done
+          echo "##[endgroup]"
