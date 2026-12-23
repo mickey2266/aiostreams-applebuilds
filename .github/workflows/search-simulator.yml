@@ -95,8 +95,15 @@ jobs:
           mkdir -p "$SHOTS"
           python3 UITests/mock-server.py > "$SHOTS/server.log" 2>&1 &
           server=$!
-          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "tvOS" in r["name"]][-1]["identifier"])')
-          device=$(xcrun simctl create "Search walk" com.apple.CoreSimulator.SimDeviceType.Apple-TV-1080p "$runtime")
+          # The newest tvOS here, and the newest Apple TV it runs, at 1080p where there is one.
+          read -r runtime type <<< "$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          tv = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "tvOS" in r["name"]]
+          tv.sort(key=lambda r: [int(n) for n in r["version"].split(".")])
+          types = [t["identifier"] for t in tv[-1]["supportedDeviceTypes"]]
+          print(tv[-1]["identifier"], ([t for t in types if "1080p" in t] or types)[-1])')"
+          echo "$runtime $type"
+          device=$(xcrun simctl create "Search walk" "$type" "$runtime")
           trap 'kill $server; xcrun simctl shutdown "$device"; xcrun simctl delete "$device"' EXIT
           xcrun simctl bootstatus "$device" -b
           export TEST_RUNNER_SHOTS="$SHOTS"
