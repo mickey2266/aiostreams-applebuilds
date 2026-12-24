@@ -220,7 +220,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     private(set) var keysVeiled = false
 
     /// tvOS adds its keyboard's view when it likes, so it's looked for just before each frame is drawn: found later, it
-    /// showed for a moment first.
+    /// showed for a moment first. Laid out first, as the views come with that, and otherwise as the frame is drawn.
     func veilKeys() {
         guard !keysVeiled else { return }
         keysVeiled = true
@@ -230,12 +230,22 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         ) { [weak self] observer, _ in
             let veiled = MainActor.assumeIsolated { () -> Bool in
                 guard let self, self.keysVeiled else { return false }
+                self.container.view.window?.layoutIfNeeded()
                 self.placeKeys()
                 return true
             }
             if !veiled { CFRunLoopObserverInvalidate(observer) }
         }
         CFRunLoopAddObserver(CFRunLoopGetMain(), watch, .commonModes)
+    }
+
+    /// Makes a change tvOS may draw its keyboard in at once, without the veiled keys being seen: a frame drawn meanwhile
+    /// (tvOS flushes Core Animation as it shows a keyboard) waits for the end of the transaction.
+    func unseen(_ change: () -> Void) {
+        CATransaction.begin()
+        change()
+        if keysVeiled { placeKeys() }
+        CATransaction.commit()
     }
 
     /// Core Animation draws what changed in a turn of the run loop from an observer of order 2,000,000.
@@ -291,7 +301,15 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     func owns(_ field: UITextField) -> Bool { field.isDescendant(of: search.searchBar) }
 
     private func placeKeys() {
-        for host in isAside ? [] : keyboardHosts() where !placed.contains(where: { $0 === host }) { placed.append(host) }
+        for host in isAside ? [] : keyboardHosts() where !placed.contains(where: { $0 === host }) {
+            placed.append(host)
+            Self.knownHosts.add(host)
+        }
+        // tvOS keeps the view its last keyboard was in: veiled before the next is put there.
+        if keysVeiled, !isAside, let window = container.view.window {
+            for host in Self.knownHosts.allObjects where host.window === window && !container.view.isDescendant(of: host)
+                && !placed.contains(where: { $0 === host }) { placed.append(host) }
+        }
         placed.removeAll { $0.window == nil && $0.superview == nil }
         let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
         let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
@@ -304,9 +322,10 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     /// The keyboard views faded or moved, to put back.
     private var placed: [UIView] = []
+    private static let knownHosts = NSHashTable<UIView>.weakObjects()
 
     /**
-     * tvOS's keyboard views in the window, each up to the last view above it that doesn't hold the container (the
+     * tvOS's keyboard views in the window, and the field over them should tvOS have it outside the container, each up to the last view above it that doesn't hold the container (the
      * page and the keys' field must stay): what to fade for the keys.
      */
     private func keyboardHosts() -> [UIView] {
@@ -315,7 +334,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         var keyboards: [UIView] = []
         func find(_ view: UIView) {
             if view === container.view { return }
-            if String(describing: type(of: view)) == "UIKeyboard" {
+            if view === search.searchBar || String(describing: type(of: view)) == "UIKeyboard" {
                 keyboards.append(view)
                 return
             }
@@ -335,20 +354,61 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     /**
      * The page has gone: the keyboard with it. tvOS draws the keyboard in a window of its own, and kept it
-     * on screen after its container went while its field was still editing.
+     * on screen after its container went while its field was still editing. It empties the field and fades the keyboard
+     * out besides, which showed over the page that came next: its views are hidden for that long.
      */
     func close() {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
         focusWatch = nil
+        CATransaction.begin()
+        defer { CATransaction.commit() }
+        let hosts = isAside ? [] : keyboardHosts()
         keysShown = true
         keysUp = 0
         keysVeiled = false
         placeKeys()
         placed.removeAll()
         showLines()
-        search.searchBar.resignFirstResponder()
-        search.isActive = false
-        container.view.endEditing(true)
+        UIView.performWithoutAnimation {
+            search.searchBar.resignFirstResponder()
+            search.isActive = false
+            container.view.endEditing(true)
+        }
+        container.view.isHidden = true
+        search.view.isHidden = true
+        Self.hideForNow(hosts)
+    }
+
+    /// tvOS's keyboard views hidden as a screen closed, which its next keyboard, any field's, may be drawn in.
+    private static var hiddenHosts: [UIView] = []
+    private static var hiddenTurn = 0
+    /// Longer than tvOS takes to fade its keyboard out, about a third of a second.
+    private static let hiddenFor: TimeInterval = 1
+    /// Another field being typed in has them back at once.
+    private static let hiddenWatch = NotificationCenter.default.addObserver(
+        forName: UITextField.textDidBeginEditingNotification, object: nil, queue: .main
+    ) { _ in
+        MainActor.assumeIsolated { SearchScreen.showHosts() }
+    }
+
+    private static func hideForNow(_ hosts: [UIView]) {
+        guard !hosts.isEmpty else { return }
+        _ = hiddenWatch
+        for host in hosts where !hiddenHosts.contains(where: { $0 === host }) {
+            host.isHidden = true
+            hiddenHosts.append(host)
+        }
+        hiddenTurn += 1
+        let turn = hiddenTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + hiddenFor) {
+            if turn == hiddenTurn { showHosts() }
+        }
+    }
+
+    /// The views hidden as the last screen closed, shown again: as the next opens, or another keyboard does.
+    static func showHosts() {
+        for host in hiddenHosts { host.isHidden = false }
+        hiddenHosts.removeAll()
     }
 
     // MARK: UISearchResultsUpdating
