@@ -1142,6 +1142,7 @@ final class MainViewController: UIViewController, PressWatcher {
                 self.callTV("input(\(self.jsString(text)))")
             }
         )
+        screen.fadesAt = searchPlace.topBar ? Self.searchBelowBar : nil
         screen.submitted = { [weak self] in self?.callTV("submitSearch()") }
         // After the screen's own turn, as it may be closed and built again for it.
         screen.layout = { [weak self, weak screen] layout in
