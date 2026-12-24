@@ -783,6 +783,8 @@ final class MainViewController: UIViewController, PressWatcher {
     private var searchGridAtRight = false
     /// How often the keys were built again on this visit, so tvOS going back and forth can't go on for ever.
     private var searchRebuilds = 0
+    /// Where tvOS had its keyboard before the last of those.
+    private var searchReplaced: SearchScreen.Layout?
     /// The keys have the remote, rather than the page: false while its results or navigation have it.
     private var searchKeysActive = true
     /// Goes up with each click over the keys and each move between them, so a click with no move after it is told
@@ -1093,6 +1095,7 @@ final class MainViewController: UIViewController, PressWatcher {
         if message.flag("resend") == true { return }
         searchPlace = place
         searchRebuilds = 0
+        searchReplaced = nil
         // The one tvOS drew last time.
         searchGrid = KeyboardMemory.grid
         openSearchScreen(message, text: message.text("value") ?? "")
@@ -1107,9 +1110,10 @@ final class MainViewController: UIViewController, PressWatcher {
     }
 
     /// The keys again, in the space `searchFrame` now gives, with what was typed.
-    private func rebuildSearchScreen() {
+    private func rebuildSearchScreen(replacing layout: SearchScreen.Layout? = nil) {
         guard let searchScreen, let message = searchMessage else { return }
         searchRebuilds += 1
+        searchReplaced = layout
         let text = searchScreen.text
         let veiled = searchScreen.keysVeiled
         closeSearchScreen(keepEditing: true)
@@ -1236,32 +1240,44 @@ final class MainViewController: UIViewController, PressWatcher {
         let again = searchRebuilds < 2 && searchKeysActive
         NSLog("[search] %@ in %@, built for the %@ keyboard, %d again", String(describing: layout),
               String(describing: searchScreen?.controller.view.frame ?? .zero), searchGrid ? "grid" : "linear", searchRebuilds)
-        // tvOS had no keyboard yet to give focus to as the keys were asked for, and then waited for a press.
-        focusKeys()
+        if let old = searchReplaced, old == layout {
+            // Built again, and tvOS has yet to put its keyboard there: this is where it was. Looked at once more, should
+            // it stay.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self, weak screen = searchScreen] in
+                guard let self, let screen, self.searchScreen === screen, self.searchReplaced == old else { return }
+                self.searchReplaced = nil
+                self.searchLaidOut(layout)
+            }
+            return
+        }
+        searchReplaced = nil
         switch layout {
         case let .linear(bottom):
             KeyboardMemory.grid = false
             if searchGrid {
                 searchGrid = false
-                if again { return rebuildSearchScreen() }
+                if again { return rebuildSearchScreen(replacing: layout) }
             }
+            focusKeys()
             callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(bounds.width))})")
         case let .grid(keys):
             KeyboardMemory.grid = true
             guard searchGrid else {
                 searchGrid = true
-                if again { return rebuildSearchScreen() }
+                if again { return rebuildSearchScreen(replacing: layout) }
                 return giveUpKeys()
             }
             let frame = searchFrame()
             let start = searchPlace.rtl ? bounds.width - keys.maxX : keys.minX
             let off = start - searchGridStart
             KeyboardMemory.setGridInset(searchPlace.rtl ? frame.maxX - keys.maxX : keys.minX - frame.minX, rtl: searchPlace.rtl)
-            if abs(off) > 12, again { return rebuildSearchScreen() }
+            if abs(off) > 12, again { return rebuildSearchScreen(replacing: layout) }
             // No room left for the results beside keys this far in.
             searchGridAtRight = keys.midX > bounds.midX
             let edge = searchGridAtRight ? keys.minX : keys.maxX
             guard (searchGridAtRight ? edge : bounds.width - edge) > bounds.width / 3 else { return giveUpKeys() }
+            // tvOS had no keyboard yet to give focus to as the keys were asked for, and then waited for a press.
+            focusKeys()
             callTV("searchKeys({layout:'grid',side:'\(searchGridAtRight ? "right" : "left")',edge:\(Int(edge)),"
                 + "width:\(Int(bounds.width))})")
         }
