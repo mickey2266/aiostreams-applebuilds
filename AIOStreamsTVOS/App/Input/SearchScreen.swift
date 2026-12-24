@@ -211,9 +211,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     private func placeKeys() {
         for host in keyboardHosts() where !placed.contains(where: { $0 === host }) { placed.append(host) }
         placed.removeAll { $0.window == nil && $0.superview == nil }
-        // Under the top bar, which tvOS would draw them over, they go as they reach it.
-        let under = fadesAt.map { max(0, keysUp - $0) / Self.fadesOver } ?? 0
-        let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : max(0, 1 - under)
+        let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
         let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
         let views: [UIView] = [container.view] + placed
         for each in views {
@@ -221,11 +219,6 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
             each.transform = transform
         }
     }
-
-    /// How far up the keys meet the page's top bar, in points; nil with none over them.
-    var fadesAt: CGFloat?
-    /// How much further they go before they're gone.
-    private static let fadesOver: CGFloat = 60
 
     /// The keyboard views faded or moved, to put back.
     private var placed: [UIView] = []
@@ -442,9 +435,14 @@ private final class SeeThrough: UIViewController {
     }
 }
 
-/// Takes tvOS's focus and does nothing with it, while the page has the remote (MainViewController's `searchHold`).
+/**
+ * Takes tvOS's focus and does nothing with it, while the page has the remote (MainViewController's `searchHold`). It's
+ * hidden otherwise: it lies over the renderer's own focus grid, and tvOS gives no focus to what another view covers.
+ */
 final class FocusHold: UIView {
-    var holds = false
+    var holds = false {
+        didSet { isHidden = !holds }
+    }
 
     override var canBecomeFocused: Bool { holds }
 }

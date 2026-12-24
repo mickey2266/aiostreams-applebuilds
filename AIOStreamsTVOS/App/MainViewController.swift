@@ -1142,7 +1142,6 @@ final class MainViewController: UIViewController, PressWatcher {
                 self.callTV("input(\(self.jsString(text)))")
             }
         )
-        screen.fadesAt = searchPlace.topBar ? Self.searchBelowBar : nil
         screen.submitted = { [weak self] in self?.callTV("submitSearch()") }
         // After the screen's own turn, as it may be closed and built again for it.
         screen.layout = { [weak self, weak screen] layout in
@@ -1323,9 +1322,26 @@ final class MainViewController: UIViewController, PressWatcher {
         screen.controller.view.removeFromSuperview()
         screen.controller.removeFromParent()
         focusPage()
+        keepPageFocus()
         #if DEBUG
         logFocus()
         #endif
+    }
+
+    /**
+     * The remote works in the page only while tvOS's focus is in its view (`pageHasRemote`). After the keys went, tvOS is
+     * asked for it by name should it have ended up on nothing, as `setNeedsFocusUpdate` does nothing from there.
+     */
+    private func keepPageFocus(tries: Int = 0) {
+        guard searchScreen == nil, presentedViewController == nil, let page, page.started else { return }
+        let system = UIFocusSystem.focusSystem(for: view)
+        if let system, system.focusedItem == nil {
+            NSLog("[search] focus was on nothing after the keys went: asked for the page, %d", tries)
+            system.requestFocusUpdate(to: page.view)
+            system.updateFocusIfNeeded()
+        }
+        guard tries < 20 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.keepPageFocus(tries: tries + 1) }
     }
 
     #if DEBUG

@@ -490,7 +490,7 @@ enum RendererBridge {
    * while the Search page shows. The keys type into the page's field (`input`), and its title and own field are hidden,
    * as the keys and their field stand for them, in a style that comes after a theme's.
    * - The linear keyboard runs across the top: beside the sidebar, which keeps the screen's whole height, or under the
-   *   top bar. The page's content goes below the keys, and they scroll up with it (`tellScroll`), under the bar.
+   *   top bar. The page's content goes below the keys, and they scroll up with it (`tellScroll`), as the bar does.
    * - The grid keyboard is a column down the side: next to the sidebar, or under the top bar at the page's left. The
    *   page's content goes beside the keys, in fewer columns, and scrolls beside them. It's masked out where they are (a
    *   gradient mask, which the renderer draws; it has no clip-path), so no row sliding along shows under them.
@@ -579,9 +579,8 @@ enum RendererBridge {
     var bar = topNav();
     if (bar) {
       place.nav = 'top';
-      // It scrolls with the page, but while it's held in place here (`roomRules`).
-      var held = getComputedStyle(bar).position === 'fixed';
-      place.top = Math.round(bar.getBoundingClientRect().bottom + (held ? 0 : window.scrollY || 0));
+      // It scrolls with the page.
+      place.top = Math.round(bar.getBoundingClientRect().bottom + (window.scrollY || 0));
     }
     Array.prototype.forEach.call(document.querySelectorAll('[data-ui="tv-rail"], [data-ui="corner-menu"]'), function (side) {
       // A docked rail's own box is as wide as it opens to; the sidebar around it is what it takes of the page.
@@ -724,7 +723,8 @@ enum RendererBridge {
   /*
    * What fits on the page's first screen is shown there, with the keys over or beside it, rather than where the page
    * would scroll it to, nearer the screen's middle: the linear keys scroll off as focus goes further down, and not for a
-   * step along the first row, and the first row beside the grid's stays level with them. `data-nav-top` says so to the page (its focus.ts), which scrolls right after the focus.
+   * step along the first row, and the first row beside the grid's stays level with them, with the top bar in place.
+   * `data-nav-top` says so to the page (its focus.ts), which scrolls right after the focus.
    */
   var atTopFor = null;
   function keepAtTop(el, always) {
@@ -777,6 +777,8 @@ enum RendererBridge {
     var to = navEntry(which);
     if (!to) return;
     setPageFocus(where);
+    // The top bar scrolls off with the page.
+    if (where === 'tabs') window.scrollTo(0, 0);
     focusNav(to);
   }
   /** What the remote can reach on the Search page beside the keys, in the page's order: chips, then results. */
@@ -1038,9 +1040,6 @@ enum RendererBridge {
     var body = KEYS_ON + KEYS_PAGE_BODY;
     var page = KEYS_ON + '[data-page="search"]:not([inert])';
     var rules =
-      // The top bar stays where it is as the page scrolls, over the grid's keys, which stay too, and where the linear
-      // ones come back to.
-      KEYS_ON + TOP_NAV + '{position:fixed!important}' +
       body + '>[data-ui="page-title"],' + body + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
     if (room.layout === 'grid') {
       var content = Math.max(0, room.across - room.pad - 40);

@@ -424,8 +424,8 @@ What changed from the WebKit builds, on this branch:
     to go (`keysBlocked`). A swipe can't open the sidebar. The window sees the presses first (`AppWindow`).
   - **The keys stay on screen** while the results have the remote. tvOS puts its search keyboard away as focus goes
     into a scroll view, which the renderer's focus grid is, so on Search a plain view (`FocusHold`) has it instead.
-  - **The top bar** stays in place on Search as the page scrolls, where the web app's TV layout has it scroll off. The
-    linear keys fade as they reach it, as tvOS would draw them over it.
+  - **The top bar** scrolls off with the page, as on the web app's other pages. What fits on the first screen is reached
+    without the page moving, so it stays level with the keyboard's field until then (`keepAtTop`).
   - **Menus and dialogs:** tvOS draws its keyboard over the whole page, so the keys fade for one that lies where they
     are, and stay for one that's clear of them, as a result's menu mostly is.
   - **The field's hint** ("Hold to dictate") shows while the field is empty and makes way for what's typed (`fitField`).
