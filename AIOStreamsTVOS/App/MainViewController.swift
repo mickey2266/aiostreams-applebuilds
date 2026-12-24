@@ -1115,9 +1115,9 @@ final class MainViewController: UIViewController, PressWatcher {
         searchTurn += 1
         // The one tvOS drew last time.
         searchGrid = KeyboardMemory.grid
-        openSearchScreen(message, text: message.text("value") ?? "")
-        // Back from a title: the page says next who has the remote.
-        if message.flag("back") == true || (searchUp(message) > 0 && !searchGrid) { searchScreen?.veilKeys() }
+        // Back from a title, unseen: the page says next who has the remote.
+        openSearchScreen(message, text: message.text("value") ?? "",
+                         veiled: message.flag("back") == true || (searchUp(message) > 0 && !searchGrid))
     }
 
     /// How far up the page is scrolled, as it says, in the screen's points.
@@ -1154,9 +1154,8 @@ final class MainViewController: UIViewController, PressWatcher {
             guard self.presentedViewController == nil, !self.pageTypes else {
                 return self.reopenSearchScreen(turn: turn, veiled: veiled, after: 0.25)
             }
-            self.openSearchScreen(message, text: self.searchNextText)
             // Not seen until the page has the remote back (`searchLaidOut`), as what has it may lie over them.
-            if veiled || self.searchOwner != nil { self.searchScreen?.veilKeys() }
+            self.openSearchScreen(message, text: self.searchNextText, veiled: veiled || self.searchOwner != nil)
         }
     }
 
@@ -1184,7 +1183,7 @@ final class MainViewController: UIViewController, PressWatcher {
         }
     }
 
-    private func openSearchScreen(_ message: Message, text: String) {
+    private func openSearchScreen(_ message: Message, text: String, veiled: Bool) {
         guard presentedViewController == nil, let page else { return }
         input.interrupt()
         releasePagePresses()
@@ -1206,17 +1205,22 @@ final class MainViewController: UIViewController, PressWatcher {
                 self.searchLaidOut(layout)
             }
         }
-        addChild(screen.controller)
-        view.insertSubview(screen.controller.view, aboveSubview: page.view)
-        screen.controller.didMove(toParent: self)
-        searchScreen = screen
-        searchKeysActive = true
-        searchKeyStep += 1
-        searchKeyHeld = nil
-        placeSearchScreen()
-        restoreSafeArea()
-        setNeedsFocusUpdate()
-        updateFocusIfNeeded()
+        SearchScreen.showHosts()
+        screen.unseen {
+            addChild(screen.controller)
+            view.insertSubview(screen.controller.view, aboveSubview: page.view)
+            // In the page's view tree by now, which tells tvOS's keyboard views from the page's.
+            if veiled { screen.veilKeys() }
+            screen.controller.didMove(toParent: self)
+            searchScreen = screen
+            searchKeysActive = true
+            searchKeyStep += 1
+            searchKeyHeld = nil
+            placeSearchScreen()
+            restoreSafeArea()
+            setNeedsFocusUpdate()
+            updateFocusIfNeeded()
+        }
         watchKeysFocus()
         watchFields()
     }
@@ -1273,10 +1277,12 @@ final class MainViewController: UIViewController, PressWatcher {
         let focused = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
         guard !focused.contains("Keyboard") else { return }
         // Not getting there by itself: the keys' field starts editing, as a press onto them has it do.
-        if tries == 8 { searchScreen.startEditing() }
-        // Asked of this screen, which has the page's focus in it: tvOS ignores it of the keys, which don't.
-        setNeedsFocusUpdate()
-        updateFocusIfNeeded()
+        searchScreen.unseen {
+            if tries == 8 { searchScreen.startEditing() }
+            // Asked of this screen, which has the page's focus in it: tvOS ignores it of the keys, which don't.
+            setNeedsFocusUpdate()
+            updateFocusIfNeeded()
+        }
         let now = system?.focusedItem.map { String(describing: type(of: $0)) } ?? "nothing"
         if now.contains("Keyboard") || tries == 20 {
             NSLog("[search] focus was on %@, now on %@ after %d tries", focused, now, tries + 1)
