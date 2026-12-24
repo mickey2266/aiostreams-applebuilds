@@ -1,0 +1,227 @@
+diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
+index 7d219ed..8db76be 100644
+--- a/packages/web/src/app/settings/about.tsx
++++ b/packages/web/src/app/settings/about.tsx
+@@ -9,6 +9,8 @@ import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
+ import { usageStatsText } from '@/components/shell/usage-stats';
+ import { currentHost, inBrowser } from '@/lib/hosts';
+ import { useShellInfo, type ShellInfo } from '@/lib/hosts/shell';
++import { appleTv } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
+ import { serverAddress } from '@/lib/jellyfin/servers';
+ import { useServerInfo } from '@/lib/jellyfin/server-info';
+ import { LicensesSetting } from './_components/licenses';
+@@ -17,6 +19,9 @@ import { DOCS_URL } from './_components/common';
+ 
+ const REPO_URL = 'https://github.com/Viren070/AIOStreams';
+ 
++/** Where this Apple TV app is made, rather than the web app it is built on (AIOStreamsTVOS). */
++const TV_REPO_URL = 'https://github.com/wizaarddlabs/aiostreams-applebuilds';
++
+ /** The desktop app's stable release, whose notes link each download. */
+ const DESKTOP_DOWNLOAD_URL = `${REPO_URL}/releases/tag/desktop`;
+ 
+@@ -24,7 +29,7 @@ const links = () => [
+   {
+     name: t`Source code`,
+     help: t`Where the app is made, and where to report a problem.`,
+-    url: REPO_URL,
++    url: appleTv() ? TV_REPO_URL : REPO_URL,
+   },
+   {
+     name: t`Documentation`,
+@@ -161,7 +166,8 @@ function credits(
+       help: t`The API this app speaks.`,
+       url: 'https://jellyfin.org',
+     },
+-    ...(shell
++    ...(shell && appleTv() ? appleTvCredits() : []),
++    ...(shell && !appleTv()
+       ? [
+           { name: 'mpv', help: t`Plays the video.`, url: 'https://mpv.io' },
+           {
+@@ -182,3 +188,57 @@ function credits(
+       : []),
+   ];
+ }
++
++/*
++ * What plays and decodes video in the Apple TV app, which plays with AetherEngine rather than mpv.
++ * Its own lines are in the app's own catalog (`tvText`); AetherEngine's is the one mpv has.
++ */
++/* eslint-disable lingui/no-unlocalized-strings -- names and addresses */
++const appleTvCredits = (): { name: string; help: string; url: string }[] => [
++  {
++    name: 'AetherEngine',
++    help: t`Plays the video.`,
++    url: 'https://github.com/superuser404notfound/AetherEngine',
++  },
++  {
++    name: 'FFmpeg',
++    help: tvText('credit.ffmpeg'),
++    url: 'https://ffmpeg.org',
++  },
++  {
++    name: 'dav1d',
++    help: tvText('credit.dav1d'),
++    url: 'https://code.videolan.org/videolan/dav1d',
++  },
++  {
++    name: 'libdovi',
++    help: tvText('credit.libdovi'),
++    url: 'https://github.com/quietvoid/dovi_tool',
++  },
++  {
++    name: 'LibTrueHD',
++    help: tvText('credit.libtruehd'),
++    url: 'https://github.com/superuser404notfound/LibTrueHD',
++  },
++  {
++    name: 'libzvbi',
++    help: tvText('credit.libzvbi'),
++    url: 'https://github.com/zapping-vbi/zvbi',
++  },
++  {
++    name: 'libass',
++    help: tvText('credit.libass'),
++    url: 'https://github.com/libass/libass',
++  },
++  {
++    name: 'VideoToolbox',
++    help: tvText('credit.videotoolbox'),
++    url: 'https://developer.apple.com/documentation/videotoolbox',
++  },
++  {
++    name: 'Anime4K',
++    help: tvText('credit.anime4k'),
++    url: 'https://github.com/bloc97/Anime4K',
++  },
++];
++/* eslint-enable lingui/no-unlocalized-strings */
+diff --git a/packages/web/src/bridge/index.ts b/packages/web/src/bridge/index.ts
+index 64e3473..8f8cea0 100644
+--- a/packages/web/src/bridge/index.ts
++++ b/packages/web/src/bridge/index.ts
+@@ -35,6 +35,12 @@ export interface AppFacts {
+   gamepadButtons?: boolean;
+   /** The system's 12- or 24-hour clock, where the app can tell. */
+   hours24?: boolean;
++  /**
++   * The Apple TV app (AIOStreamsTVOS), which says it is the Android app on a TV but plays with
++   * AetherEngine. It declares its player's settings (`player`), and has no Android app section:
++   * no updates of the Android app's kind (`androidHost.updates`).
++   */
++  appleTv?: boolean;
+   /** The device's name. */
+   device: string;
+   /** The app's own id for this device, where it keeps one. */
+diff --git a/packages/web/src/lib/community/index.ts b/packages/web/src/lib/community/index.ts
+index 32cd2ba..663d856 100644
+--- a/packages/web/src/lib/community/index.ts
++++ b/packages/web/src/lib/community/index.ts
+@@ -1,4 +1,5 @@
+ import { currentHost } from '@/lib/hosts';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { useServerInfo } from '@/lib/jellyfin/server-info';
+ 
+ export interface CommunityCard {
+@@ -29,7 +30,11 @@ export interface CheckResult {
+ /** The app's own release in the apps; the server's in a browser. */
+ export function appTag(serverTag: string | null): string | null {
+   const app = currentHost().app;
+-  return app?.version ? `${app.release}-v${app.version}` : serverTag;
++  // The Apple TV app poses as the Android TV app, with a version of its own the site can't compare
++  // with Android's: it sends the Android release its web code ships in, set at build time, where the
++  // build has one (AIOStreamsTVOS).
++  const version = appleTv() && __APP_VERSION__ ? __APP_VERSION__ : app?.version;
++  return app && version ? `${app.release}-v${version}` : serverTag;
+ }
+ 
+ /** The server's community site, if it has one, and this app's release on it. */
+diff --git a/packages/web/src/lib/hosts/shell/android.ts b/packages/web/src/lib/hosts/shell/android.ts
+index 4d6c8ae..cc36bcd 100644
+--- a/packages/web/src/lib/hosts/shell/android.ts
++++ b/packages/web/src/lib/hosts/shell/android.ts
+@@ -3,7 +3,8 @@ import type { Host } from '..';
+ import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
+ import { appHost, appNowPlaying } from './app-host';
+ import { backGesture, backPressed } from './back-slide';
+-import { appBridge, appRenderer, ask } from './bridge';
++import { appBridge, appRenderer, appleTv, ask } from './bridge';
++import { tvText } from './tvos-text';
+ import { shellCrashReports } from './reports';
+ import { shellDownloads } from './downloads';
+ import { leaveOnSecondBack } from './leave';
+@@ -115,6 +116,8 @@ const watchNext: NonNullable<Host['watchNext']> = (items) =>
+ export const saveMpvConfig = (text: string) =>
+   mpvConfig({ type: 'mpv-config-save', text });
+ 
++const androidUpdates = shellUpdates(true);
++
+ export const androidHost = appHost({
+   name: 'android-app',
+   get app() {
+@@ -123,10 +126,18 @@ export const androidHost = appHost({
+     return {
+       id: tv ? 'android-tv' : 'android',
+       get label() {
+-        return t`Android app`;
++        // The Apple TV app's own name, in its own catalog (`tvText`, AIOStreamsTVOS).
++        return appleTv() ? tvText('about.tvosApp') : t`Android app`;
+       },
+-      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+-      clientName: tv ? 'AIOStreams Android TV' : 'AIOStreams Android',
++      // How the server lists sign-ins. The Apple TV app says it is the Android app on a TV (see
++      // `AppFacts.appleTv`), but is named as itself.
++      /* eslint-disable lingui/no-unlocalized-strings -- names the server lists devices by */
++      clientName: appleTv()
++        ? 'AIOStreams Apple TV'
++        : tv
++          ? 'AIOStreams Android TV'
++          : 'AIOStreams Android',
++      /* eslint-enable lingui/no-unlocalized-strings */
+       version: bridge?.version,
+       release: 'android',
+       system: 'android',
+@@ -142,7 +153,10 @@ export const androidHost = appHost({
+   },
+   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
+   player: appEngine,
+-  updates: shellUpdates(true),
++  // The Apple TV app has no updates of the Android app's: no section for it (AIOStreamsTVOS).
++  get updates() {
++    return appleTv() ? undefined : androidUpdates;
++  },
+   crashReports: shellCrashReports,
+   nowPlaying: appNowPlaying,
+   returnLinks: true,
+diff --git a/packages/web/src/lib/hosts/shell/bridge.ts b/packages/web/src/lib/hosts/shell/bridge.ts
+index c2fa039..fcfbdc5 100644
+--- a/packages/web/src/lib/hosts/shell/bridge.ts
++++ b/packages/web/src/lib/hosts/shell/bridge.ts
+@@ -312,6 +312,9 @@ function olderPlayer({
+   }
+ }
+ 
++/** The Apple TV app around the page (see `AppFacts.appleTv`). */
++export const appleTv = () => !!window.aiostreamsApp?.appleTv;
++
+ /** A line for the app's log, which its problem reports show; the console's in a browser. */
+ export function appLog(level: 'info' | 'warn', message: string): void {
+   const bridge = appBridge();
+diff --git a/packages/web/src/lib/hosts/shell/exo-stats.ts b/packages/web/src/lib/hosts/shell/exo-stats.ts
+index 8731ecf..1ec460c 100644
+--- a/packages/web/src/lib/hosts/shell/exo-stats.ts
++++ b/packages/web/src/lib/hosts/shell/exo-stats.ts
+@@ -73,7 +73,10 @@ function exoStatsRows(
+   const codec = (mime?: string) => (mime && (CODECS[mime] ?? mime)) || '?';
+   const rate = (bits?: number) =>
+     bits && bits > 0 ? ` · ${(bits / 1e6).toFixed(1)} Mbps` : '';
+-  const rows: StatsRow[] = [{ label: 'Engine', value: 'ExoPlayer' }];
++  // The Apple TV app sends these numbers too, from its own engine, and names it.
++  const rows: StatsRow[] = [
++    { label: 'Engine', value: str('engine') ?? 'ExoPlayer' },
++  ];
+   if (str('videoMime')) {
+     const fps = num('frameRate');
+     // A Dolby Vision track played as its base layer comes out as plain HEVC.

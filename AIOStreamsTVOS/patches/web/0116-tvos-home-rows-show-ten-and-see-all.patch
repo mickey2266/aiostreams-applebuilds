@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index c70ccec..8757363 100644
+index c70ccec..e5e9149 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
 @@ -4,8 +4,10 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -65,7 +65,7 @@ index c70ccec..8757363 100644
  
    // Shown loading until fetched: the row itself must mount to come into view.
    return (
-@@ -107,14 +113,30 @@ export function ItemsRow({
+@@ -107,14 +113,32 @@ export function ItemsRow({
            {label && (
              <span className="text-sm font-normal text-[--muted]">{label}</span>
            )}
@@ -81,6 +81,8 @@ index c70ccec..8757363 100644
 +      action={
 +        <Button
 +          data-ui="media-row-see-all"
++          // Reached from its row's cards or from below, never by Down from the row above.
++          data-nav-up-only
 +          size="sm"
 +          intent="gray-subtle"
 +          className="rounded-full"
@@ -295,6 +297,99 @@ index 7a32bf1..736e3dd 100644
      "about.tvosApp": "tvOS 应用",
      "credit.ffmpeg": "读取所有文件，并解码 Apple TV 没有解码器的格式。",
      "credit.dav1d": "在 FFmpeg 中解码 AV1。",
+diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
+index 7e043c1..dcf20ae 100644
+--- a/packages/web/src/lib/input/focus.ts
++++ b/packages/web/src/lib/input/focus.ts
+@@ -386,6 +386,7 @@ function nearest(
+     : candidates(root, from, rect, dir);
+   for (const el of els) {
+     if (el === from || el.contains(from) || from.contains(el)) continue;
++    if (skippedDown(el, from, dir)) continue;
+     const to = rectOf(el);
+     const way = distance(rect, to, dir);
+     if (way && (way.inLine || !list || list.contains(el)))
+@@ -601,6 +602,13 @@ function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
+   }
+   const group = to.closest(GROUP);
+   if (!group || group.contains(from)) return to;
++  // Home's rows on a TV are entered where focus lies across the way from them, from a row, the
++  // hero or the pills alike, not at the row's start or where it last was (AIOStreamsTVOS).
++  if (
++    document.documentElement.hasAttribute('data-tv') &&
++    to.closest('[data-page=home]')
++  )
++    return to;
+   // From another group, as from one row to the next, the one beside it.
+   if (from.closest(GROUP) && !to.closest('[data-nav-resume]')) return to;
+   const last = lastIn.get(group);
+@@ -642,8 +650,21 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
+ const GROUP = '[data-nav-group]';
+ const lastIn = new WeakMap<Element, HTMLElement>();
+ 
++/**
++ * Marks what Down never reaches from outside its own `data-nav-group`, as a row's See all, which
++ * lies above the row's cards: Down from the row above goes on to the cards (AIOStreamsTVOS).
++ */
++const UP_ONLY = 'data-nav-up-only';
++
++/** Whether a move `dir` from `from` leaves out `el`, which only a move up reaches. */
++const skippedDown = (el: Element, from: Element, dir: Direction) =>
++  dir === 'down' &&
++  el.hasAttribute(UP_ONLY) &&
++  !el.closest(GROUP)?.contains(from);
++
+ export function remember(el: Element): void {
+-  if (!(el instanceof HTMLElement)) return;
++  // Not one reached only from below, which Down into its row would otherwise return to.
++  if (!(el instanceof HTMLElement) || el.hasAttribute(UP_ONLY)) return;
+   for (let group = el.closest(GROUP); group;) {
+     lastIn.set(group, el);
+     group = group.parentElement?.closest(GROUP) ?? null;
+@@ -1002,7 +1023,8 @@ export function move(dir: Direction): boolean {
+   const back =
+     lastMove?.to === from &&
+     lastMove.dir === OPPOSITE[dir] &&
+-    root.contains(lastMove.from)
++    root.contains(lastMove.from) &&
++    !skippedDown(lastMove.from, from, dir)
+       ? lastMove.from
+       : null;
+   bars = new Map();
+@@ -1016,6 +1038,33 @@ export function move(dir: Direction): boolean {
+     const inside = nearest(within, from, dir);
+     if (inside && entered.contains(inside)) near = inside;
+   }
++  // Up or down back to where it came from goes no further than a row between that was still
++  // loading as focus passed it, with nothing to stop on, and has drawn since (AIOStreamsTVOS).
++  if (back && near === back && (dir === 'up' || dir === 'down')) {
++    const between = nearest(within, from, dir);
++    // Up from a card under its own row's See all, which a Down into the row passed over, is See all
++    // rather than back to the row above (AIOStreamsTVOS).
++    if (
++      between &&
++      dir === 'up' &&
++      between.hasAttribute(UP_ONLY) &&
++      between.closest(GROUP)?.contains(from)
++    ) {
++      const at = rectOf(from);
++      const over = rectOf(between);
++      if (over.left < at.right && over.right > at.left) near = between;
++    } else if (
++      between &&
++      between !== back &&
++      !back.closest(GROUP)?.contains(between) &&
++      !from.closest(GROUP)?.contains(between)
++    ) {
++      const at = rectOf(from);
++      const short = distance(at, rectOf(between), dir);
++      const long = distance(at, rectOf(back), dir);
++      if (short && long && short.gap < long.gap) near = between;
++    }
++  }
+   near ??= intoPanel(from, dir) ?? nearest(within, from, dir);
+   const wait = waitsFor(within, rectOf(from), near, dir);
+   bars = null;
 diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
 index 00fbc2e..7ca387c 100644
 --- a/packages/web/src/styles.css

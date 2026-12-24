@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 62 that remain.
+  draws all its own art. See `patches/web` for the 53 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -716,10 +716,10 @@ The web app picks its behaviour from the bridge's `platform`, and only knows `an
 app on a TV (`platform: 'android'`, `tv: true`). That gets the TV layout, remote navigation, the
 Back behaviour and the bundled-player path. It also means:
 
-- Jellyfin lists the device as **AIOStreams Apple TV** (`patches/web/0008-tvos-named-apple-tv.patch`),
+- Jellyfin lists the device as **AIOStreams Apple TV** (`patches/web/0007-tvos-says-it-is-the-apple-tv-app.patch`),
   where the Android TV app is **AIOStreams Android TV**. It's the client name the server sees too
   (`X-AIOStreams-Client`), so a config expression written for Android TV doesn't match it.
-- The bridge also says `appleTv: true` (`patches/web/0007-tvos-hides-settings-it-ignores.patch`),
+- The bridge also says `appleTv: true` (`patches/web/0007-tvos-says-it-is-the-apple-tv-app.patch`),
   and declares its player's features and settings (`player` in `RendererBridge.swift`), which the page
   shows the player settings by. Those that do nothing here aren't declared, and don't show:
   - The Android app's updates (none here), **Play in the background** (leaving the app pauses the
@@ -755,9 +755,9 @@ Back behaviour and the bundled-player path. It also means:
   file chosen on another device and synced as the font shows here as the default.
 - Settings → About names the app's version **tvOS app**, and its Credits list AetherEngine as the
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
-  (`patches/web/0010-tvos-about-names-its-engine.patch`). Its **Source code** link opens this
+  (`patches/web/0007-tvos-says-it-is-the-apple-tv-app.patch`). Its **Source code** link opens this
   repository, `mickey2266/AIOStreamsTVOS`, rather than AIOStreams'
-  (`patches/web/0120-tvos-source-code-link-is-the-apps-repo.patch`).
+  (`patches/web/0007-tvos-says-it-is-the-apple-tv-app.patch`).
 - The settings the app adds or words its own way (the About lines above, Object audio and its
   Speakers, (Experimental) Bitstream passthrough and its notes, Apply to styled subtitles too's help,
   Anime upscaling's help, Upscale other video, Upscale 1080p video, Upscale live channels, Dolby Vision profile 7 FEL, HDR10
@@ -851,14 +851,14 @@ Back behaviour and the bundled-player path. It also means:
   Discover, or the collection's part. The button has the look of the rows' own actions (Upcoming's
   Calendar, Live TV's All channels), and its text is in the app's own catalog. The row's name is
   skipped by the remote, as upstream has it, and shows no chevron on a TV
-  (`patches/web/0115-tvos-rows-show-ten-and-see-all.patch`).
+  (`patches/web/0116-tvos-home-rows-show-ten-and-see-all.patch`).
 - Moving between Home's rows keeps focus at the same place across the screen: Up or Down lands on the
   poster in the next row that lies in line with the one left, rather than on the row's first poster
   or the one that last had focus there. Down from a row skips the next row's **See all**, which is
   reached by Up from that row's posters. Up straight after a Down that passed rows still loading
   stops at them once they have drawn, rather than going back to where it came from, as it did for
   Continue watching, Next up and Upcoming
-  (`patches/web/0116-tvos-home-rows-keep-position-and-see-all-is-reached-from-below.patch`).
+  (`patches/web/0116-tvos-home-rows-show-ten-and-see-all.patch`).
 - Back from a page a link opened, such as a row's See all, goes to the page it was opened from, with
   its scroll and focus as they were, from anywhere on it. On a page opened from the navigation, Back
   goes to the page's header first, where it has one, and then into the navigation, as upstream has it
@@ -887,7 +887,7 @@ Back behaviour and the bundled-player path. It also means:
   (`patches/web/0125-tvos-focus-starts-on-the-first-item-once-the-page-has-loaded.patch`).
 - While a channel plays in Live TV's preview, its video shows through a hole the app cuts in the page
   for it, and goes back under the page while something opens over the preview
-  (`patches/web/0193-tvos-docked-preview-cut-out-of-the-page-by-the-app.patch`). Upstream draws it
+  (`patches/web/0193-tvos-live-tv-preview-video.patch`). Upstream draws it
   beneath the page through a hole of the page's own, an SVG picture as a mask, which left video covered
   on the TV, as it did trailers (`patches/web/0185-tvos-trailers-behind-the-page.patch`).
 - In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
@@ -921,7 +921,7 @@ Back behaviour and the bundled-player path. It also means:
 - AetherEngine always plays. The app answers the page that it plays with ExoPlayer, which like
   AetherEngine plays on the system's decoders, so the page shows ExoPlayer's statistics, filled in
   from the engine. Their Engine line names AetherEngine and its version, which the app sends with
-  the numbers (`patches/web/0009-tvos-stats-name-the-engine.patch`). The **Play with mpv** retry the page offers after a failed load, when a stored
+  the numbers (`patches/web/0007-tvos-says-it-is-the-apple-tv-app.patch`). The **Play with mpv** retry the page offers after a failed load, when a stored
   engine setting isn't Automatic, does nothing.
 - The engine's buffer is always sized as Automatic: it buffers 10 minutes ahead (about 6 GB of an
   80 Mbit/s remux), or as much as a quarter of the free space holds if that's less, so a remux

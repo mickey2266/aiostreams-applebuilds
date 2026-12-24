@@ -61,7 +61,7 @@ for patch in "${patches[@]}"; do
 done
 
 # The Android app's release this web code ships in, from the commit's release manifest: the page poses
-# as the Android TV app, so the community site gets `android-v<that>` (patches/web/0141) rather than
+# as the Android TV app, so the community site gets `android-v<that>` (patches/web/0007) rather than
 # this app's own version, which it can't compare with Android's. Empty where the manifest has none,
 # and the page then sends this app's version as before.
 android_version="$(node -e "try{const m=require(process.argv[1]);process.stdout.write(m['packages/android']||'')}catch{}" "$src/.release-please-manifest.json" 2>/dev/null || true)"

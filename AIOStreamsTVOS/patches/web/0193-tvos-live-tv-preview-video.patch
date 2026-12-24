@@ -1,8 +1,16 @@
 diff --git a/packages/web/src/features/player/mini-player.tsx b/packages/web/src/features/player/mini-player.tsx
-index cf38920f..30e67e53 100644
+index cf38920..b9af282 100644
 --- a/packages/web/src/features/player/mini-player.tsx
 +++ b/packages/web/src/features/player/mini-player.tsx
-@@ -15,6 +15,7 @@ import {
+@@ -5,6 +5,7 @@ import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
+ import { cn } from '@aiostreams/ui/core/styling';
+ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+ import { currentHost } from '@/lib/hosts';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { useSession } from '@/lib/jellyfin/session';
+ import { landscapeUrl } from '@/lib/artwork/urls';
+ import { itemSubtitle, itemTitle } from '@/lib/format';
+@@ -15,6 +16,7 @@ import {
    canMinimise,
    closePlayback,
    expandPlayback,
@@ -10,7 +18,7 @@ index cf38920f..30e67e53 100644
  } from '@/lib/playback/session';
  import { setDockedVideoShown, useDock } from '@/lib/playback/dock';
  import { useVideoHole, type Box } from '@/lib/playback/video-hole';
-@@ -291,7 +292,49 @@ export function MiniPlayer(props: MiniPlayerProps) {
+@@ -291,7 +293,49 @@ export function MiniPlayer(props: MiniPlayerProps) {
      return () => clearTimeout(timer);
    }, [room]);
    if (dock) return <DockedPlayer {...props} dock={dock} />;
@@ -61,12 +69,40 @@ index cf38920f..30e67e53 100644
  }
  
  /**
-@@ -713,7 +756,7 @@ function DockedPlayer({
+@@ -687,6 +731,7 @@ function DockedPlayer({
+   onVideoPlace,
+ }: MiniPlayerProps & { dock: HTMLElement }) {
+   const box = useBoxOf(dock);
++  const covered = useCovered(box);
+   const loading = useLoading(player);
+   const shown = !error && !loading && box.width > 0;
+   const radius = React.useMemo(
+@@ -700,21 +745,23 @@ function DockedPlayer({
+     () => ({
+       ...box,
+       draggable: false,
+-      // Beneath the page, so what opens over the preview covers it.
+-      hidden: true,
++      // Beneath the page, so what opens over the preview covers it. On an Apple TV the app cuts the
++      // video's box out of the page itself, until something opens over it (AIOStreamsTVOS).
++      hidden: !appleTv() || covered || !shown,
+       animate: false,
+       radius,
+       bottomRadius: radius,
+       subtitles: true,
+     }),
+-    [box, radius]
++    [box, covered, shown, radius]
+   );
+   const framed = !!setFrame;
    React.useEffect(() => {
      if (framed) latestSetFrame.current?.(frame);
    }, [framed, frame]);
 -  React.useEffect(() => () => latestSetFrame.current?.(null), []);
+-  useVideoHole(framed && shown ? box : null, radius);
 +  React.useEffect(() => () => letGo(latestSetFrame.current), []);
-   useVideoHole(framed && shown ? box : null, radius);
++  // The page's own hole left video covered on the TV.
++  useVideoHole(framed && shown && !appleTv() ? box : null, radius);
    React.useLayoutEffect(() => setDockedVideoShown(shown), [shown]);
    React.useLayoutEffect(() => () => setDockedVideoShown(false), []);
+   React.useEffect(

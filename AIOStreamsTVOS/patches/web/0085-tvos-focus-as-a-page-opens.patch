@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index 02069d86..953cb799 100644
+index 4445346..953cb79 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
 @@ -33,6 +33,19 @@ function spotOf(el: HTMLElement): Spot {
@@ -22,7 +22,21 @@ index 02069d86..953cb799 100644
  // Pages kept hidden behind this one can have the same rows and items.
  const shown = (el: Element) => !el.closest('[inert]');
  
-@@ -101,9 +114,11 @@ export function returnFocus(router: AnyRouter): () => void {
+@@ -83,9 +96,13 @@ export function returnFocus(router: AnyRouter): () => void {
+       const spot = spots.get(keyOf(toLocation));
+       if (!spot && !usingKeys()) return;
+       // A new entry of the same kind of page keeps the keys on the same control, where it has one.
++      // One on the page only: picking Discover in a TV's navigation left focus on its entry there,
++      // which Discover's redirect to its last catalog gave back, opening the navigation again
++      // (AIOStreamsTVOS).
+       const same =
+         !spot &&
+         onPage?.isConnected &&
++        !!onPage.closest('[data-page]') &&
+         pageOf(fromLocation) === pageOf(toLocation)
+           ? spotOf(onPage)
+           : undefined;
+@@ -97,9 +114,11 @@ export function returnFocus(router: AnyRouter): () => void {
          if (active && active !== document.body && !active.closest('[inert]'))
            return;
          const waited = performance.now() - opened;

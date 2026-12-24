@@ -137,7 +137,7 @@ enum AppAnswers {
     static func appInfo() -> Message {
         [
             "type": "app-info",
-            // About shows it as the "tvOS app" (patches/web/0010).
+            // About shows it as the "tvOS app" (patches/web/0007).
             "app": Identity.version,
             "platform": "android",
             "mpv": NSNull(),
