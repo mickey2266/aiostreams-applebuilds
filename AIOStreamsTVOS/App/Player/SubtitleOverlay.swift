@@ -23,6 +23,8 @@ final class SubtitleOverlay: UIView {
     var videoRect: @MainActor () -> CGRect = { .zero }
     /// The video's own size in its pixels, as it's stored; zero when not known.
     var videoSize: @MainActor () -> CGSize = { .zero }
+    /// The video's frames a second; nil when not known.
+    var videoFrameRate: @MainActor () -> Double? = { nil }
 
     /// Seconds; positive shows them later, as mpv's `sub-delay`.
     var delay: Double = 0 {
@@ -79,7 +81,14 @@ final class SubtitleOverlay: UIView {
     private var rawASS = false
     /// The ASS track's header, which libass needs to draw it.
     private var assHeader: String?
-    private lazy var ass = AssRenderer()
+    private lazy var ass: AssRenderer = {
+        let ass = AssRenderer()
+        ass.ready = { [weak self] in
+            guard let self, self.assLoaded else { return }
+            self.renderASS()
+        }
+        return ass
+    }()
     private var assLoaded = false
     /// Holds libass's pictures, one view for each area it draws in (`AssRenderer.Piece`), kept for the next.
     private let assView = UIView()
@@ -303,7 +312,7 @@ final class SubtitleOverlay: UIView {
      * margins, so a script's positions land on the picture and, cropped, its
      * dialogue stays on the screen. Drawn in the screen's own pixels, up to 4K's,
      * so outlines and small signs are sharp whatever the video's size, and in no
-     * more than 1080p's while that takes too long (`AssPace`).
+     * more than 1080p's while they come too late for it (`AssPace`).
      */
     private func renderASS() {
         let picture = videoRect()
@@ -345,9 +354,9 @@ final class SubtitleOverlay: UIView {
             forced: forced
         )
         let milliseconds = Int64(((time - delay) * 1000).rounded())
-        ass.render(at: milliseconds, layout: layout, dimming: Double(dimming)) { [weak self] output in
-            self?.show(output, scale: scale)
-        }
+        // Something that moves is drawn for each of the video's frames.
+        let rate = videoFrameRate().flatMap { $0.isFinite && $0 >= 10 ? min($0, 60) : nil } ?? 60
+        show(ass.show(at: milliseconds, layout: layout, dimming: Double(dimming), frame: 1000 / rate), scale: scale)
     }
 
     private func show(_ output: AssRenderer.Output, scale: CGFloat) {

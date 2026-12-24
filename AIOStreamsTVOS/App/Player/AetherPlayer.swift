@@ -319,6 +319,7 @@ final class AetherPlayer {
         engine.retainsVideoPipelineWhenBackgrounded = true
         engine.bind(view: view)
         subtitles.videoRect = { [weak self] in self?.videoRect() ?? .zero }
+        subtitles.videoFrameRate = { [weak self] in self?.engine.sourceVideoFrameRate }
         subtitles.videoSize = { [weak self] in
             guard let engine = self?.engine else { return .zero }
             return CGSize(width: Double(engine.sourceVideoWidth), height: Double(engine.sourceVideoHeight))

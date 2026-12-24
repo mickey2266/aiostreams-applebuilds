@@ -469,10 +469,16 @@ puts it on the dialogue, as mpv does, and signs keep their own look.
 
 libass draws in the screen's own pixels, 3840x2160 on a 4K TV, whatever the video's size, so outlines
 and small signs are sharp. Only the areas with something in them are blended, each into a picture of
-its own (`AssBox.areas`), and dimmed for HDR as they are. When three frames in a row still take over
-33 ms, as heavy typesetting can on an older Apple TV, it draws at 1080p, which tvOS scales up, until
+its own (`AssBox.areas`), and dimmed for HDR as they are.
+
+It draws up to 2.5 s ahead of the video, as the Android app does (its `AssSurface`), so a sign that takes long to draw
+is ready as it's due and heavy typesetting keeps up with the text it covers. The Android app draws the moment of each
+of the video's frames; here a picture is drawn as a line starts or ends, and for each frame only while one that moves
+shows, as nothing changes between (`AssTimeline`). A seek, or a change of the subtitles' size or place, starts the run
+ahead over (`AssMoments`), and what it holds is limited to 96 MB, less on a 3 GB Apple TV. When three frames in a row
+take over 33 ms and still weren't ready as they were due, it draws at 1080p, which tvOS scales up, until
 10 s have gone by with only quick ones (`AssPace`). Both changes are in the subtitle log, and
-`[subtitles] slow` says what size the slowest frames were drawn at.
+`[subtitles] slow` says how many slow frames showed late, and what size the slowest were drawn at.
 
 The engine's clock is read about every 0.1 s, so on its own it would draw ASS animation, fades and
 karaoke at 10 frames a second and show or remove each subtitle up to 100 ms late. While the video

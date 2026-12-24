@@ -13,8 +13,10 @@ import UIKit
  * (`ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text`), which is
  * what libass's `ass_process_chunk` reads, so events go in as they arrive.
  *
- * Every libass call runs on one serial queue; the rest is the main thread's.
- * Renders are coalesced: while one runs, only the latest request waits.
+ * Every libass call runs on one serial queue. It draws ahead of the video, as the Android app does (its `AssSurface`),
+ * so a picture that takes long is ready as its moment comes, and heavy typesetting keeps up with the text it covers:
+ * up to `ahead` milliseconds of the moments the picture can change at (`AssTimeline`). The main thread takes the one
+ * for the time showing (`show`), and only one that isn't there, as after a seek, is drawn as it's due.
  */
 final class AssRenderer: @unchecked Sendable {
     /// Where libass draws, in pixels: the screen, with the picture inside it.
@@ -99,35 +101,88 @@ final class AssRenderer: @unchecked Sendable {
     private var wanted = Set<String>()
     /// libass's bitmap cache in MB, 0 for its own limit.
     private var cacheMB: Int32 = 0
-    /// What the last picture's colours were multiplied by. Nil when the overlay may not have that picture: libass
-    /// compares with what it drew last, also for a track before this one, and would call the same line unchanged.
+    /// What the last picture's colours were multiplied by.
     private var drawnDimming: Double?
+    /// What was drawn last, which a moment libass calls unchanged shares. Nil where libass starts over: it compares
+    /// with what it drew last, also for a track before this one, and would call the same line unchanged.
+    private var last: Moments.Drawn?
+    private var drawings = 0
+    /// When the track's picture can change.
+    private var timeline = AssTimeline()
+    /// Which `generation` the track is of.
+    private var loaded = 0
     private var pace = AssPace()
 
     // Main thread only.
     /// The file's fonts, by name and size, so the next episode's same set isn't read again.
     private var fontKeys: [String] = []
-    private var generation = 0
     /// Events given to the track, so a re-published cue list adds only what's new.
     private var seen = Set<String>()
-    private var busy = false
-    private var pending: Job?
-    /// Frames came too late at the size asked for: ask for no more than `reducedPixels` until this is false again.
-    private(set) var reduced = false
+    /// The drawing `show` handed over last, which the overlay has up.
+    private var shownID: Int?
+    /// A picture that was missing as it was due is drawn: ask for it again.
+    var ready: @MainActor () -> Void = {}
     private var memoryWatch: NSObjectProtocol?
 
+    typealias Moments = AssMoments<[Piece]>
+
+    /// What the two threads share, under `lock`.
+    private struct Shared {
+        var moments = Moments()
+        /// The time showing, and when the picture for it wasn't drawn, the time it's asked for at.
+        var now: Int64 = 0
+        var asked: Int64?
+        var layout: Layout?
+        var dimming = 1.0
+        /// The video's frame in milliseconds.
+        var frame = 1000.0 / 60
+        /// Counts tracks and sets of fonts, and what they're drawn with, so a drawing for the ones before is dropped.
+        var generation = 0
+        var epoch = 0
+        var hasTrack = false
+        /// When the layout or dimming last changed.
+        var changedAt: UInt64 = 0
+        /// Frames came too late at the size asked for.
+        var reduced = false
+        var bytes = 0
+        /// The queue is drawing, and looks for more itself.
+        var working = false
+    }
+
+    private let lock = NSLock()
+    private var shared = Shared()
+
+    private func locked<Result>(_ body: (inout Shared) -> Result) -> Result {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&shared)
+    }
+
     private struct Job {
-        let milliseconds: Int64
+        let start: Int64
+        let asked: Bool
         let layout: Layout
         let dimming: Double
+        let frame: Double
         let generation: Int
-        let completion: (Output) -> Void
+        let epoch: Int
     }
+
+    /// How far ahead of the time showing moments are drawn, in milliseconds, as the Android app's.
+    private static let ahead: Int64 = 2500
+    /// Lifted above the page's controls, the position changes every frame: nothing is drawn ahead until it settles.
+    private static let settleNanos: UInt64 = 120_000_000
+    /// The most the pictures drawn ahead may take. One of a whole 4K screen is 33 MB; most are a small part of it.
+    private static let aheadBytes = 96 << 20
+    private static let smallAheadBytes = 48 << 20
+    private static let shortAheadBytes = 16 << 20
 
     init() {
         // As the Android app: libass's cache kept small on a device with less than 4 GB of memory, and
         // smaller still once the system says memory is short.
-        cacheMB = ProcessInfo.processInfo.physicalMemory < Self.smallDeviceBytes ? Self.smallCacheMB : 0
+        let small = ProcessInfo.processInfo.physicalMemory < Self.smallDeviceBytes
+        cacheMB = small ? Self.smallCacheMB : 0
+        shared.bytes = small ? Self.smallAheadBytes : Self.aheadBytes
         start()
         memoryWatch = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
@@ -135,6 +190,7 @@ final class AssRenderer: @unchecked Sendable {
             self?.queue.async { [weak self] in
                 guard let self, self.cacheMB != Self.shortCacheMB else { return }
                 self.cacheMB = Self.shortCacheMB
+                self.locked { $0.bytes = Self.shortAheadBytes }
                 if let renderer = self.renderer { ass_set_cache_limits(renderer, 0, self.cacheMB) }
                 EngineLogBook.note("[subtitles] memory short: libass keeps \(Self.shortCacheMB) MB of drawn subtitles")
             }
@@ -183,7 +239,7 @@ final class AssRenderer: @unchecked Sendable {
         if let renderer { ass_renderer_done(renderer) }
         renderer = library.flatMap { ass_renderer_init($0) }
         applied = nil
-        drawnDimming = nil
+        last = nil
         guard let renderer else { return }
         if cacheMB > 0 { ass_set_cache_limits(renderer, 0, cacheMB) }
         // tvOS's own fonts through CoreText, with Helvetica Neue in place of a family none has,
@@ -232,8 +288,7 @@ final class AssRenderer: @unchecked Sendable {
         let keys = fonts.map { "\($0.filename)|\($0.data.count)" }
         guard keys != fontKeys else { return false }
         fontKeys = keys
-        generation += 1
-        seen.removeAll()
+        startOver(hasTrack: false)
         let files = fonts.map { (name: $0.filename, data: $0.data) }
         queue.async { [self] in
             stop()
@@ -263,17 +318,32 @@ final class AssRenderer: @unchecked Sendable {
 
     // MARK: The track
 
+    /// Another track, or none: what was drawn, and what's being drawn, is for the one before.
+    @discardableResult
+    private func startOver(hasTrack: Bool) -> Int {
+        seen.removeAll()
+        shownID = nil
+        return locked { shared in
+            shared.moments.removeAll()
+            shared.asked = nil
+            shared.generation += 1
+            shared.hasTrack = hasTrack
+            return shared.generation
+        }
+    }
+
     /// Starts a new track from its header, dropping the old one's events.
     func load(header: String) {
-        generation += 1
-        seen.removeAll()
+        let generation = startOver(hasTrack: true)
         // MKV CodecPrivate is often NUL-terminated, and libass reads it as a C string.
         let cleaned = header.replacingOccurrences(of: "\0", with: "")
         let bytes = Array(cleaned.utf8)
         let named = Self.styleFonts(cleaned)
         queue.async { [self] in
             if let track { ass_free_track(track) }
-            drawnDimming = nil
+            last = nil
+            timeline = AssTimeline()
+            loaded = generation
             track = library.flatMap { ass_new_track($0) }
             guard let track else { return }
             bytes.withUnsafeBufferPointer { buffer in
@@ -289,11 +359,11 @@ final class AssRenderer: @unchecked Sendable {
     }
 
     func unload() {
-        generation += 1
-        seen.removeAll()
+        startOver(hasTrack: false)
         queue.async { [self] in
             if let track { ass_free_track(track) }
             track = nil
+            timeline = AssTimeline()
         }
     }
 
@@ -322,6 +392,19 @@ final class AssRenderer: @unchecked Sendable {
                 for name in Self.overrideFonts(event.bytes) where wanted.insert(name).inserted { asked = true }
             }
             if asked { giveFonts() }
+            let events = fresh.map {
+                AssTimeline.Event(start: $0.start, end: $0.start + $0.duration, moves: AssTimeline.moves($0.bytes))
+            }
+            timeline.add(events)
+            let missing = locked { shared -> Bool in
+                // Those that ended before what's drawn change none of it.
+                let from = shared.moments.moments.first?.start ?? shared.now
+                guard let start = events.filter({ $0.end > from }).map(\.start).min() else { return false }
+                shared.moments.cut(from: start)
+                return !shared.moments.covers(shared.now)
+            }
+            // A line for the time showing: asked for now, as nothing else would while the video is paused.
+            if missing { DispatchQueue.main.async { MainActor.assumeIsolated { self.ready() } } }
         }
     }
 
@@ -428,40 +511,95 @@ final class AssRenderer: @unchecked Sendable {
     /// A 1080p picture's pixels, the Android app's most: what's asked for while `reduced`.
     static let reducedPixels = 1920.0 * 1080.0
 
-    /// Draws the track at `milliseconds`, its colours multiplied by `dimming`; `completion` gets the result on
-    /// the main thread, unless the track has been replaced in the meantime.
-    func render(at milliseconds: Int64, layout: Layout, dimming: Double, completion: @escaping (Output) -> Void) {
-        pending = Job(milliseconds: milliseconds, layout: layout, dimming: dimming, generation: generation,
-                      completion: completion)
-        if !busy { runPending() }
-    }
+    /// Whether to ask for no more than `reducedPixels`: frames came too late at the size asked for (`AssPace`).
+    var reduced: Bool { locked { $0.reduced } }
 
-    private func runPending() {
-        guard let job = pending else {
-            busy = false
-            return
-        }
-        pending = nil
-        busy = true
-        queue.async { [self] in
-            let output = draw(at: job.milliseconds, layout: job.layout, dimming: job.dimming)
-            let reduced = pace.reduced
-            DispatchQueue.main.async { [self] in
-                self.reduced = reduced
-                if job.generation == generation { job.completion(output) }
-                runPending()
+    /**
+     * What to put up for the track at `milliseconds`, its colours multiplied by `dimming`; `.unchanged` where what's
+     * up stands, or its picture isn't drawn yet, and then `ready` comes once it is. `frame` is how long the video's
+     * frames last, in milliseconds. Main thread only.
+     */
+    func show(at milliseconds: Int64, layout: Layout, dimming: Double, frame: Double) -> Output {
+        let time = DispatchTime.now().uptimeNanoseconds
+        let (drawn, starts) = locked { shared -> (Moments.Drawn?, Bool) in
+            shared.now = milliseconds
+            shared.frame = frame
+            if shared.layout != layout || shared.dimming != dimming {
+                // Not the first: a track opens with nothing to settle.
+                if shared.layout != nil { shared.changedAt = time }
+                shared.layout = layout
+                shared.dimming = dimming
+                shared.epoch += 1
+                shared.moments.removeAll()
             }
+            let (drawn, missing) = shared.moments.take(at: milliseconds)
+            shared.asked = missing ? milliseconds : nil
+            let starts = !shared.working && Self.hasWork(shared, at: time)
+            if starts { shared.working = true }
+            return (drawn, starts)
         }
+        if starts { queue.async { [self] in step() } }
+        guard let drawn, drawn.id != shownID else { return .unchanged }
+        shownID = drawn.id
+        return drawn.picture.isEmpty ? .empty : .frame(drawn.picture)
     }
 
-    /// Queue only.
-    private func draw(at milliseconds: Int64, layout: Layout, dimming: Double) -> Output {
+    private static func hasWork(_ shared: Shared, at time: UInt64) -> Bool {
+        guard shared.hasTrack, shared.layout != nil else { return false }
+        if shared.asked != nil { return true }
+        return time - shared.changedAt >= settleNanos
+            && shared.moments.next(now: shared.now, window: ahead) != nil
+            && shared.moments.hasRoom(now: shared.now, bytes: shared.bytes)
+    }
+
+    /// Queue only: draws what's asked for, else the next moment ahead, then lets a new track or lines waiting go
+    /// first and looks again. With nothing to draw it stops, until `show` finds something.
+    private func step() {
+        let time = DispatchTime.now().uptimeNanoseconds
+        let job = locked { shared -> Job? in
+            // A track on its way is loaded by a block behind this one.
+            guard Self.hasWork(shared, at: time), loaded == shared.generation, let layout = shared.layout,
+                  let start = shared.asked ?? shared.moments.next(now: shared.now, window: Self.ahead) else {
+                shared.working = false
+                return nil
+            }
+            let asked = shared.asked != nil
+            shared.asked = nil
+            return Job(start: start, asked: asked, layout: layout, dimming: shared.dimming, frame: shared.frame,
+                       generation: shared.generation, epoch: shared.epoch)
+        }
+        guard let job else { return }
+        let end = timeline.next(after: job.start, frame: job.frame)
+        let started = DispatchTime.now().uptimeNanoseconds
+        let (drawn, settled) = draw(at: job.start, layout: job.layout, dimming: job.dimming)
+        let took = DispatchTime.now().uptimeNanoseconds - started
+        let late = locked { shared -> Bool? in
+            guard job.generation == shared.generation, job.epoch == shared.epoch else { return nil }
+            let moment = Moments.Moment(start: job.start, end: end, drawn: drawn)
+            if job.asked { shared.moments.fill(moment) } else { shared.moments.append(moment) }
+            if let asked = shared.asked, asked >= job.start, asked < end { shared.asked = nil }
+            return job.asked || job.start < shared.now
+        }
+        if let late {
+            note(took: took, late: late, settled: settled, layout: job.layout)
+            // One missing as it was due goes up at once, also while the video is paused.
+            if late { DispatchQueue.main.async { MainActor.assumeIsolated { self.ready() } } }
+        }
+        queue.async { [self] in step() }
+    }
+
+    /// Queue only. `settled` is false for the first drawing of a layout.
+    private func draw(at milliseconds: Int64, layout: Layout, dimming: Double) -> (drawn: Moments.Drawn, settled: Bool) {
+        func new(_ pieces: [Piece]) -> Moments.Drawn {
+            drawings += 1
+            let bytes = pieces.reduce(0) { $0 + $1.image.bytesPerRow * $1.image.height }
+            return Moments.Drawn(id: drawings, bytes: bytes, picture: pieces)
+        }
         guard let renderer, let track, layout.frameWidth > 0, layout.frameHeight > 0,
               layout.pictureWidth > 0, layout.pictureHeight > 0 else {
-            drawnDimming = nil
-            return .empty
+            last = nil
+            return (new([]), false)
         }
-        // The first frame of a layout draws every glyph anew, so it says nothing of the pace.
         let settled = applied == layout
         if !settled {
             applied = layout
@@ -479,26 +617,26 @@ final class AssRenderer: @unchecked Sendable {
         var changed: Int32 = 0
         let started = DispatchTime.now().uptimeNanoseconds
         let images = ass_render_frame(renderer, track, milliseconds, &changed)
-        if changed == 0, dimming == drawnDimming {
-            notePace(took: nil, at: started, layout: layout)
-            return .unchanged
-        }
+        if changed == 0, dimming == drawnDimming, let last { return (last, settled) }
         drawnDimming = dimming
         let rendered = DispatchTime.now().uptimeNanoseconds
-        let pieces = Self.compose(images, dimming: dimming)
-        let ended = DispatchTime.now().uptimeNanoseconds
-        noteTiming(render: rendered - started, compose: ended - rendered,
-                   pixels: pieces.reduce(0) { $0 + Int($1.rect.width * $1.rect.height) }, layout: layout)
-        if settled { notePace(took: ended - started, at: ended, layout: layout) }
-        return pieces.isEmpty ? .empty : .frame(pieces)
+        let drawn = new(Self.compose(images, dimming: dimming))
+        last = drawn
+        timing = (rendered - started, DispatchTime.now().uptimeNanoseconds - rendered)
+        return (drawn, settled)
     }
 
-    /// Queue only. `took` is nil for a frame that changed nothing.
-    private func notePace(took: UInt64?, at now: UInt64, layout: Layout) {
+    /// Queue only: how long it took, for the pace and the log.
+    private func note(took: UInt64, late: Bool, settled: Bool, layout: Layout) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        noteTiming(took: took, late: late, at: now, layout: layout)
+        // The first frame of a layout draws every glyph anew, so it says nothing of the pace.
         let large = Double(layout.frameWidth) * Double(layout.frameHeight) > Self.reducedPixels * 1.01
-        guard pace.note(took: took, at: now, large: large) else { return }
-        EngineLogBook.note(pace.reduced
-            ? "[subtitles] frames too slow at \(layout.frameWidth)x\(layout.frameHeight): drawn at 1080p for now"
+        guard settled, pace.note(took: took, late: late, at: now, large: large) else { return }
+        let reduced = pace.reduced
+        locked { $0.reduced = reduced }
+        EngineLogBook.note(reduced
+            ? "[subtitles] frames too late at \(layout.frameWidth)x\(layout.frameHeight): drawn at 1080p for now"
             : "[subtitles] frames quick again: drawn at the screen's own size")
     }
 
@@ -542,27 +680,32 @@ final class AssRenderer: @unchecked Sendable {
 
     // MARK: Timings
 
-    /// Queue only: the slowest frame since the last report, and how many went over a frame's time.
-    private var slowest: (render: UInt64, compose: UInt64, pixels: Int, size: String) = (0, 0, 0, "")
+    /// Queue only: what the last picture took libass and the blend.
+    private var timing: (render: UInt64, compose: UInt64) = (0, 0)
+    /// Queue only: the slowest frame since the last report, how many went over a frame's time, and how many of
+    /// those weren't ready as they were due.
+    private var slowest: (took: UInt64, render: UInt64, compose: UInt64, size: String) = (0, 0, 0, "")
     private var slowFrames = 0
+    private var lateFrames = 0
     private var reportedAt: UInt64 = 0
 
     /**
-     * Logs the frames libass and the blend took longer than a 24 Hz frame over (`[subtitles] slow`), at
-     * most every 10 s, in the app menu's subtitle log, so heavy typesetting shows which part costs, as the
-     * Android app counts its renders and blends.
+     * Logs the frames libass and the blend took longer than a 24 Hz frame over (`[subtitles] slow`), and how many
+     * of them showed late for it, at most every 10 s, in the app menu's subtitle log, so heavy typesetting shows
+     * which part costs, as the Android app counts its renders and blends.
      */
-    private func noteTiming(render: UInt64, compose: UInt64, pixels: Int, layout: Layout) {
-        guard render + compose > Self.slowNanos else { return }
+    private func noteTiming(took: UInt64, late: Bool, at now: UInt64, layout: Layout) {
+        guard took > Self.slowNanos else { return }
         slowFrames += 1
-        if render + compose > slowest.render + slowest.compose {
-            slowest = (render, compose, pixels, "\(layout.frameWidth)x\(layout.frameHeight)")
+        if late { lateFrames += 1 }
+        if took > slowest.took {
+            slowest = (took, timing.render, timing.compose, "\(layout.frameWidth)x\(layout.frameHeight)")
         }
-        let now = DispatchTime.now().uptimeNanoseconds
         guard now - reportedAt > 10_000_000_000 else { return }
         reportedAt = now
-        EngineLogBook.note("[subtitles] slow: \(slowFrames) frames over \(Self.slowNanos / 1_000_000) ms; slowest libass \(slowest.render / 1_000_000) ms, blend \(slowest.compose / 1_000_000) ms, \(slowest.pixels / 1000)k pixels, drawn at \(slowest.size)")
+        EngineLogBook.note("[subtitles] slow: \(slowFrames) frames over \(Self.slowNanos / 1_000_000) ms, \(lateFrames) of them late; slowest libass \(slowest.render / 1_000_000) ms, blend \(slowest.compose / 1_000_000) ms, drawn at \(slowest.size)")
         slowFrames = 0
+        lateFrames = 0
         slowest = (0, 0, 0, "")
     }
 
@@ -674,9 +817,9 @@ struct AssBox: Equatable {
 
 /**
  * Whether subtitles are drawn at the screen's own size or at 1080p's. A 4K picture has four times the pixels to draw
- * and blend, which heavy typesetting can take longer over than the video's frames last. Several late frames in a
- * row bring it down; one alone is a new line's glyphs being drawn for the first time. It goes back up once
- * every frame for a while has been so quick that four times the work would be in time too.
+ * and blend, which heavy typesetting can take longer over than the video's frames last, for longer than what's drawn
+ * ahead lasts. Several slow frames in a row that weren't ready as they were due bring it down; one alone is a seek, or
+ * a new line's glyphs being drawn for the first time. It goes back up once every frame for a while has been so quick that four times the work would be in time too.
  */
 struct AssPace {
     private(set) var reduced = false
@@ -688,19 +831,19 @@ struct AssPace {
     static let calmNanos: UInt64 = 10_000_000_000
     static let mostLate = 3
 
-    /// A frame that took `took`, nil when it changed nothing; `large` when it was drawn at more than 1080p's size.
-    /// True when `reduced` changed.
-    mutating func note(took: UInt64?, at now: UInt64, large: Bool) -> Bool {
+    /// A frame that took `took`, `late` when it wasn't ready as it was due; `large` when it was drawn at more than
+    /// 1080p's size. True when `reduced` changed.
+    mutating func note(took: UInt64, late: Bool, at now: UInt64, large: Bool) -> Bool {
         if reduced {
             // One asked for before it came down.
             guard !large else { return false }
-            if let took, took > Self.quickNanos { calmSince = now }
+            if took > Self.quickNanos { calmSince = now }
             guard now >= calmSince, now - calmSince >= Self.calmNanos else { return false }
             reduced = false
             lateInRow = 0
             return true
         }
-        guard large, let took, took > Self.lateNanos else {
+        guard large, late, took > Self.lateNanos else {
             lateInRow = 0
             return false
         }
