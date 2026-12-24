@@ -31,6 +31,8 @@ final class SearchKeyboardTests: XCTestCase {
         press(.select, "general", wait: 2)
         guard focus("Keyboard Layout", in: settings) else { return dump(settings) }
         press(.select, "keyboard-layout", wait: 2)
+        // On the one chosen now, among Auto, Linear and Grid.
+        press(.up, "to-the-first", 3)
         guard focus(layout, in: settings) else { return dump(settings) }
         press(.select, layout.lowercased(), wait: 2)
         note("keyboard layout: \(focusedLabel(in: settings))")
@@ -72,39 +74,48 @@ final class SearchKeyboardTests: XCTestCase {
         openSearch(keyboard: keyboard, topBar: topBar)
         scenario += "-playlists"
         let grid = keyboard == "grid"
-        press(grid ? .down : .right, "to-letters", grid ? 2 : 3)
-        press(.select, "type", wait: 4)
-        press(grid ? .right : .down, "to-results", grid ? 6 : 1, wait: 0.8)
-        press(.down, "to-row", wait: 1.2)
-        note("press menu-held")
-        remote.press(.select, forDuration: 1.2)
-        usleep(1_200_000)
-        shot("menu-open")
-        // Play, Play right away, Add to playlist: on its one playlist, with the name's field above.
+        let toResults: XCUIRemote.Button = grid ? .right : .down
+        // A recent search, which leads to its results.
+        press(toResults, "to-pills", grid ? 6 : 1, wait: 0.8)
+        press(.select, "recent-search", wait: 4)
+        openMenu()
+        // Play, Play right away, Add to playlist: with none yet, on the name of a new one.
         press(.down, "menu-down", 2)
         press(.select, "add-to-playlist", wait: 2)
-        press(.up, "up-to-name", wait: 1)
-        press(.select, "name-keyboard", wait: 1)
+        press(.select, "name-keyboard", wait: 0.5)
+        shot("name-keyboard-soon")
         sleep(2)
         shot("name-keyboard-later")
         press(.right, "name-along")
         press(.select, "name-type", 2)
         press(.menu, "name-keyboard-closed", wait: 2)
         press(.right, "right-to-create", wait: 1)
-        press(.menu, "dialog-closed", wait: 2)
+        press(.select, "create", wait: 2)
+        press(.select, "done", wait: 2)
         press(.right, "results-still-move", wait: 1)
         // Back to the keys, and to Playlists.
         press(.menu, "back-to-keys", wait: 1.5)
-        press(topBar ? .up : .left, "to-navigation", grid && topBar ? 6 : 1, wait: 0.8)
+        press(.select, "type", wait: 3)
+        press(topBar ? .up : .left, "to-navigation", grid ? 6 : 1, wait: 0.8)
         press(topBar ? .right : .down, "to-entry", topBar ? 5 : 4)
         press(.select, "entry", wait: 2)
         if topBar { press(.select, "playlists", wait: 2) }
+        press(.select, "new-keyboard", wait: 2)
+        press(.menu, "new-keyboard-closed", wait: 2)
         press(.menu, "playlists-closed", wait: 1)
         sleep(2)
         shot("playlists-closed-later")
-        press(.down, "down", wait: 1)
+        press(.right, "right", wait: 1)
         press(.menu, "to-the-keys", wait: 1.5)
         press(.right, "keys-still-move", 2)
+        press(.select, "type", wait: 3)
+    }
+
+    private func openMenu() {
+        note("press menu-held")
+        remote.press(.select, forDuration: 1.2)
+        usleep(1_200_000)
+        shot("menu-open")
     }
 
     private func linear(topBar: Bool) {
