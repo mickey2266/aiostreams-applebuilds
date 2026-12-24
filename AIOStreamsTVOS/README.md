@@ -844,10 +844,8 @@ Back behaviour and the bundled-player path. It also means:
 - Up and Down scroll a popover that holds only text, such as a biography's or an overview's **More**.
   Focus stays on **More** as it opens, outside the popover, so the step scrolled nothing before
   (`patches/web/0163-tvos-text-popover-scrolls-with-up-and-down.patch`).
-- The home page's library rows start loading a screen before they come into view, and add their
-  cards only once a scroll has stopped, or after 0.7 seconds of a held key
-  (`patches/web/0016-tvos-home-rows-draw-between-scrolls.patch`), rather than all twenty at once in
-  the middle of one.
+- The home page's library rows start loading a screen before they come into view
+  (`patches/web/0016-tvos-home-rows-start-a-screen-ahead.patch`).
 - A library row on Home, and each part of a collection, shows its first 10 titles and a **See all**
   button at the right of its header, which opens the whole list where its name leads: the catalog in
   Discover, or the collection's part. The button has the look of the rows' own actions (Upcoming's

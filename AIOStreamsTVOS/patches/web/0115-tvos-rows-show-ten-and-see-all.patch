@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index 0c943b7..66981cc 100644
+index c70ccec..8757363 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
 @@ -4,8 +4,10 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -11,25 +11,22 @@ index 0c943b7..66981cc 100644
 +import { href, itemPath, navigate } from '@/lib/paths';
  import { currentHost } from '@/lib/hosts';
 +import { tvText } from '@/lib/hosts/shell/tvos-text';
- import { whenStill } from '@/lib/input/glide';
  import { useNear } from '@/hooks/use-in-view';
  import { Anchor } from '@/components/anchor';
-@@ -15,6 +17,13 @@ import { ItemMenu } from './item-menu';
+ import { MediaRow } from './media-row';
+@@ -14,14 +16,20 @@ import { ItemMenu } from './item-menu';
  
  export const ROW_PAGE = 20;
  
 +/**
 + * A row shows this many of its items and no more, with See all for the rest (AIOStreamsTVOS). It
-+ * paged on as focus neared its end before, ten at a time on an Apple TV: twenty cards and their
-+ * artwork at once, with every row on Home, pressed WebKit's page process for memory.
++ * paged on as focus neared its end before.
 + */
 +const SHOWN = 10;
 +
  /** How far below the screen a TV starts a row: a screen's height. */
  // eslint-disable-next-line lingui/no-unlocalized-strings -- a root margin
  const TV_ROW_AHEAD = '100% 0px';
-@@ -34,9 +43,9 @@ function useStill<T>(value: T): T {
- }
  
  /**
 - * A row of a parent's items, fetched and drawn once near the screen and paged
@@ -41,22 +38,22 @@ index 0c943b7..66981cc 100644
   */
  export function ItemsRow({
    id,
-@@ -64,11 +73,12 @@ export function ItemsRow({
-   const near = useStill(nearNow);
+@@ -48,11 +56,12 @@ export function ItemsRow({
+   );
    const pages = useItemPages(parentId, {
      ...query,
 -    pageSize: ROW_PAGE,
 +    pageSize: SHOWN,
      enabled: near,
    });
-   const fetched = React.useMemo(
+   const items = React.useMemo(
 -    () => pages.data?.pages.flatMap((p) => p.Items ?? []) ?? [],
 +    () =>
 +      (pages.data?.pages.flatMap((p) => p.Items ?? []) ?? []).slice(0, SHOWN),
      [pages.data]
    );
-   const items = useStill(fetched);
-@@ -105,10 +115,7 @@ export function ItemsRow({
+   const landscape =
+@@ -88,10 +97,7 @@ export function ItemsRow({
        )),
      [near, items, landscape, client]
    );
@@ -68,7 +65,7 @@ index 0c943b7..66981cc 100644
  
    // Shown loading until fetched: the row itself must mount to come into view.
    return (
-@@ -124,9 +131,27 @@ export function ItemsRow({
+@@ -107,14 +113,30 @@ export function ItemsRow({
            {label && (
              <span className="text-sm font-normal text-[--muted]">{label}</span>
            )}
@@ -95,11 +92,7 @@ index 0c943b7..66981cc 100644
 +        </Button>
 +      }
        shape={landscape ? 'wide' : 'poster'}
-       loading={
-         !near ||
-@@ -135,8 +160,6 @@ export function ItemsRow({
-         (!items.length && fetched.length > 0)
-       }
+       loading={!near || (!pages.data && !pages.isError)}
        waiting={!near}
 -      loadingMore={isFetchingNextPage}
 -      onEndReached={more}

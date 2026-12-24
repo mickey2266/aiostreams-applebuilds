@@ -14,18 +14,8 @@ struct VideoFrame: Equatable {
     var bottomRadius: CGFloat
     /// Subtitles show in the box; trailer previews have none.
     var subtitles: Bool
-    /// Nothing of the page draws over the box while it shows: the video goes over the page rather than
-    /// through a hole in it.
-    var over = false
-    /// A trailer behind the page: the part of the box the page's hole shows. The video is clipped to it
-    /// here, and with `fade` its bottom and start fade out over that fraction of it, as the hole's edges do.
+    /// A trailer behind the page: the part of the box the page's hole shows. The video is clipped to it here.
     var clip: CGRect?
-    var fade: CGFloat = 0
-    var rtl = false
-    /// A trailer behind the page has its picture. Until then its video shows nothing,
-    /// as the video view is black before its first frame, and with the app drawing the backdrop and the
-    /// wash nothing of the page covers it any more; it fades in as the page's veil over it did.
-    var playing = true
 
     /// nil when the message holds no frame (`frame: null`), which fills the screen again. `pageViewWidth` is
     /// the page view's width in points: the frame is in the page's measure, and the bridge sends the page's
@@ -49,16 +39,12 @@ struct VideoFrame: Equatable {
             bottomRadius: max(0, number("bottomRadius")),
             subtitles: frame.flag("subtitles") != false
         )
-        placed.over = frame.flag("over") == true
         if let clip = frame.object("clip") {
             func value(_ key: String) -> CGFloat {
                 guard let v = clip.number(key), v.isFinite else { return 0 }
                 return CGFloat(min(max(v, -100_000), 100_000)) * scale
             }
             placed.clip = CGRect(x: value("x"), y: value("y"), width: max(0, value("width")), height: max(0, value("height")))
-            placed.fade = CGFloat(min(max(frame.number("fade") ?? 0, 0), 1))
-            placed.rtl = frame.flag("rtl") == true
-            placed.playing = frame.flag("playing") != false
         }
         return placed
     }
@@ -143,8 +129,6 @@ final class VideoStage {
         refresh()
     }
 
-    private static func behindPage(_ frame: VideoFrame) -> Bool { frame.hidden && frame.clip != nil }
-
     /// For the app menu: where the video is and whether it shows, beside the backdrop's line.
     var summary: String {
         let alpha = String(format: "%.2f", view.alpha)
@@ -156,7 +140,6 @@ final class VideoStage {
         text += frame.hidden ? " behind the page" : " over the page"
         if let clip = frame.clip {
             text += ", clipped to \(Int(clip.minX)),\(Int(clip.minY)) \(Int(clip.width))x\(Int(clip.height))"
-            text += ", fades \(frame.fade), \(frame.playing ? "playing" : "waiting")"
         }
         return text + ", \(view.layer.mask == nil ? "no mask" : "masked"), alpha \(alpha)"
     }
@@ -191,17 +174,16 @@ final class VideoStage {
         } else {
             view.frame = target
         }
-        // A trailer behind the page, kept to its hole and faded at its edges as the hole was.
+        // A trailer behind the page, kept to its hole.
         if let shown, shown.hidden, let clip = shown.clip, let page {
-            let inView = container.convert(clip, from: page).offsetBy(dx: -target.minX, dy: -target.minY)
-            view.layer.mask = FadeMask.layer(size: target.size, clip: inView,
-                                             bottom: shown.fade, start: shown.fade, rtl: shown.rtl)
+            let mask = CALayer()
+            mask.backgroundColor = UIColor.black.cgColor
+            mask.frame = container.convert(clip, from: page).offsetBy(dx: -target.minX, dy: -target.minY)
+            view.layer.mask = mask
         } else {
             view.layer.mask = nil
         }
-        // A trailer behind the page shows nothing until it plays, then fades in.
-        let waiting = afterTrailer || (shown.map { Self.behindPage($0) && !$0.playing } ?? false)
-        let alpha: CGFloat = waiting ? 0 : 1
+        let alpha: CGFloat = afterTrailer ? 0 : 1
         if view.alpha != alpha {
             view.layer.removeAnimation(forKey: "opacity")
             if alpha == 1, shown != nil {
@@ -213,18 +195,7 @@ final class VideoStage {
                 view.alpha = alpha
             }
         }
-        // A box nothing of the page covers goes over the page, with no hole cut.
-        let onTop = shown.map { $0.over && !$0.hidden } ?? false
-        if let page, page.superview === container {
-            let above = { (other: UIView) -> Bool? in
-                container.subviews.firstIndex(of: self.view).flatMap { at in
-                    container.subviews.firstIndex(of: other).map { at > $0 }
-                }
-            }
-            if onTop, above(page) != true { container.insertSubview(view, aboveSubview: page) }
-            if !onTop, above(page) != false { container.insertSubview(view, belowSubview: page) }
-        }
-        cutHole(onTop ? nil : shown, animated: animated)
+        cutHole(shown, animated: animated)
     }
 
     /// The corners the radius applies to: the bar's video has a bottom radius of its own, a docked

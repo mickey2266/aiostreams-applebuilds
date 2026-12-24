@@ -1,15 +1,3 @@
-diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
-index 8db76be..8e6c647 100644
---- a/packages/web/src/app/settings/about.tsx
-+++ b/packages/web/src/app/settings/about.tsx
-@@ -38,6 +38,7 @@ const links = () => [
-   },
- ];
- 
-+/** The app's notice of a newer release as it opens, which it reads from here (AIOStreamsTVOS). */
- export function AboutSection() {
-   const { client } = useSession();
-   const shell = useShellInfo();
 diff --git a/packages/web/src/app/settings/apps.tsx b/packages/web/src/app/settings/apps.tsx
 index 3a3c8aa..c3eaf5d 100644
 --- a/packages/web/src/app/settings/apps.tsx

@@ -1,0 +1,36 @@
+diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
+index f123bf9..c70ccec 100644
+--- a/packages/web/src/components/media/items-row.tsx
++++ b/packages/web/src/components/media/items-row.tsx
+@@ -5,6 +5,7 @@ import { useItemPages, type ItemPagesOptions } from '@/lib/jellyfin/queries';
+ import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
+ import { itemSubtitle, progressOf } from '@/lib/format';
+ import { href, itemPath } from '@/lib/paths';
++import { currentHost } from '@/lib/hosts';
+ import { useNear } from '@/hooks/use-in-view';
+ import { Anchor } from '@/components/anchor';
+ import { MediaRow } from './media-row';
+@@ -13,6 +14,10 @@ import { ItemMenu } from './item-menu';
+ 
+ export const ROW_PAGE = 20;
+ 
++/** How far below the screen a TV starts a row: a screen's height. */
++// eslint-disable-next-line lingui/no-unlocalized-strings -- a root margin
++const TV_ROW_AHEAD = '100% 0px';
++
+ /**
+  * A row of a parent's items, fetched and drawn once near the screen and paged
+  * as it scrolls. Its cards wait too when already fetched, as most rows are out
+@@ -36,7 +41,11 @@ export function ItemsRow({
+   first: boolean;
+ }) {
+   const { client } = useSession();
+-  const [ref, near] = useNear<HTMLElement>('400px', first);
++  // A TV starts a row a screen ahead, so it's drawn between presses rather than as it scrolls in.
++  const [ref, near] = useNear<HTMLElement>(
++    currentHost().tv ? TV_ROW_AHEAD : '400px',
++    first
++  );
+   const pages = useItemPages(parentId, {
+     ...query,
+     pageSize: ROW_PAGE,
