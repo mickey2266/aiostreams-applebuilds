@@ -114,7 +114,8 @@ final class SearchKeyboardTests: XCTestCase {
     }
 
     private func type() {
-        press(.select, "type")
+        // Long enough to need the field's whole row.
+        press(.select, "type", 7)
         press(.right, "next-key")
         press(.select, "type", wait: 4)
     }

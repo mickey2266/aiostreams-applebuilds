@@ -422,6 +422,9 @@ What changed from the WebKit builds, on this branch:
   - **The keys' edges:** tvOS's keyboard is one item to tvOS's focus system. A move between keys is a focus update; a
     click off its edge makes none, and is told by that 0.35 s later (`awaitEdge`), and a swipe by tvOS finding nowhere
     to go (`keysBlocked`). A swipe can't open the sidebar. The window sees the presses first (`AppWindow`).
+  - **The keys stay on screen** while the results have the remote. tvOS puts its search keyboard away as focus goes
+    into a scroll view, which the renderer's focus grid is, so on Search a plain view (`FocusHold`) has it instead.
+  - **The field's hint** ("Hold to dictate") shows while the field is empty and makes way for what's typed (`fitField`).
   - **Focus the page moves itself:** it puts focus on its tab, or on a first result, each time what's typed goes into
     its address. While the keys have the remote the bridge undoes that.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of

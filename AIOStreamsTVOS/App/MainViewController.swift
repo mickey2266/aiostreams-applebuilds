@@ -129,7 +129,7 @@ final class MainViewController: UIViewController, PressWatcher {
     private var cssNoticeDue = false
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
-        if let searchScreen, searchKeysActive { return [searchScreen.controller] }
+        if let searchScreen { return [searchKeysActive ? searchScreen.controller : searchHold] }
         if let page { return [page.view] }
         return super.preferredFocusEnvironments
     }
@@ -775,6 +775,12 @@ final class MainViewController: UIViewController, PressWatcher {
         }
     }
     private var searchPlace = SearchPlace()
+    /**
+     * Has tvOS's focus while the page has the remote on the Search page, in place of the renderer's own (its FocusGrid):
+     * that is a scroll view, and tvOS puts its search keyboard away as focus goes into one, and leaves it where it is
+     * when what has focus doesn't scroll. The page's arrows and swipes come from the app anyway (`steers`).
+     */
+    private let searchHold = FocusHold()
     /// The space the keys were built in is the grid keyboard's, rather than the linear's.
     private var searchGrid = false
     /// How far into that space the grid keyboard was taken to be drawn (`KeyboardMemory.gridInset`), as it was placed.
@@ -1187,6 +1193,14 @@ final class MainViewController: UIViewController, PressWatcher {
         searchScreen.setKeys(shown: !covered, up: up, animated: up == searchScreen.keysUp)
         guard searchKeysActive else { return }
         searchKeysActive = false
+        // In the renderer's view, so that what's asked of the page's focus (`pageHasRemote`) holds for it, and its presses
+        // go the page's way.
+        if let page, searchHold.superview !== page.view {
+            searchHold.frame = page.view.bounds
+            searchHold.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            page.view.addSubview(searchHold)
+        }
+        searchHold.holds = true
         keysPlayPause?.invalidate()
         keysPlayPause = nil
         focusPage()
@@ -1222,6 +1236,7 @@ final class MainViewController: UIViewController, PressWatcher {
         searchScreen.setKeys(shown: true, up: 0)
         guard !searchKeysActive else { return }
         searchKeysActive = true
+        searchHold.holds = false
         searchKeyStep += 1
         searchKeyHeld = nil
         setNeedsFocusUpdate()
@@ -1293,6 +1308,7 @@ final class MainViewController: UIViewController, PressWatcher {
     private func closeSearchScreen(keepEditing: Bool = false) {
         guard let screen = searchScreen else { return }
         searchScreen = nil
+        searchHold.holds = false
         if !keepEditing { searchMessage = nil }
         searchKeysActive = true
         keysPlayPause?.invalidate()

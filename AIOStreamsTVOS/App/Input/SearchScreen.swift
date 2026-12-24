@@ -102,7 +102,74 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         guard value != text else { return }
         text = value
         search.searchBar.text = value
+        fitField()
     }
+
+    /**
+     * tvOS ends the field's row with a hint ("Hold to dictate", "Press to change keyboards"), which left the grid's field
+     * room for three letters of what's typed. It shows while the field is empty, and makes way for the text after. It's
+     * known by the button drawn in it, a picture among its words, in any language.
+     */
+    private func fitField() {
+        guard let field = Self.first(UITextField.self, in: search.searchBar) else { return }
+        let hidden = !text.isEmpty
+        var hints: [UILabel] = []
+        func look(_ view: UIView) {
+            if let label = view as? UILabel, label.attributedText?.string.contains("\u{FFFC}") == true { hints.append(label) }
+            for subview in view.subviews { look(subview) }
+        }
+        let roots: [UIView] = [container.view] + keyboardHosts()
+        for root in roots { look(root) }
+        // Laid out again only for a change, as each layout comes back here (`measure`).
+        var changed = false
+        for hint in hints where hint.isHidden != hidden {
+            hint.isHidden = hidden
+            changed = true
+        }
+        if let right = field.rightView, hints.contains(where: { $0.isDescendant(of: right) }) {
+            let mode: UITextField.ViewMode = hidden ? .never : .always
+            if field.rightViewMode != mode {
+                field.rightViewMode = mode
+                changed = true
+            }
+        }
+        if changed {
+            field.setNeedsLayout()
+            field.superview?.setNeedsLayout()
+        }
+        #if DEBUG
+        logField(field, hints: hints)
+        #endif
+    }
+
+    private static func first<Found: UIView>(_ type: Found.Type, in view: UIView) -> Found? {
+        if let found = view as? Found { return found }
+        for subview in view.subviews {
+            if let found = first(type, in: subview) { return found }
+        }
+        return nil
+    }
+
+    #if DEBUG
+    private var loggedField = Set<String>()
+
+    /// The field's row as tvOS builds it, for the simulator walk: once empty, and once with something typed.
+    private func logField(_ field: UITextField, hints: [UILabel]) {
+        guard loggedField.insert(text.isEmpty ? "empty" : "typed").inserted else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self else { return }
+            NSLog("[search] field \(field.frame), right view \(field.rightView.map { "\(type(of: $0)) \($0.frame)" } ?? "none"), "
+                + "\(hints.count) hints, text '\(self.text)'")
+            func tell(_ view: UIView, _ depth: Int) {
+                let words = (view as? UILabel)?.text ?? ""
+                NSLog("[search] %@%@ %@%@ %@", String(repeating: "  ", count: depth), String(describing: type(of: view)),
+                      NSCoder.string(for: view.convert(view.bounds, to: nil)), view.isHidden ? " hidden" : "", words)
+                if depth < 9 { for subview in view.subviews { tell(subview, depth + 1) } }
+            }
+            tell(self.search.searchBar, 0)
+        }
+    }
+    #endif
 
     /// The keys show; not while the page's sidebar, or a menu, has the remote and opens over where they are.
     private(set) var keysShown = true
@@ -210,6 +277,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         guard now != text else { return }
         text = now
         onChange(now)
+        fitField()
     }
 
     // MARK: UISearchBarDelegate
@@ -264,6 +332,8 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
             }
             for subview in view.subviews { look(subview) }
         }
+        // tvOS swaps the hint as focus moves.
+        fitField()
         // The keyboard may be drawn in a window of its own.
         let windows = window.windowScene?.windows ?? [window]
         for each in windows { look(each) }
@@ -363,6 +433,13 @@ private final class SeeThrough: UIViewController {
         view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
     }
+}
+
+/// Takes tvOS's focus and does nothing with it, while the page has the remote (MainViewController's `searchHold`).
+final class FocusHold: UIView {
+    var holds = false
+
+    override var canBecomeFocused: Bool { holds }
 }
 
 /// What tvOS drew on the Search page last, which the next visit starts from.
