@@ -82,6 +82,28 @@ final class SearchKeyboardTests: XCTestCase {
             remote.press(.menu)
             sleep(5)
         }
+        // From the second row to the page's top, where the keys are.
+        press(.up, "after-second-up", wait: 3)
+        press(.up, "after-second-keys", wait: 3)
+        press(.down, "after-second-results", wait: 3)
+        // Straight down after coming back to the first row, and straight up after coming back to the second.
+        press(.select, "title-third", wait: 5)
+        note("back-video quick down")
+        remote.press(.menu)
+        usleep(600_000)
+        press(.down, "quick-down", wait: 2)
+        press(.up, "quick-down-up", wait: 3)
+        press(.down, "quick-second", wait: 1)
+        press(.select, "title-fourth", wait: 5)
+        note("back-video quick up")
+        remote.press(.menu)
+        usleep(600_000)
+        press(.up, "quick-up", wait: 3)
+        // From the keys to the second row without a stop.
+        press(.up, "quick-keys", wait: 3)
+        remote.press(.down)
+        press(.down, "quick-through", wait: 2)
+        press(.up, "quick-through-up", wait: 3)
     }
 
     /// What opens over Search: a new playlist's name, typed on tvOS's full-screen keyboard, from a result's menu, and the
