@@ -461,8 +461,8 @@ page's subtitle size, which the player's controls step too.
 
 ASS and SSA go to libass (`App/Player/AssRenderer.swift`, from
 [swift-libass](https://github.com/mihai8804858/swift-libass)), as mpv drew them: the file's
-styles, positioning, animation, karaoke and drawings. Dialogue is drawn 20% under the file's size
-and scaled by the page's subtitle size, as the text subtitles are; signs keep theirs. Fonts
+styles, positioning, animation, karaoke and drawings. Dialogue is drawn at the file's own
+size at the page's Normal and scaled by the page's subtitle size from there, as the Android app and mpv do; signs keep theirs. Fonts
 come from tvOS through CoreText, from a script's own `[Fonts]` section and from the fonts attached
 to an MKV, which the engine hands over and libass is given as the track asks for them. When the page forces its style on ASS (Apply to styled subtitles too), libass
 puts it on the dialogue, as mpv does, and signs keep their own look.

@@ -326,15 +326,13 @@ final class SubtitleOverlay: UIView {
         func pixels(_ value: CGFloat) -> Int32 { Int32((value * scale).rounded()) }
         let video = videoSize()
         let forced = look?.forceStyle == true ? forcedStyle() : nil
+        // The file's own sizes at the page's Normal, as the Android app and mpv draw them.
         var fontScale = look?.scale ?? 1
         if forced != nil {
             // Sized to the screen rather than the picture, as the text drawing is and as the Android app does
             // (mpv's `sub-scale-with-window`): libass sizes to the picture, smaller with a film's letterbox.
             let fitted = bounds.width / picture.width * picture.height
             if picture.width >= 1, fitted > 0 { fontScale *= Double(bounds.height / min(bounds.height, fitted)) }
-        } else {
-            // 20% under the file's sizes, which read large on a TV, and the text's own 10% on top.
-            fontScale *= 0.8 * Double(Self.textScale)
         }
         let layout = AssRenderer.Layout(
             frameWidth: pixels(bounds.width),
