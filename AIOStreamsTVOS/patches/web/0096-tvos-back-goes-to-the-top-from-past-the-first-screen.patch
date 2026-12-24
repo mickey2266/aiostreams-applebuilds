@@ -23,7 +23,7 @@ index 013983b..4b12509 100644
        dir="ltr"
        role="grid"
 diff --git a/packages/web/src/components/shell/input-setup.tsx b/packages/web/src/components/shell/input-setup.tsx
-index 99b7f23..453f85c 100644
+index 99b7f23..43cfaa6 100644
 --- a/packages/web/src/components/shell/input-setup.tsx
 +++ b/packages/web/src/components/shell/input-setup.tsx
 @@ -5,10 +5,12 @@ import type { AnyRouter } from '@tanstack/react-router';
@@ -51,6 +51,17 @@ index 99b7f23..453f85c 100644
    const el = document.activeElement;
    if (isTextField(el)) {
      el.blur();
+@@ -58,7 +63,9 @@ function back(history: History): boolean {
+ function towardNavigation(): boolean {
+   const back = navigationBack();
+   if (!back) return false;
+-  const top = pageTop();
++  // Not on an Apple TV, where Back has been to the page's top already (`backToTop`): its header, as
++  // Discover's pickers, was one more stop before the navigation (AIOStreamsTVOS).
++  const top = appleTv() ? null : pageTop();
+   if (top) focusOn(top);
+   else moveTo(back.entry, back.dir, { byBack: true });
+   return true;
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
 index e200de1..6f68e4e 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
