@@ -108,7 +108,7 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           export TEST_RUNNER_SHOTS="$SHOTS"
           tests=AIOStreamsTVUITests/SearchKeyboardTests
-          for test in testSetLinear testLinearSidebar testLinearTopBar testSetGrid testGridSidebar testGridTopBar; do
+          for test in testSetGrid testGridPlaylists testSetLinear testLinearPlaylists; do
             echo "== $test"
             xcodebuild test-without-building -project AIOStreamsTV.xcodeproj -scheme SearchWalk -derivedDataPath build \
               -destination "id=$device" -only-testing:"$tests/$test" > "$SHOTS/$test.log" 2>&1 || echo "$test failed"

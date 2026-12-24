@@ -39,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if urlparse(self.path).path == "/api/Playlists":
+            return self.answer({"Id": "Playlist2"})
         self.answer(None, 204)
 
     def do_GET(self):
@@ -54,6 +56,9 @@ class Handler(BaseHTTPRequestHandler):
             if kind not in ("Movie", "Series"):
                 return self.answer(nothing)
             return self.answer({"Items": [item(i, kind) for i in range(24)], "TotalRecordCount": 24})
+        if path == "/Items" and query.get("IncludeItemTypes") == ["Playlist"]:
+            return self.answer({"Items": [{"Id": "Playlist1", "Name": "Weekend", "Type": "Playlist", "ChildCount": 3}],
+                                "TotalRecordCount": 1})
         if path == "/Items" and "Ids" in query:
             asked = [name for name in query["Ids"][0].split(",") if re.fullmatch(r"(Movie|Series)\d+", name)]
             return self.answer({"Items": [title(name) for name in asked], "TotalRecordCount": len(asked)})

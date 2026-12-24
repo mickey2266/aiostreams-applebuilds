@@ -606,6 +606,9 @@ final class MainViewController: UIViewController, PressWatcher {
                 if let value = message.text("value") { searchScreen?.setText(value) }
                 searchToKeys()
             }
+            #if DEBUG
+            searchScreen?.logKeyboards(after: message.text("owner") ?? "keys")
+            #endif
         case "tvos-search-scroll":
             // Not while the keys have the remote, as they're on their way back to the page's top, or there.
             if !searchKeysActive { searchScreen?.scrollKeys(up: searchUp(message)) }

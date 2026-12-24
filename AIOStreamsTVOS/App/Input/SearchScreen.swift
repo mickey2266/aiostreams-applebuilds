@@ -86,6 +86,18 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.measureSoon() }
         }
+        #if DEBUG
+        for (name, what) in [(UITextField.textDidBeginEditingNotification, "began"), (UITextField.textDidEndEditingNotification, "ended")] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let field = note.object.map { String(describing: type(of: $0)) } ?? "?"
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    NSLog("[search] editing %@ in %@", what, field)
+                    self.logKeyboards(after: "editing \(what) in \(field)")
+                }
+            }
+        }
+        #endif
     }
 
     deinit {
@@ -167,6 +179,31 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
                 if depth < 9 { for subview in view.subviews { tell(subview, depth + 1) } }
             }
             tell(self.search.searchBar, 0)
+        }
+    }
+    #endif
+
+    #if DEBUG
+    /// Every keyboard tvOS has in the app's windows, as it's really seen, for the simulator walk.
+    func logKeyboards(after what: String) {
+        for wait in [0.6, 2] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                guard let self, let window = self.container.view.window ?? self.hostWindow else { return }
+                var found: [String] = []
+                func look(_ view: UIView, _ alpha: CGFloat, _ hidden: Bool) {
+                    let seen = alpha * view.alpha, gone = hidden || view.isHidden
+                    let name = String(describing: type(of: view))
+                    if name == "UIKeyboard" || view === self.search.searchBar {
+                        found.append("\(name) \(NSCoder.string(for: view.convert(view.bounds, to: nil))) alpha \(seen)\(gone ? " hidden" : "")")
+                    }
+                    for subview in view.subviews { look(subview, seen, gone) }
+                }
+                for each in window.windowScene?.windows ?? [window] { look(each, 1, false) }
+                let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
+                NSLog("[search] %.1f s after %@: %@; editing %@, focus on %@", wait, what, found.joined(separator: ", "),
+                      self.search.searchBar.isFirstResponder ? "the search" : "no search",
+                      focused.map { String(describing: type(of: $0)) } ?? "nothing")
+            }
         }
     }
     #endif
