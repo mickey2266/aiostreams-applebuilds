@@ -253,6 +253,22 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     /// The veiled keys come in once tvOS has put out the key it lit.
     private static let unveilWait: TimeInterval = 0.15
 
+    /// The veiled keys, faded in a moment later, wherever they are to be by then. Not by the animation's own delay: they
+    /// were drawn whole for a frame before it had begun.
+    private func unveil() {
+        guard !unveiling else { return }
+        unveiling = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.unveilWait) { [weak self] in
+            guard let self else { return }
+            self.unveiling = false
+            guard self.keysVeiled else { return }
+            self.keysVeiled = false
+            UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseOut) { self.placeKeys() }
+        }
+    }
+
+    private var unveiling = false
+
     /**
      * Shows or fades the keys, and moves them up with the page. tvOS draws its keyboard (`UIKeyboard`) in the app's own
      * window but outside the container, so that view is found in the window and goes with it, and is put back as the
@@ -266,9 +282,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         if keysVeiled {
             // Where the page is, unseen, and only then faded in.
             placeKeys()
-            keysVeiled = false
-            UIView.animate(withDuration: 0.2, delay: Self.unveilWait, options: .curveEaseOut) { self.placeKeys() }
-            return
+            return unveil()
         }
         guard animated else { return placeKeys() }
         UIView.animate(withDuration: moves ? 0.25 : 0.2, delay: 0, options: .curveEaseOut) { self.placeKeys() }
