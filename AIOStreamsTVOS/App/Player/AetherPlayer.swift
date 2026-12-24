@@ -1191,7 +1191,7 @@ final class AetherPlayer {
          * - broken again where it had: once more at the same place, as a retry's read refills to about the last
          *   break either way; a second time, the archive is damaged there and the minute after it is next.
          * Past the programme's end it ends as played through, and the page goes on to the channel if it's
-         * still on air (patches/web/0123). A certificate rejection or full disk still goes to the page.
+         * still on air (upstream does so since f7a8f39). A certificate rejection or full disk still goes to the page.
          */
         if catchUpPlayed, let request = current, !request.live, !request.isTrailer, !engine.isLive,
            let archive = Timeshift(request.url), Self.catchUpMayRetry(info) {
@@ -2585,7 +2585,7 @@ final class AetherPlayer {
      * Seen again, nothing is missed, and a press forward passes it. Only after a read
      * of `archiveReadOnSeconds` or more: about as much more has been recorded in that time, so a short one
      * means it has nearly caught the channel up, and it ends as before, where the page goes on to the
-     * live channel (patches/web/0123). Within `archiveEndSeconds` of the programme's length, it ended
+     * live channel (upstream does so since f7a8f39). Within `archiveEndSeconds` of the programme's length, it ended
      * where the programme did, and ends too. Needs no clock: the address's start is in the panel's own
      * time zone, which it doesn't name. Returns whether it read on.
      */

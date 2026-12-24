@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/glide.ts b/packages/web/src/lib/input/glide.ts
-index f5caa586..9f3d61e1 100644
+index 3d17ab4..1d6b410 100644
 --- a/packages/web/src/lib/input/glide.ts
 +++ b/packages/web/src/lib/input/glide.ts
 @@ -33,20 +33,83 @@ export const GLIDE_MS =
@@ -153,6 +153,12 @@ index f5caa586..9f3d61e1 100644
 -}
 -
 -type Jump = NonNullable<Eased['jumps'][number]>;
+-
+-function toGo(jump: Jump): [number, number] {
+-  const progress = jump.animation.effect?.getComputedTiming().progress;
+-  return progress == null
+-    ? [0, 0]
+-    : [jump.moved[0] * (1 - progress), jump.moved[1] * (1 - progress)];
 +  if (!moved) return;
 +  const last = eased.get(outer);
 +  const on = last?.axis === axis ? last : undefined;
@@ -178,12 +184,7 @@ index f5caa586..9f3d61e1 100644
 +        return [place * way, closing * way];
 +      }
 +    : settling(left, speed);
- 
--function toGo(jump: Jump): [number, number] {
--  const progress = jump.animation.effect?.getComputedTiming().progress;
--  return progress == null
--    ? [0, 0]
--    : [jump.moved[0] * (1 - progress), jump.moved[1] * (1 - progress)];
++
 +  const places: number[] = [];
 +  for (let ms = 0; ms < LONGEST_MS; ms += PLACE_MS) {
 +    const [place, closing] = motion(ms);
@@ -230,3 +231,22 @@ index f5caa586..9f3d61e1 100644
  }
  
  function layerOf(box: Element): HTMLElement | null {
+@@ -205,16 +278,10 @@ function maxTop(box: Element): number {
+   );
+ }
+ 
+-/** How far below its place `box`'s lowest layer is drawn: each carries those inside it. */
++/** How far below its place `box`'s layer is drawn. */
+ function stretch(box: Element): number {
+   const layer = layerOf(box);
+-  let drawn = 0;
+-  let most = 0;
+-  for (const jump of (layer && eased.get(layer)?.jumps) ?? []) {
+-    if (jump) drawn += toGo(jump)[1];
+-    most = Math.max(most, drawn);
+-  }
+-  return most;
++  return layer ? Math.max(0, drawnShift(layer)[1]) : 0;
+ }
+ 
+ /**

@@ -1,127 +1,5 @@
-diff --git a/packages/web/src/app/servers/page.tsx b/packages/web/src/app/servers/page.tsx
-index 9562e2c..886cf55 100644
---- a/packages/web/src/app/servers/page.tsx
-+++ b/packages/web/src/app/servers/page.tsx
-@@ -29,6 +29,7 @@ import { DrawnWash } from '@/components/drawn-wash';
- import { UserAvatar } from '@/components/user-avatar';
- import { tvLayout } from '@/lib/device';
- import { JellyfinClient } from '@/lib/jellyfin/client';
-+import { useScreenStart } from '@/lib/input';
- import { readCredentials } from '@/lib/jellyfin/credentials';
- import { endSession } from '@/lib/jellyfin/session';
- import {
-@@ -191,7 +192,7 @@ function Banner({ name, logo }: { name: string; logo: string | null }) {
-     <span className="relative flex h-28 w-full flex-none items-center justify-center overflow-hidden bg-white/[0.03]">
-       {shown ? (
-         <>
--          {currentHost().tv ? (
-+          {tvLayout() ? (
-             // A CSS blur is drawn again as the logo over it scales on focus, which a TV can't keep up with.
-             <DrawnWash
-               src={shown}
-@@ -357,13 +358,17 @@ function ServerList({
-   onForget(server: SavedServer): void;
-   onAdd(): void;
- }) {
-+  // The keys start on the first server (AIOStreamsTVOS).
-+  const list = React.useRef<HTMLDivElement>(null);
-+  useScreenStart(list);
-   return (
--    <div className="space-y-8">
-+    <div ref={list} className="space-y-8">
-       <h1 data-ui="page-title" className="text-center text-2xl font-semibold">
-         <Trans>Choose a server</Trans>
-       </h1>
-       <motion.ul
-         data-ui="servers"
-+        data-nav-start
-         className="flex flex-wrap justify-center gap-4"
-         initial="hidden"
-         animate="shown"
-diff --git a/packages/web/src/app/sign-in/page.tsx b/packages/web/src/app/sign-in/page.tsx
-index c8b8259..fb35a1d 100644
---- a/packages/web/src/app/sign-in/page.tsx
-+++ b/packages/web/src/app/sign-in/page.tsx
-@@ -16,7 +16,7 @@ import {
-   JellyfinError,
-   type JellyfinClient,
- } from '@/lib/jellyfin/client';
--import { useAction } from '@/lib/input';
-+import { useAction, useScreenStart } from '@/lib/input';
- import { configureUrl } from '@/lib/paths';
- import { useServerInfo } from '@/lib/jellyfin/server-info';
- import type { SavedServer } from '@/lib/jellyfin/servers';
-@@ -338,9 +338,13 @@ export function Unreachable({
-   onRetry: () => void;
-   onChangeServer?: () => void;
- }) {
-+  // The keys start on Try again (AIOStreamsTVOS).
-+  const card = React.useRef<HTMLDivElement>(null);
-+  useScreenStart(card);
-   return (
-     <Screen name="unreachable">
-       <motion.div
-+        ref={card}
-         {...RISE}
-         data-ui="auth-card"
-         className={cn(AUTH_CARD, 'text-center')}
-@@ -430,10 +434,14 @@ function QuickConnectPage({
-     if (!approved || !secret) return;
-     onApproved(secret).catch((e: unknown) => setError(signInError(e)));
-   }, [approved, secret, onApproved]);
-+  // The keys start on its first button, New code where the code is gone, else Back (AIOStreamsTVOS).
-+  const card = React.useRef<HTMLDivElement>(null);
-+  useScreenStart(card);
- 
-   return (
-     <Screen name="quick-connect">
-       <motion.div
-+        ref={card}
-         {...RISE}
-         data-ui="auth-card"
-         className={cn(AUTH_CARD, 'text-center')}
-@@ -735,6 +743,9 @@ export function UserPicker({
-   );
-   // Back from a prompt returns focus to the user it was for.
-   const left = React.useRef<string | null>(null);
-+  // Else the keys start on the first profile (AIOStreamsTVOS).
-+  const grid = React.useRef<HTMLDivElement>(null);
-+  useScreenStart(grid, !asking);
- 
-   const pick = async (u: PickerUser, secret?: string) => {
-     setBusy(pickerKey(u));
-@@ -776,7 +787,7 @@ export function UserPicker({
-                 />
-               </motion.div>
-             ) : (
--              <motion.div key="grid" className="space-y-8" {...FADE}>
-+              <motion.div key="grid" ref={grid} className="space-y-8" {...FADE}>
-                 <motion.h1
-                   className="text-center text-2xl font-semibold"
-                   {...RISE}
-@@ -785,6 +796,7 @@ export function UserPicker({
-                 </motion.h1>
-                 <motion.div
-                   data-ui="user-picker"
-+                  data-nav-start
-                   className="flex flex-wrap justify-center gap-6"
-                   initial="hidden"
-                   animate="shown"
-diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
-index dacf357..2efecf5 100644
---- a/packages/web/src/components/media/hero.tsx
-+++ b/packages/web/src/components/media/hero.tsx
-@@ -328,6 +328,8 @@ function HeroDetails({
-       {actions && (
-         <div
-           data-ui="hero-actions"
-+          // Home opens on the hero's first action, its Play button (AIOStreamsTVOS).
-+          data-nav-start
-           className="flex flex-wrap gap-2 max-sm:justify-center"
-         >
-           {playable && (
 diff --git a/packages/web/src/components/shell/nav/common.tsx b/packages/web/src/components/shell/nav/common.tsx
-index e3b396e..5730619 100644
+index cc5e179b..d38de01b 100644
 --- a/packages/web/src/components/shell/nav/common.tsx
 +++ b/packages/web/src/components/shell/nav/common.tsx
 @@ -95,3 +95,21 @@ export function NavEntry({
@@ -147,7 +25,7 @@ index e3b396e..5730619 100644
 +  );
 +}
 diff --git a/packages/web/src/components/shell/nav/top-tabs.tsx b/packages/web/src/components/shell/nav/top-tabs.tsx
-index 6fd6409..e431db3 100644
+index 6fd64096..e431db3d 100644
 --- a/packages/web/src/components/shell/nav/top-tabs.tsx
 +++ b/packages/web/src/components/shell/nav/top-tabs.tsx
 @@ -13,7 +13,7 @@ import { GlassSurface } from '@/components/shell/glass-surface';
@@ -195,139 +73,36 @@ index 6fd6409..e431db3 100644
          {entry(
            { id: 'account', name: t`Account`, isCurrent: inMenu },
            <YouIcon large />,
-diff --git a/packages/web/src/lib/input/dialog-start.ts b/packages/web/src/lib/input/dialog-start.ts
-index 4c5bb60..cdd57d6 100644
---- a/packages/web/src/lib/input/dialog-start.ts
-+++ b/packages/web/src/lib/input/dialog-start.ts
-@@ -1,6 +1,6 @@
- import React from 'react';
- import { usingKeys } from './dispatch';
--import { focusOn, startOf } from './focus';
-+import { firstOf, focusOn, startOf } from './focus';
- 
- /** For a dialog's `onOpenAutoFocus`: it holds focus itself rather than its first control. */
- export function focusDialog(e: Event): void {
-@@ -30,3 +30,36 @@ export function useDialogStart(
-     return () => clearTimeout(timer);
-   }, [box, ready]);
- }
-+
-+/** The longest a screen outside the pages waits for its start to be drawn (AIOStreamsTVOS). */
-+const SCREEN_WAIT_MS = 5000;
-+
-+/**
-+ * Keys start on the `data-nav-start` in `box` once `ready` and drawn, or with none marked on its
-+ * first thing on screen, where nothing has focus: on the screens the app shows outside its pages,
-+ * as Who's watching, Choose a server, Can't reach the server and Quick Connect, nothing had focus
-+ * until a key was pressed (AIOStreamsTVOS).
-+ */
-+export function useScreenStart(
-+  box: React.RefObject<HTMLElement | null>,
-+  ready = true
-+): void {
-+  React.useEffect(() => {
-+    if (!ready) return;
-+    const until = performance.now() + SCREEN_WAIT_MS;
-+    let frame = 0;
-+    const look = () => {
-+      const at = document.activeElement;
-+      if (!usingKeys() || (at && at !== document.body)) return;
-+      const el = box.current;
-+      // Its marked start, or with none marked, its first thing on screen.
-+      const start =
-+        el &&
-+        (el.querySelector('[data-nav-start]') ? startOf(el) : firstOf(el));
-+      if (start) focusOn(start);
-+      else if (performance.now() < until) frame = requestAnimationFrame(look);
-+    };
-+    frame = requestAnimationFrame(look);
-+    return () => cancelAnimationFrame(frame);
-+  }, [box, ready]);
-+}
-diff --git a/packages/web/src/lib/input/dispatch.ts b/packages/web/src/lib/input/dispatch.ts
-index 995a47a..0d842c9 100644
---- a/packages/web/src/lib/input/dispatch.ts
-+++ b/packages/web/src/lib/input/dispatch.ts
-@@ -1,6 +1,7 @@
- import React from 'react';
- import { useLatest } from '@/hooks/use-latest';
- import { usePageShown } from '@/lib/page-shown';
-+import { appleTv } from '@/lib/hosts/shell/bridge';
- import { action, actionsFor, type ActionId } from './actions';
- import {
-   activate,
-@@ -90,10 +91,16 @@ export const runAction = (id: ActionId, input = ''): boolean =>
- export const backIsFree = (): boolean =>
-   !overlayOpen() && ![...entries].some((e) => e.id === 'back' && !e.fallback);
- 
--let keys = false;
-+/** None until the first input. */
-+let keys: boolean | null = null;
- 
--/** Whether keys, a remote or a gamepad came last, rather than a pointer. */
--export const usingKeys = () => keys;
-+/**
-+ * Whether keys, a remote or a gamepad came last, rather than a pointer. Before any input, an Apple
-+ * TV's remote counts, as it has no pointer: the focus the app opens on was put nowhere, as no key had
-+ * come yet, and focus put somewhere before a key was marked as a pointer's, with no ring
-+ * (AIOStreamsTVOS).
-+ */
-+export const usingKeys = () => keys ?? appleTv();
- 
- let inputs = 0;
- 
-@@ -111,7 +118,7 @@ const onPointer = () => {
- };
- 
- const onFocus = (e: FocusEvent) => {
--  markPointerFocus(!keys);
-+  markPointerFocus(!usingKeys());
-   if (e.target instanceof Element) {
-     remember(e.target);
-     // Where focus came from, for Down from a page header's pickers after a pick (AIOStreamsTVOS).
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index cf7a312..62e3363 100644
+index 91d16ab4..73405a74 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
-@@ -741,6 +741,8 @@ function intoPanel(from: HTMLElement, dir: Direction): HTMLElement | null {
+@@ -762,6 +762,8 @@ function intoPanel(from: HTMLElement, dir: Direction): HTMLElement | null {
    }[dir];
    return toward ? firstIn(panel) : null;
  }
 +/** `first`, for a page whose start never comes, or that marks none (AIOStreamsTVOS). */
 +export const firstOf = (root: Element): HTMLElement | null => first(root);
  
- /**
-  * What focus goes to in `root` when the focused element went, as a Play button becoming a Trailers
-diff --git a/packages/web/src/lib/input/index.ts b/packages/web/src/lib/input/index.ts
-index 7094b80..36d40d6 100644
---- a/packages/web/src/lib/input/index.ts
-+++ b/packages/web/src/lib/input/index.ts
-@@ -47,7 +47,7 @@ export { startGamepads } from './gamepad';
- export { isHurried, QUICK_MS } from './pace';
- export { openedByLink, returnFocus } from './return';
- export { useRestoreFocus } from './restore-focus';
--export { focusDialog, useDialogStart } from './dialog-start';
-+export { focusDialog, useDialogStart, useScreenStart } from './dialog-start';
- export { startSubmitButtons } from './submit-buttons';
- export { pickOnFocus, tab, tabList } from './tabs';
- export { inputLabels } from './keys';
+ function enterAt(box: HTMLElement): HTMLElement | null {
+   const named = box.querySelectorAll<HTMLElement>(box.dataset.navEnter!);
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index 33af537..f937f37 100644
+index d23b4b26..8af99e64 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
 @@ -1,6 +1,7 @@
  import type { AnyRouter, ParsedLocation } from '@tanstack/react-router';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
  import { usingKeys } from './dispatch';
--import { focusOn, inOverlay, nearestTo, startOf } from './focus';
-+import { firstOf, focusOn, inOverlay, nearestTo, startOf } from './focus';
+-import { focusOn, inOverlay, startOf } from './focus';
++import { firstOf, focusOn, inOverlay, startOf } from './focus';
  
  interface Spot {
    row: string | null;
-@@ -10,6 +11,48 @@ interface Spot {
- }
+@@ -11,6 +12,48 @@ interface Spot {
  
  const RETRY_MS = 5000;
+ const GONE_MS = 1000;
 +/**
 + * The longest a page opened afresh waits for its start, as a catalog loading for the first time can
 + * take a while (AIOStreamsTVOS).
@@ -370,18 +145,17 @@ index 33af537..f937f37 100644
 +    ) ?? null
 +  );
 +}
- /** How long after arriving a page header's picker gets the keys back if the page drops them (AIOStreamsTVOS). */
- const SETTLE_MS = 1500;
- const PAGE_ACTIONS = '[data-ui=page-actions]';
-@@ -178,18 +221,53 @@ export function returnFocus(router: AnyRouter): () => void {
+ 
+ const keyOf = (location: ParsedLocation) =>
+   location.state.__TSR_key ?? location.href;
+@@ -123,21 +166,53 @@ export function returnFocus(router: AnyRouter): () => void {
          pageOf(fromLocation) === pageOf(toLocation)
            ? spotOf(onPage)
            : undefined;
--      const until = performance.now() + RETRY_MS;
 +      // Opened from the navigation, or the first page the app shows, rather than from a link.
 +      const byNav = !shownByLink;
-+      const arrived = performance.now();
-+      const until = arrived + (spot ? RETRY_MS : START_WAIT_MS);
+       const opened = performance.now();
++      const until = opened + (spot ? RETRY_MS : START_WAIT_MS);
 +      let quiet: number | null = null;
 +      let checked = -Infinity;
        // Rows and catalogs can render a while after the page; anything focused meanwhile wins.
@@ -390,15 +164,17 @@ index 33af537..f937f37 100644
          // Focus left on a page now kept hidden (inert) counts as none.
          if (active && active !== document.body && !active.closest('[inert]'))
            return;
+-        const waited = performance.now() - opened;
 -        const el = unpicked(
--          spot ? find(spot) : ((same && find(same)) ?? startOf())
 +        const now = performance.now();
 +        const page = pageShown();
-+        // The player puts the keys on its own controls (patch 0022).
++        // The player puts the keys on its own controls.
 +        const player = page?.dataset.page === 'player';
 +        let el = unpicked(
-+          spot
-+            ? find(spot)
+           spot
+-            ? (find(spot) ?? (waited > GONE_MS ? startOf() : null))
+-            : ((same && find(same)) ?? startOf())
++            ? (find(spot) ?? (now - opened > GONE_MS ? startOf() : null))
 +            : ((same && find(same)) ??
 +                // On an Apple TV, a page the app opens on, or opened from the navigation rather than
 +                // a link, keeps the keys in a navigation across the top, on its entry there; one down
@@ -406,6 +182,8 @@ index 33af537..f937f37 100644
 +                (byNav && appleTv() ? topNavEntry() : null) ??
 +                (player ? null : startOf(page ?? document)))
          );
+-        if (el) focusOn(el);
+-        else if (waited < RETRY_MS) frame = requestAnimationFrame(look);
 +        /*
 +         * The start isn't drawn yet, or the page marks none: what loads on its first screen is waited
 +         * for, and once nothing there has loaded for a moment, or past the longest wait, the page opens
@@ -425,9 +203,8 @@ index 33af537..f937f37 100644
 +          if ((quiet !== null && now - quiet >= QUIET_MS) || now >= until)
 +            el = firstOf(page);
 +        }
-         if (el?.getClientRects().length) focusOn(el);
--        else if (performance.now() < until) frame = requestAnimationFrame(look);
++        if (el?.getClientRects().length) focusOn(el);
 +        else if (now < until) frame = requestAnimationFrame(look);
        };
        look();
-       // A page header's picker the page draws again just after a pick can take the keys with it:
+     }

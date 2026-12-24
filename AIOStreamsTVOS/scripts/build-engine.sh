@@ -22,8 +22,8 @@ fi
 # is checked, so a tag moved upstream fails the build. A checkout already at this commit with these
 # patches is kept: Cargo rebuilds a path crate whose files are newer, so a fresh one each build would
 # rebuild the whole engine.
-engine_tag=v1.2.11
-engine_commit=89948f22de1d96ea24fbb9b42e07d1c138841e84
+engine_tag=v1.2.12
+engine_commit=b0dbbcfd042c028ff6d059e88fd93d0676f1527c
 vendor="$crate/vendor/engine"
 stamp="$engine_commit $(cat "$crate"/patches/*.patch 2>/dev/null | git hash-object --stdin)"
 if [ "$(cat "$vendor/.aio-checkout" 2>/dev/null)" != "$stamp" ]; then

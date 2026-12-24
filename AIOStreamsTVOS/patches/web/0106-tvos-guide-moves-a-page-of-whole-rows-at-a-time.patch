@@ -1,24 +1,29 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 4c9ab23..7d22986 100644
+index 4b125096..231c1d08 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
-@@ -23,7 +23,10 @@ const HALF_HOUR = 30 * MINUTE;
+@@ -25,11 +25,14 @@ const MIN_GAP = 5 * MINUTE;
  const CHUNK_PX = 600;
  /** Room kept between the active programme and the edges as keys move it. */
  const EDGE_PX = 80;
 -const EDGE_ROWS = 2;
-+
+ /** The current time's pill each side of its line, and a mark's time from its line. */
+ const NOW_HALF_WIDTH = 26;
+ const MARK_WIDTH = 44;
+ 
 +/** The rows wholly in sight below the ruler; at least one. */
 +const rowsShown = (height: number) =>
 +  Math.max(1, Math.floor((height - RULER) / ROW));
- 
++
  const xOf = (at: number, dayStart: number) =>
    ((at - dayStart) / MINUTE) * PX_PER_MINUTE;
-@@ -189,23 +192,35 @@ export function Guide({
+ 
+@@ -231,24 +234,35 @@ export function Guide({
    const focusSpan = React.useRef({ start: focusStart, end: focusEnd });
    focusSpan.current = { start: focusStart, end: focusEnd };
  
 -  // Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
+-  // Whole rows only, so the top one never sits half under the ruler.
 +  /*
 +   * Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
 +   * The rows go by the page, in whole rows (AIOStreamsTVOS): the grid stays still while the focus
@@ -36,7 +41,7 @@ index 4c9ab23..7d22986 100644
 -    const visible = el.clientHeight - RULER;
 -    if (top - margin < el.scrollTop) el.scrollTop = Math.max(0, top - margin);
 -    else if (top + ROW + margin > el.scrollTop + visible)
--      el.scrollTop = top + ROW + margin - visible;
+-      el.scrollTop = Math.ceil((top + ROW + margin - visible) / ROW) * ROW;
 +    const shownRows = rowsShown(el.clientHeight);
 +    const lastFirst = Math.max(0, total - shownRows);
 +    const firstRow = Math.min(lastFirst, Math.round(el.scrollTop / ROW));
@@ -58,7 +63,7 @@ index 4c9ab23..7d22986 100644
  
    const go = (row: number, at = focus.at) =>
      setFocus({ row: Math.max(0, Math.min(total - 1, row)), at });
-@@ -227,7 +242,8 @@ export function Guide({
+@@ -259,7 +273,8 @@ export function Guide({
    };
    const onKeyDown = (e: React.KeyboardEvent) => {
      if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -68,27 +73,3 @@ index 4c9ab23..7d22986 100644
      switch (e.key) {
        case 'ArrowDown':
          if (focus.row < total - 1) go(focus.row + 1);
-@@ -296,6 +312,11 @@ export function Guide({
-   }
- 
-   const nowX = now >= dayStart && now < dayEnd ? xOf(now, dayStart) : null;
-+  // Room below the last row for the part of a row the grid's height leaves over, so the last page
-+  // also starts on a whole row rather than wherever the scroll's end falls.
-+  const leftOver = view.height
-+    ? Math.max(0, view.height - RULER - rowsShown(view.height) * ROW)
-+    : 0;
-   return (
-     <div
-       ref={scroller}
-@@ -330,7 +351,10 @@ export function Guide({
-         openMenu({ item: channel }, e);
-       }}
-     >
--      <div className="relative" style={{ width, height: RULER + total * ROW }}>
-+      <div
-+        className="relative"
-+        style={{ width, height: RULER + total * ROW + leftOver }}
-+      >
-         <Ruler dayStart={dayStart} left={left} right={right} />
-         {rows}
-         {nowX !== null && (

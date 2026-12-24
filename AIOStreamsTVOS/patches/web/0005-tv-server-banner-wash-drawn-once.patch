@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/servers/page.tsx b/packages/web/src/app/servers/page.tsx
-index a8bdfee..9562e2c 100644
+index 09f0c6a9..46f2cd73 100644
 --- a/packages/web/src/app/servers/page.tsx
 +++ b/packages/web/src/app/servers/page.tsx
 @@ -25,6 +25,7 @@ import {
@@ -19,7 +19,7 @@ index a8bdfee..9562e2c 100644
 -            alt=""
 -            className="absolute inset-0 size-full scale-150 object-cover opacity-50 blur-2xl"
 -          />
-+          {currentHost().tv ? (
++          {tvLayout() ? (
 +            // A CSS blur is drawn again as the logo over it scales on focus, which a TV can't keep up with.
 +            <DrawnWash
 +              src={shown}

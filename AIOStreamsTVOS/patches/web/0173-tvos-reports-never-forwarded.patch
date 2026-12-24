@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/send-report.tsx b/packages/web/src/components/send-report.tsx
-index fd4f5c0..7e1acfe 100644
+index c6201e2d..919161c6 100644
 --- a/packages/web/src/components/send-report.tsx
 +++ b/packages/web/src/components/send-report.tsx
 @@ -6,6 +6,7 @@ import { Modal } from '@aiostreams/ui/modal';
@@ -7,10 +7,10 @@ index fd4f5c0..7e1acfe 100644
  import { Textarea } from '@aiostreams/ui/textarea';
  import { currentHost, type Host } from '@/lib/hosts';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
- import { useRestoreFocus } from '@/lib/input';
  import { lastPlayedLine } from '@/lib/last-played';
  import { useServerInfo } from '@/lib/jellyfin/server-info';
-@@ -74,6 +75,9 @@ export function SendReportDialog({
+ import { settingsSnapshot } from '@/lib/settings';
+@@ -73,6 +74,9 @@ export function SendReportDialog({
  }) {
    const { client } = useSession();
    const info = useServerInfo();
@@ -20,7 +20,7 @@ index fd4f5c0..7e1acfe 100644
    const [note, setNote] = React.useState('');
    const [forward, setForward] = React.useState(true);
    const [sending, setSending] = React.useState(false);
-@@ -100,7 +104,8 @@ export function SendReportDialog({
+@@ -98,7 +102,8 @@ export function SendReportDialog({
          platform: host.app?.system || 'web',
          appVersion: host.app?.version ?? __APP_COMMIT__,
          device: (host.app && host.device?.()?.name) || navigator.userAgent,
@@ -30,7 +30,7 @@ index fd4f5c0..7e1acfe 100644
        });
        setSent(result);
        onSent?.();
-@@ -140,7 +145,7 @@ export function SendReportDialog({
+@@ -137,7 +142,7 @@ export function SendReportDialog({
              onValueChange={setNote}
              className="min-h-20"
            />

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/shell/nav/top-tabs.tsx b/packages/web/src/components/shell/nav/top-tabs.tsx
-index e431db3..ed8ee2b 100644
+index e431db3d..ed8ee2bd 100644
 --- a/packages/web/src/components/shell/nav/top-tabs.tsx
 +++ b/packages/web/src/components/shell/nav/top-tabs.tsx
 @@ -283,6 +283,10 @@ export function TopTabs({
@@ -13,3 +13,25 @@ index e431db3..ed8ee2b 100644
        onFocus={show}
        className={cn(
          'inset-x-0 top-0 z-40 transition-transform duration-200 ease-out will-change-transform',
+diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
+index be8a090f..17071a05 100644
+--- a/packages/web/src/lib/input/focus.ts
++++ b/packages/web/src/lib/input/focus.ts
+@@ -1079,6 +1079,17 @@ export function move(dir: Direction): boolean {
+     !skippedDown(lastMove.from, from, dir)
+       ? lastMove.from
+       : null;
++  // Down from a box marked `data-nav-down=start`, as a TV's bar across the top, the page's start,
++  // past what lies between (AIOStreamsTVOS).
++  const downBox =
++    dir === 'down' && !exit
++      ? from.closest<HTMLElement>('[data-nav-down=start]')
++      : null;
++  const pageStart = downBox && startOf();
++  if (downBox && pageStart && !downBox.contains(pageStart)) {
++    moveTo(pageStart, dir);
++    return true;
++  }
+   bars = new Map();
+   noteDrifts(from);
+   // Any other way stays in such a box, as what it covers lies beside it.

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/features/player/mini-player.tsx b/packages/web/src/features/player/mini-player.tsx
-index 179bbc2..ecd9928 100644
+index cf38920f..30e67e53 100644
 --- a/packages/web/src/features/player/mini-player.tsx
 +++ b/packages/web/src/features/player/mini-player.tsx
 @@ -15,6 +15,7 @@ import {
@@ -8,9 +8,9 @@ index 179bbc2..ecd9928 100644
    expandPlayback,
 +  playbackNow,
  } from '@/lib/playback/session';
- import { useDock } from '@/lib/playback/dock';
- import { useDocumentPip } from '@/lib/playback/document-pip';
-@@ -297,7 +298,49 @@ export function MiniPlayer(props: MiniPlayerProps) {
+ import { setDockedVideoShown, useDock } from '@/lib/playback/dock';
+ import { useVideoHole, type Box } from '@/lib/playback/video-hole';
+@@ -291,7 +292,49 @@ export function MiniPlayer(props: MiniPlayerProps) {
      return () => clearTimeout(timer);
    }, [room]);
    if (dock) return <DockedPlayer {...props} dock={dock} />;
@@ -67,6 +67,6 @@ index 179bbc2..ecd9928 100644
    }, [framed, frame]);
 -  React.useEffect(() => () => latestSetFrame.current?.(null), []);
 +  React.useEffect(() => () => letGo(latestSetFrame.current), []);
-   React.useEffect(
-     () =>
-       currentHost().videoFrame?.((m) => {
+   useVideoHole(framed && shown ? box : null, radius);
+   React.useLayoutEffect(() => setDockedVideoShown(shown), [shown]);
+   React.useLayoutEffect(() => () => setDockedVideoShown(false), []);

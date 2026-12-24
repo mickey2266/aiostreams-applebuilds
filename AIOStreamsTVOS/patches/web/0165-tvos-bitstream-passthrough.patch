@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 3507489..deeb033 100644
+index 3ad0a35e..36419dc3 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
-@@ -2,12 +2,17 @@ import { t } from '@lingui/core/macro';
+@@ -2,12 +2,16 @@ import { t } from '@lingui/core/macro';
  import { Select } from '@aiostreams/ui/select';
  import { Combobox } from '@aiostreams/ui/combobox';
  import { Switch } from '@aiostreams/ui/switch';
@@ -16,12 +16,11 @@ index 3507489..deeb033 100644
  import { useAudioDevices } from '@/lib/hosts/shell/desktop';
  import { appleTv } from '@/lib/hosts/shell/bridge';
 -import { tvText } from '@/lib/hosts/shell/tvos-text';
-+import { useRestoreFocus } from '@/lib/input';
 +import { tvText, type TvTextKey } from '@/lib/hosts/shell/tvos-text';
  import { audioTypes, type AudioType } from '@/lib/playback/audio-tracks';
  import {
    audioLanguages,
-@@ -138,6 +143,25 @@ function OutputCard() {
+@@ -138,6 +142,23 @@ function OutputCard() {
    const [objectLayout, setObjectLayout] = useSetting(
      settings.audio.objectAudioLayout
    );
@@ -42,12 +41,10 @@ index 3507489..deeb033 100644
 +    name: 'bitstream-warning',
 +    onConfirm: () => setBitstream(true),
 +  });
-+  // Opened from code, with no trigger, so Cancel gives focus back to the switch.
-+  const restoreBitstreamFocus = useRestoreFocus(confirmBitstream.isOpen);
    const info = useShellInfo();
    const layer = useSettingsLayer();
    const passes = options.includes('passthrough');
-@@ -146,6 +170,14 @@ function OutputCard() {
+@@ -146,6 +167,14 @@ function OutputCard() {
    // The Apple TV app's object audio (AIOStreamsTVOS).
    const tvos = appleTv();
    const objectText = objectAudioText();
@@ -62,7 +59,7 @@ index 3507489..deeb033 100644
    return (
      <SettingsCard name="output" title={t`Output`} holds="device">
        {options.includes('audio-device') && !layer && <AudioDeviceSelect />}
-@@ -161,6 +193,66 @@ function OutputCard() {
+@@ -161,6 +190,65 @@ function OutputCard() {
            onValueChange={(v) => setAudioChannels(v as AudioChannels)}
          />
        )}
@@ -84,7 +81,6 @@ index 3507489..deeb033 100644
 +      {tvos && (
 +        <ConfirmationDialog
 +          {...confirmBitstream}
-+          onCloseAutoFocus={restoreBitstreamFocus}
 +        />
 +      )}
 +      {/* Under the switch: which formats go whole, then how DTS-HD goes. Greyed out with it off. */}
@@ -129,7 +125,7 @@ index 3507489..deeb033 100644
        {passes && auto && (
          <Select
            label={t`Pass surround audio through`}
-@@ -210,19 +302,33 @@ function OutputCard() {
+@@ -210,19 +298,33 @@ function OutputCard() {
            onValueChange={setAc3Encode}
          />
        )}
@@ -167,7 +163,7 @@ index 3507489..deeb033 100644
            options={OBJECT_AUDIO_LAYOUTS.map((l) => ({
              value: l,
              label: objectText.layouts[l],
-@@ -235,6 +341,12 @@ function OutputCard() {
+@@ -235,6 +337,12 @@ function OutputCard() {
    );
  }
  
@@ -181,7 +177,7 @@ index 3507489..deeb033 100644
   * The Apple TV app's object audio switch (`settings.audio.objectAudio`), in the app's own catalog
   * (`tvText`), read as the card draws so it follows the language.
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index ab0d4c9..5296bf7 100644
+index ab0d4c94..5296bf75 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
 @@ -44,7 +44,7 @@ import {
@@ -206,7 +202,7 @@ index ab0d4c9..5296bf7 100644
        // Only with Dolby Vision on: the switch is hidden without it, and a stored choice is ignored.
        dolbyVisionFel: video.dolbyVision.read() && video.dolbyVisionFel.read(),
 diff --git a/packages/web/src/lib/hosts/shell/sound.ts b/packages/web/src/lib/hosts/shell/sound.ts
-index 6554f15..a08d3af 100644
+index 6554f15a..a08d3afe 100644
 --- a/packages/web/src/lib/hosts/shell/sound.ts
 +++ b/packages/web/src/lib/hosts/shell/sound.ts
 @@ -1,7 +1,7 @@
@@ -219,7 +215,7 @@ index 6554f15..a08d3af 100644
      formats.ac3 && 'ac3',
      formats.eac3 && 'eac3',
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 686e45a..3a37d13 100644
+index 686e45ab..3a37d131 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -24,6 +24,20 @@ const TEXT = {
@@ -727,7 +723,7 @@ index 686e45a..3a37d13 100644
      "upscaling.animeHelp": "播放时将最高 1080p 的动漫放大至屏幕尺寸，使用 Anime4K 的线条艺术网络，让旧作和低分辨率节目的线条更清晰。适用于标记为动漫的内容，需要 tvOS 26 或更高版本。HDR 和 Dolby Vision 视频、与屏幕大小相近的视频以及直播频道保持不变。如果 Apple TV 处理不过来，会自动关闭。在视频播放期间切换会从当前位置重新打开视频。",
      "upscaling.otherLabel": "放大其他视频",
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 7aaf82f..5d2695f 100644
+index 7aaf82fb..5d2695ff 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -471,6 +471,15 @@ const gesture = record(GESTURES, (name) =>

@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index 8bdf248..645dc7e 100644
+index 02069d86..953cb799 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
-@@ -35,6 +35,19 @@ function spotOf(el: HTMLElement): Spot {
+@@ -33,6 +33,19 @@ function spotOf(el: HTMLElement): Spot {
    };
  }
  
@@ -22,14 +22,18 @@ index 8bdf248..645dc7e 100644
  // Pages kept hidden behind this one can have the same rows and items.
  const shown = (el: Element) => !el.closest('[inert]');
  
-@@ -101,7 +114,9 @@ export function returnFocus(router: AnyRouter): () => void {
-         // Focus left on a page now kept hidden (inert) counts as none.
+@@ -101,9 +114,11 @@ export function returnFocus(router: AnyRouter): () => void {
          if (active && active !== document.body && !active.closest('[inert]'))
            return;
--        const el = spot ? find(spot) : ((same && find(same)) ?? startOf());
+         const waited = performance.now() - opened;
+-        const el = spot
+-          ? (find(spot) ?? (waited > GONE_MS ? startOf() : null))
+-          : ((same && find(same)) ?? startOf());
 +        const el = unpicked(
-+          spot ? find(spot) : ((same && find(same)) ?? startOf())
++          spot
++            ? (find(spot) ?? (waited > GONE_MS ? startOf() : null))
++            : ((same && find(same)) ?? startOf())
 +        );
-         if (el?.getClientRects().length) focusOn(el);
-         else if (performance.now() < until) frame = requestAnimationFrame(look);
+         if (el) focusOn(el);
+         else if (waited < RETRY_MS) frame = requestAnimationFrame(look);
        };

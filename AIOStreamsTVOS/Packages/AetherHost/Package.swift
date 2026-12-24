@@ -9,8 +9,11 @@ import PackageDescription
  * A new pin also goes to the iOS packages (Packages/AetherEngineFeatures, Packages/AetherEngineHeights) and to
  * both apps' licence links, which name the commit (AppSupport.swift here, AIOStreams/Sources/Support.swift).
  *
- * The commit is the app's fork's `main` (mickey2266/AetherEngine, 53112c2d): upstream's main (d387daa7, unreleased)
- * merged into the fork's commits. Since the last pin, a Dolby Vision title that plays on the software player, as one
+ * The commit is the app's fork's `main` (mickey2266/AetherEngine, 89cda4a4): upstream's main (b6c9c1bb, unreleased)
+ * merged into the fork's commits. Since the last pin, an MKV without Cues resumes and seeks by its clusters' timestamps
+ * rather than reading the file up to the target (AE#1320), and Fill or a zoom keeps the line-art scaler on an upscaled
+ * title. `LoadOptions.upscaleYieldsToAtmos`, off, is new and the app doesn't use it. Before it, the fork's `main`
+ * (53112c2d) was upstream's main (d387daa7, unreleased) merged into the fork's commits. In it, a Dolby Vision title that plays on the software player, as one
  * with bitstream passthrough does, keeps its Dolby Vision (#1386), and a passthrough title goes on decoded after
  * tvOS's audio service crashed, where it ended with an error (#1393, AE#1302). Before it, the fork's `main` (bc7eb7f7)
  * was upstream's main (14cde3c5, unreleased) merged into the fork's commits. In it, Remote IO's media clock property is only compiled with the
@@ -102,7 +105,7 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "53112c2d70a9ea7c04b853716ce9112792310151",
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "89cda4a4600edb7651880106ff609b643931f63e",
                  traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves", "BitstreamMediaClock"]),
     ],
     targets: [

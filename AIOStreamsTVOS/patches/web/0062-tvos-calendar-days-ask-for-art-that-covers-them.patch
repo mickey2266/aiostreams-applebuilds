@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/calendar/page.tsx b/packages/web/src/app/calendar/page.tsx
-index d59bb93..79c2652 100644
+index af9170a9..3b92cfb1 100644
 --- a/packages/web/src/app/calendar/page.tsx
 +++ b/packages/web/src/app/calendar/page.tsx
-@@ -121,6 +121,12 @@ function EpisodeRow({ item }: { item: BaseItemDto }) {
+@@ -128,6 +128,12 @@ function EpisodeRow({
  }
  
  const SHOWN_PER_DAY = 2;
@@ -13,9 +13,9 @@ index d59bb93..79c2652 100644
 + */
 +const DAY_ART_WIDTH = Math.ceil((160 * 16) / 9);
  
- function DayCell({
-   day,
-@@ -178,7 +184,9 @@ function DayCell({
+ function airingDays(
+   days: Date[],
+@@ -201,7 +207,9 @@ function DayCell({
              >
                <Artwork
                  src={(width) =>

@@ -1,13 +1,12 @@
 diff --git a/packages/web/src/app/settings/streaming.tsx b/packages/web/src/app/settings/streaming.tsx
-index 057b474..999b0fc 100644
+index 60f68aa7..29e66bed 100644
 --- a/packages/web/src/app/settings/streaming.tsx
 +++ b/packages/web/src/app/settings/streaming.tsx
-@@ -11,12 +11,14 @@ import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
+@@ -11,11 +11,13 @@ import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
  import { touchScreen } from '@/lib/device';
  import { currentHost } from '@/lib/hosts';
  import { appleTv } from '@/lib/hosts/shell/bridge';
 +import { tvText } from '@/lib/hosts/shell/tvos-text';
- import { useRestoreFocus } from '@/lib/input';
  import {
    settings,
    useSetting,
@@ -17,18 +16,7 @@ index 057b474..999b0fc 100644
    P2P_UPLOADS,
    VPN_KINDS,
    type VpnKind,
-@@ -187,7 +189,9 @@ function WireguardModal({
-           label={t`File`}
-           value={text}
-           // The keyboard hands the whole text back at once, so its lines show before it's saved.
--          onValueChange={(next) => setText(appleTv() ? wireguardLines(next) : next)}
-+          onValueChange={(next) =>
-+            setText(appleTv() ? wireguardLines(next) : next)
-+          }
-           rows={8}
-           spellCheck={false}
-           className="font-mono text-sm"
-@@ -335,19 +339,28 @@ export function StreamingCard() {
+@@ -350,19 +352,28 @@ export function StreamingCard() {
            onValueChange={setUsenet}
          />
        )}
@@ -63,7 +51,7 @@ index 057b474..999b0fc 100644
        )}
        {torrents && (
 diff --git a/packages/web/src/lib/hosts/shell/streams.ts b/packages/web/src/lib/hosts/shell/streams.ts
-index cd9688c..05560c0 100644
+index cd9688c5..05560c0a 100644
 --- a/packages/web/src/lib/hosts/shell/streams.ts
 +++ b/packages/web/src/lib/hosts/shell/streams.ts
 @@ -1,5 +1,5 @@
@@ -97,7 +85,7 @@ index cd9688c..05560c0 100644
      clientVersion: appBridge()?.version ?? null,
      torrent: settings.p2p.enabled.read(),
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index c6ba370..39eb080 100644
+index c6ba370c..39eb0806 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -50,6 +50,7 @@ const TEXT = {
@@ -285,7 +273,7 @@ index c6ba370..39eb080 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index baa25fd..7aaf82f 100644
+index baa25fd4..7aaf82fb 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -317,6 +317,8 @@ export const ENGINE_CACHES = [

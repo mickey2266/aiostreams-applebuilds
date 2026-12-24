@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index 66981cc..2a817cf 100644
+index 66981cc7..2a817cfd 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
 @@ -142,6 +142,8 @@ export function ItemsRow({
@@ -12,10 +12,10 @@ index 66981cc..2a817cf 100644
            intent="gray-subtle"
            className="rounded-full"
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index 5670931..cf7a312 100644
+index a167c32c..91d16ab4 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
-@@ -366,6 +366,7 @@ function nearest(
+@@ -386,6 +386,7 @@ function nearest(
      : candidates(root, from, rect, dir);
    for (const el of els) {
      if (el === from || el.contains(from) || from.contains(el)) continue;
@@ -23,7 +23,7 @@ index 5670931..cf7a312 100644
      const to = rectOf(el);
      const way = distance(rect, to, dir);
      if (way && (way.inLine || !list || list.contains(el)))
-@@ -566,6 +567,13 @@ function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
+@@ -589,6 +590,13 @@ function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
    }
    const group = to.closest(GROUP);
    if (!group || group.contains(from)) return to;
@@ -37,7 +37,7 @@ index 5670931..cf7a312 100644
    // From another group, as from one row to the next, the one beside it.
    if (from.closest(GROUP) && !to.closest('[data-nav-resume]')) return to;
    const last = lastIn.get(group);
-@@ -611,6 +619,18 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
+@@ -630,8 +638,21 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
  const GROUP = '[data-nav-group]';
  const lastIn = new WeakMap<Element, HTMLElement>();
  
@@ -53,12 +53,6 @@ index 5670931..cf7a312 100644
 +  el.hasAttribute(UP_ONLY) &&
 +  !el.closest(GROUP)?.contains(from);
 +
- /**
-  * Whether focus came onto a `data-nav-down=start` box, as a page header's pickers, from a pick:
-  * back from a picker's list, which lies outside the page, or put back as the page drew again. Come
-@@ -629,7 +649,8 @@ export function arrived(el: Element, from: EventTarget | null): void {
- }
- 
  export function remember(el: Element): void {
 -  if (!(el instanceof HTMLElement)) return;
 +  // Not one reached only from below, which Down into its row would otherwise return to.
@@ -66,7 +60,7 @@ index 5670931..cf7a312 100644
    for (let group = el.closest(GROUP); group;) {
      lastIn.set(group, el);
      group = group.parentElement?.closest(GROUP) ?? null;
-@@ -1173,7 +1194,8 @@ export function move(dir: Direction): boolean {
+@@ -1052,7 +1073,8 @@ export function move(dir: Direction): boolean {
    const back =
      lastMove?.to === from &&
      lastMove.dir === OPPOSITE[dir] &&
@@ -75,8 +69,8 @@ index 5670931..cf7a312 100644
 +    !skippedDown(lastMove.from, from, dir)
        ? lastMove.from
        : null;
-   // Down from a box marked `data-nav-down=start`, as a page header's pickers, the page's start,
-@@ -1203,6 +1225,22 @@ export function move(dir: Direction): boolean {
+   bars = new Map();
+@@ -1066,6 +1088,22 @@ export function move(dir: Direction): boolean {
      const inside = nearest(within, from, dir);
      if (inside && entered.contains(inside)) near = inside;
    }
@@ -97,5 +91,5 @@ index 5670931..cf7a312 100644
 +    }
 +  }
    near ??= intoPanel(from, dir) ?? nearest(within, from, dir);
-   // Sideways off the end of the pills under a page header to its pickers, and back (AIOStreamsTVOS).
-   if (!near && within === root) near = acrossHeader(from, dir);
+   const wait = waitsFor(within, rectOf(from), near, dir);
+   bars = null;

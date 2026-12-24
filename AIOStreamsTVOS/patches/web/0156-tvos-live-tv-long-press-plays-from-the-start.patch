@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 38b6513..f4da728 100644
+index 1b382ec9..facc45dd 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -6,7 +6,12 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -16,7 +16,7 @@ index 38b6513..f4da728 100644
  import type { BaseItemDto } from '@/lib/jellyfin/types';
  import { CachedImage } from '@/components/cached-image';
  import { OVERSCAN, useKeyFocus } from '@/features/live-tv/channel-list';
-@@ -173,6 +178,8 @@ export function Guide({
+@@ -143,6 +148,8 @@ export function Guide({
    playingId,
    onFocus,
    onPlay,
@@ -25,7 +25,7 @@ index 38b6513..f4da728 100644
    onRange,
    onLeaveUp,
    reminded,
-@@ -187,6 +194,10 @@ export function Guide({
+@@ -157,6 +164,10 @@ export function Guide({
    playingId?: string;
    onFocus(focus: GuideFocus): void;
    onPlay(channel: BaseItemDto, programme?: BaseItemDto): void;
@@ -36,7 +36,7 @@ index 38b6513..f4da728 100644
    onRange(first: number, last: number): void;
    /** Up from the first row, which the page sends on to what is above. */
    onLeaveUp(): void;
-@@ -397,6 +408,8 @@ export function Guide({
+@@ -355,6 +366,8 @@ export function Guide({
        role="grid"
        tabIndex={0}
        data-focus="own"
@@ -45,7 +45,7 @@ index 38b6513..f4da728 100644
        aria-label={t`Guide`}
        aria-rowcount={total}
        // One surface with the sticky channels and times that hide what scrolls under them.
-@@ -417,7 +430,28 @@ export function Guide({
+@@ -375,7 +388,28 @@ export function Guide({
          const channel = channels[at?.row ?? focus.row];
          if (!channel || !openMenu) return;
          e.preventDefault();
@@ -76,10 +76,10 @@ index 38b6513..f4da728 100644
      >
        <div
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 184e8f9..4523915 100644
+index 638e7ceb..be132472 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
-@@ -297,7 +297,32 @@ export function LiveTvPage({
+@@ -259,7 +259,32 @@ export function LiveTvPage({
        });
      else picker.play(channel);
    };
@@ -112,7 +112,7 @@ index 184e8f9..4523915 100644
      if (docked && playingId === channel.Id) expandPlayback();
      else play(channel);
    };
-@@ -383,6 +408,8 @@ export function LiveTvPage({
+@@ -309,6 +334,8 @@ export function LiveTvPage({
      numbers.type(e.key);
    };
    const fromStart = (programme: BaseItemDto) => {
@@ -121,7 +121,7 @@ index 184e8f9..4523915 100644
      if (canPreview())
        playDocked({ itemId: programme.Id!, sourceId: '', startMs: 0 });
      else picker.play(programme);
-@@ -395,8 +422,13 @@ export function LiveTvPage({
+@@ -321,8 +348,13 @@ export function LiveTvPage({
    };
    // One on now plays its channel, an earlier one from its start where the
    // channel keeps it, and a later one sets a reminder.
@@ -136,16 +136,25 @@ index 184e8f9..4523915 100644
        watch(channel);
      else if (startOf(programme) > now) remind(programme);
      else if (caughtUp(programme)) fromStart(programme);
-@@ -549,7 +581,7 @@ export function LiveTvPage({
-               channel={shown}
-               programme={programme}
-               now={now}
--              playing={docked && playingId === shown.Id}
-+              playing={watching(shown)}
-               onWatch={() => watch(shown)}
-               onFromStart={() => programme && fromStart(programme)}
-               reminded={reminders.has(programme?.Id)}
-@@ -579,9 +611,11 @@ export function LiveTvPage({
+@@ -394,7 +426,7 @@ export function LiveTvPage({
+       ]}
+       value={shownView}
+       onChange={(next) => {
+-        const playingRow = channels.findIndex((c) => c.Id === playingId);
++        const playingRow = channels.findIndex((c) => c.Id === playingChannelId);
+         if (playingRow >= 0) place(playingRow, nowOn(dayOffset));
+         rememberView(next);
+         navigate(to.live({ group: requested, view: next }), {
+@@ -472,7 +504,7 @@ export function LiveTvPage({
+                 channel={shown}
+                 programme={programme}
+                 now={now}
+-                playing={docked && playingId === shown.Id}
++                playing={watching(shown)}
+                 onWatch={() => watch(shown)}
+                 onFromStart={() => programme && fromStart(programme)}
+                 reminded={reminders.has(programme?.Id)}
+@@ -501,9 +533,11 @@ export function LiveTvPage({
                  dayStart={dayStart}
                  now={now}
                  placed={focusFrom}
@@ -156,9 +165,9 @@ index 184e8f9..4523915 100644
 +                onWatchLive={watchLive}
 +                onFromStart={fromStart}
                  onRange={onRange}
-                 onLeaveUp={leaveGuideUp}
+                 onLeaveUp={leaveUp}
                  reminded={reminded}
-@@ -608,10 +642,12 @@ export function LiveTvPage({
+@@ -530,10 +564,12 @@ export function LiveTvPage({
          schedules={schedules}
          now={now}
          placed={focusFrom}
@@ -172,7 +181,7 @@ index 184e8f9..4523915 100644
          onRange={onRange}
        />
      )
-@@ -659,7 +695,7 @@ export function LiveTvPage({
+@@ -581,7 +617,7 @@ export function LiveTvPage({
                  channel={shown}
                  programmes={shownProgrammes}
                  now={now}
@@ -182,7 +191,7 @@ index 184e8f9..4523915 100644
                />
              )}
 diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
-index 968b58d..ef88fad 100644
+index 7a21ad08..0d777985 100644
 --- a/packages/web/src/components/media/item-menu.tsx
 +++ b/packages/web/src/components/media/item-menu.tsx
 @@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro';
@@ -257,7 +266,7 @@ index 968b58d..ef88fad 100644
          <ContextMenuItem
            data-name="add-to-playlist"
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
-index 6f68e4e..4c97d01 100644
+index 6f68e4ec..4c97d019 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
 +++ b/packages/web/src/features/live-tv/channel-list.tsx
 @@ -6,7 +6,13 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -335,7 +344,7 @@ index 6f68e4e..4c97d01 100644
      >
        <div className="relative" style={{ height: total * ROW_HEIGHT }}>
 diff --git a/packages/web/src/features/live-tv/live-tv.ts b/packages/web/src/features/live-tv/live-tv.ts
-index d2c708f..d4e1bd1 100644
+index d2c708fc..d4e1bd10 100644
 --- a/packages/web/src/features/live-tv/live-tv.ts
 +++ b/packages/web/src/features/live-tv/live-tv.ts
 @@ -244,6 +244,16 @@ export const caughtUp = (p: BaseItemDto | undefined) =>
@@ -356,7 +365,7 @@ index d2c708f..d4e1bd1 100644
  export function useGuideRange() {
    const { client } = useSession();
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 902699e..c6ba370 100644
+index 902699e3..c6ba370c 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -48,6 +48,8 @@ const TEXT = {
@@ -567,10 +576,10 @@ index 902699e..c6ba370 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/input/dispatch.ts b/packages/web/src/lib/input/dispatch.ts
-index 0d842c9..85f511a 100644
+index 4d40d2bd..67e6f836 100644
 --- a/packages/web/src/lib/input/dispatch.ts
 +++ b/packages/web/src/lib/input/dispatch.ts
-@@ -223,8 +223,11 @@ function takesHold(e: KeyboardEvent, input: string): boolean {
+@@ -212,8 +212,11 @@ function takesHold(e: KeyboardEvent, input: string): boolean {
      holding = null;
    }
    const target = e.target instanceof Element ? e.target : null;

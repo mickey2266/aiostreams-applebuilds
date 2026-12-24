@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/features/player/next-episode.tsx b/packages/web/src/features/player/next-episode.tsx
-index d7942aa..00953c0 100644
+index 82e12685..c86baed2 100644
 --- a/packages/web/src/features/player/next-episode.tsx
 +++ b/packages/web/src/features/player/next-episode.tsx
 @@ -5,6 +5,7 @@ import { toast } from 'sonner';
@@ -8,9 +8,9 @@ index d7942aa..00953c0 100644
  import { useSession } from '@/lib/jellyfin/session';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
  import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
- import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
- import type { PartyNeighbours } from '@/lib/party/follow';
-@@ -382,7 +383,12 @@ export function useUpNextPrompt({
+ import {
+   useFollowing,
+@@ -406,7 +407,12 @@ export function useUpNextPrompt({
  
    // A player with a playlist of its own gets what plays next once this plays.
    const queueNext = useLatest(player.queueNext);
@@ -25,7 +25,7 @@ index d7942aa..00953c0 100644
    React.useEffect(() => {
      if (!queues) return;
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index b81f870..4f1a58d 100644
+index b81f870f..4f1a58d1 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
 @@ -466,7 +466,17 @@ export const appEngine: EngineFactory = (emit, { launched }) => {

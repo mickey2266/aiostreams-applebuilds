@@ -1,8 +1,16 @@
 diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
-index 9620d78a..e87d48b6 100644
+index f1a90a1..6fa5ca1 100644
 --- a/packages/web/src/features/trailers/preview.tsx
 +++ b/packages/web/src/features/trailers/preview.tsx
-@@ -478,6 +478,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+@@ -30,6 +30,7 @@ import {
+ import type { EngineFactory, VideoFrame } from '@/lib/playback/engine';
+ import type { BaseItemDto } from '@/lib/jellyfin/types';
+ import { useLatest } from '@/hooks/use-latest';
++import { pageRtl } from '@/lib/direction';
+ import { fadeMask, useVideoHole, type Box } from '@/lib/playback/video-hole';
+ import { useWashShown } from '@/lib/artwork/background';
+ import { PlayerControls } from '@/features/player/controls';
+@@ -402,6 +403,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
      radius: props.radius ?? 0,
      over: !!props.over,
      soft,
@@ -10,7 +18,7 @@ index 9620d78a..e87d48b6 100644
      muted,
      onShown: (shown: boolean) => {
        if (shown) trailerLog(`${label}: ${which}: playing`);
-@@ -517,6 +518,8 @@ interface PreviewProps {
+@@ -441,6 +443,8 @@ interface PreviewProps {
    over: boolean;
    muted: boolean;
    soft: boolean;
@@ -19,7 +27,7 @@ index 9620d78a..e87d48b6 100644
    onShown?: (shown: boolean) => void;
    onFailed(): void;
    onEnded(): void;
-@@ -545,6 +548,7 @@ function PlayedPreview({
+@@ -469,6 +473,7 @@ function PlayedPreview({
    over,
    muted,
    soft,
@@ -27,7 +35,7 @@ index 9620d78a..e87d48b6 100644
    full,
    several,
    onShown,
-@@ -634,25 +638,41 @@ function PlayedPreview({
+@@ -558,25 +563,41 @@ function PlayedPreview({
    }, [error, failed, name]);
  
    // Drawn a pixel past the hole, so rounding never leaves a seam.

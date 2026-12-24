@@ -326,7 +326,10 @@ enum RendererBridge {
   function shownEl(el) {
     return !!el && el.isConnected && el.getClientRects().length > 0;
   }
-  /** Where the navigation is entered: its own entry for the page, the page a link came from, or its first. */
+  /**
+   * Where the navigation is entered: the page's own entry, else the one for the page a link came from (upstream's
+   * `data-nav-origin`, which `data-nav-enter` names too), or its first.
+   */
   function navEntry(which) {
     var nav = Array.prototype.find.call(document.querySelectorAll(which || NAV_SIDE), shownEl);
     if (!nav) return null;
@@ -334,13 +337,6 @@ enum RendererBridge {
     if (shownEl(named)) return named;
     var current = nav.querySelector('[aria-current="page"]');
     if (shownEl(current)) return current;
-    var origin = document.documentElement.dataset.navOrigin;
-    var from =
-      origin &&
-      Array.prototype.find.call(nav.querySelectorAll('[data-ui="nav-item"]'), function (el) {
-        return el.dataset.name === origin;
-      });
-    if (shownEl(from)) return from;
     return Array.prototype.find.call(nav.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])'), shownEl) || null;
   }
   function inRow(el) {

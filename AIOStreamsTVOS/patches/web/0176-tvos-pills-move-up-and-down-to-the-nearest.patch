@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index c7b16b5..8cf330d 100644
+index c5272e1c..24360eba 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
-@@ -357,8 +357,6 @@ function nearest(
+@@ -377,8 +377,6 @@ function nearest(
    const next = sideways && !everything ? along(from, rect, dir) : null;
    if (next) return next;
    const scored: Candidate[] = [];
@@ -11,7 +11,7 @@ index c7b16b5..8cf330d 100644
    const els = everything
      ? [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
          (el) => !el.closest('[data-nav-out]')
-@@ -369,8 +367,10 @@ function nearest(
+@@ -389,8 +387,10 @@ function nearest(
      if (skippedDown(el, from, dir)) continue;
      const to = rectOf(el);
      const way = distance(rect, to, dir);
@@ -23,4 +23,4 @@ index c7b16b5..8cf330d 100644
 +    if (way) scored.push({ ...way, el, rect: to });
    }
    scored.sort((a, b) => a.score - b.score);
-   // A box that can still scroll that way keeps focus, as what it scrolled past lies over what's beyond its edge.
+   const within = (box: Element | null) =>

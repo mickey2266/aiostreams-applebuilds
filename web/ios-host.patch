@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/downloads/page.tsx b/packages/web/src/app/downloads/page.tsx
-index c8dd0eadd..e214710f3 100644
+index 130c1569..58227a8f 100644
 --- a/packages/web/src/app/downloads/page.tsx
 +++ b/packages/web/src/app/downloads/page.tsx
 @@ -53,6 +53,8 @@ function status(download: Download, speed: number | undefined): string {
@@ -22,7 +22,7 @@ index c8dd0eadd..e214710f3 100644
    }
  }
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 9b72db668..48de8a9ac 100644
+index 013983b7..a21195a1 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -6,15 +6,24 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -52,7 +52,7 @@ index 9b72db668..48de8a9ac 100644
  const PX_PER_MINUTE = 5;
  const MINUTE = 60_000;
  const DAY = 24 * 60 * MINUTE;
-@@ -59,7 +68,9 @@ export function GuidePlaceholder({ className }: { className?: string }) {
+@@ -64,7 +73,9 @@ export function GuidePlaceholder({ className }: { className?: string }) {
            >
              <span className="w-8 flex-none" />
              <div className="h-10 w-16 flex-none rounded-md bg-white/5" />
@@ -63,7 +63,7 @@ index 9b72db668..48de8a9ac 100644
            </div>
            {PLACEHOLDER_ROWS[i % PLACEHOLDER_ROWS.length].map((length, j) => (
              <div
-@@ -98,6 +109,8 @@ export function Guide({
+@@ -137,6 +148,8 @@ export function Guide({
    playingId,
    onFocus,
    onPlay,
@@ -72,7 +72,7 @@ index 9b72db668..48de8a9ac 100644
    onRange,
    onLeaveUp,
    reminded,
-@@ -112,6 +125,10 @@ export function Guide({
+@@ -151,6 +164,10 @@ export function Guide({
    playingId?: string;
    onFocus(focus: GuideFocus): void;
    onPlay(channel: BaseItemDto, programme?: BaseItemDto): void;
@@ -83,7 +83,7 @@ index 9b72db668..48de8a9ac 100644
    onRange(first: number, last: number): void;
    /** Up from the first row, which the page sends on to what is above. */
    onLeaveUp(): void;
-@@ -291,6 +308,36 @@ export function Guide({
+@@ -323,6 +340,36 @@ export function Guide({
      );
    }
  
@@ -120,12 +120,12 @@ index 9b72db668..48de8a9ac 100644
    const nowX = now >= dayStart && now < dayEnd ? xOf(now, dayStart) : null;
    return (
      <div
-@@ -305,9 +352,11 @@ export function Guide({
+@@ -337,9 +384,11 @@ export function Guide({
        aria-rowcount={total}
        // One surface with the sticky channels and times that hide what scrolls under them.
        className={cn(
--        'relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
-+        'relative select-none overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
+-        'over-art relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
++        'over-art relative select-none overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
          className
        )}
 +      // A long press opens the menu, not iOS's text selection and callout.
@@ -133,7 +133,7 @@ index 9b72db668..48de8a9ac 100644
        onKeyDown={onKeyDown}
        onClick={(e) => {
          const at = pointed(e.target);
-@@ -317,12 +366,10 @@ export function Guide({
+@@ -349,12 +398,10 @@ export function Guide({
          onPlay(channel, programmeAt(schedules.get(channel.Id!), at.at));
        }}
        onContextMenu={(e) => {
@@ -147,9 +147,9 @@ index 9b72db668..48de8a9ac 100644
        }}
 +      {...press.handlers}
      >
-       <div className="relative" style={{ width, height: RULER + total * ROW }}>
-         <Ruler dayStart={dayStart} left={left} right={right} />
-@@ -500,7 +547,12 @@ const GuideRow = React.memo(function GuideRow({
+       <div
+         className="relative"
+@@ -571,7 +618,12 @@ const GuideRow = React.memo(function GuideRow({
                  <span className="absolute end-1 top-1 size-2 rounded-full bg-brand-500" />
                )}
              </div>
@@ -164,7 +164,7 @@ index 9b72db668..48de8a9ac 100644
              </span>
            </>
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 86c0724e5..2bc7b002b 100644
+index 638e7ceb..75ec5d12 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
 @@ -36,6 +36,7 @@ import { lastVersions } from '@/lib/playback/sources';
@@ -175,15 +175,15 @@ index 86c0724e5..2bc7b002b 100644
    playDocked,
    titleOf,
    usePlayback,
-@@ -60,6 +61,7 @@ import {
+@@ -51,6 +52,7 @@ import {
+   PageMessage,
  } from '@/components/shell/page';
- import { fitsAsPills, PillTabs } from '@/components/pill-tabs';
- import { Combobox } from '@aiostreams/ui/combobox';
+ import { FilterChip } from '@/components/filter-bar';
 +import { Button } from '@aiostreams/ui/button';
- import { Select } from '@aiostreams/ui/select';
- import { useVersionPicker } from '@/features/versions/version-picker';
- import {
-@@ -72,7 +74,13 @@ import {
+ import { PillTabs } from '@/components/pill-tabs';
+ import type { MenuSection } from '@/components/option-menu';
+ import { TitlePicker } from '@/components/shell/title-picker';
+@@ -65,7 +67,13 @@ import {
    Preview,
    ProgrammeDetails,
  } from './_components/channel-details';
@@ -198,7 +198,7 @@ index 86c0724e5..2bc7b002b 100644
  
  const WIDE = '(min-width: 1024px)';
  const OWN_GROUPS = new Set([FAVOURITES, RECENT, ALL]);
-@@ -84,6 +92,9 @@ const GUIDE_DAYS = 7;
+@@ -77,6 +85,9 @@ const GUIDE_DAYS = 7;
  /** Moving through the list waits this long before the details follow. */
  const DETAILS_DELAY_MS = 150;
  
@@ -208,7 +208,7 @@ index 86c0724e5..2bc7b002b 100644
  const PAGE = cn(
    'relative z-[1] flex flex-col gap-4 px-4 lg:ps-0 lg:pe-10',
    PAGE_TOP,
-@@ -170,6 +181,8 @@ export function LiveTvPage({
+@@ -132,6 +143,8 @@ export function LiveTvPage({
    const docked = !!playback?.mini;
    const playingId = docked ? playback.itemId : undefined;
    const wide = useMediaQuery(WIDE);
@@ -217,7 +217,7 @@ index 86c0724e5..2bc7b002b 100644
    const picker = useVersionPicker();
  
    // The grid wants a wide screen, and is a TV's only once measured on one.
-@@ -184,7 +197,7 @@ export function LiveTvPage({
+@@ -146,7 +159,7 @@ export function LiveTvPage({
      (view.data as { aiostreams?: { guide?: boolean } } | null | undefined)
        ?.aiostreams?.guide === true ||
      !!lineupStart.data?.pages[0]?.Items?.some((c) => c.CurrentProgram);
@@ -226,7 +226,7 @@ index 86c0724e5..2bc7b002b 100644
    const guideRange = useGuideRange().data;
    const reminders = useReminders();
    const reminded = React.useMemo(
-@@ -297,7 +310,32 @@ export function LiveTvPage({
+@@ -259,7 +272,32 @@ export function LiveTvPage({
        });
      else picker.play(channel);
    };
@@ -259,7 +259,7 @@ index 86c0724e5..2bc7b002b 100644
      if (docked && playingId === channel.Id) expandPlayback();
      else play(channel);
    };
-@@ -381,6 +419,8 @@ export function LiveTvPage({
+@@ -309,6 +347,8 @@ export function LiveTvPage({
      numbers.type(e.key);
    };
    const fromStart = (programme: BaseItemDto) => {
@@ -268,7 +268,7 @@ index 86c0724e5..2bc7b002b 100644
      if (canPreview())
        playDocked({ itemId: programme.Id!, sourceId: '', startMs: 0 });
      else picker.play(programme);
-@@ -393,8 +433,13 @@ export function LiveTvPage({
+@@ -321,8 +361,13 @@ export function LiveTvPage({
    };
    // One on now plays its channel, an earlier one from its start where the
    // channel keeps it, and a later one sets a reminder.
@@ -283,16 +283,25 @@ index 86c0724e5..2bc7b002b 100644
        watch(channel);
      else if (startOf(programme) > now) remind(programme);
      else if (caughtUp(programme)) fromStart(programme);
-@@ -503,7 +548,7 @@ export function LiveTvPage({
-           value={group}
-           onChange={chooseGroup}
-         />
--        {wide && hasGuide && (
-+        {guideFits && hasGuide && (
-           <PillTabs
-             name="live-view"
-             options={[
-@@ -530,14 +575,18 @@ export function LiveTvPage({
+@@ -384,7 +429,7 @@ export function LiveTvPage({
+   // Another day opens at the same time of day.
+   const nowOn = (offset: number) =>
+     new Date(now).setDate(new Date(now).getDate() + offset);
+-  const viewSwitch = wide && hasGuide && (
++  const viewSwitch = guideFits && hasGuide && (
+     <PillTabs
+       pick="press"
+       name="live-view"
+@@ -394,7 +439,7 @@ export function LiveTvPage({
+       ]}
+       value={shownView}
+       onChange={(next) => {
+-        const playingRow = channels.findIndex((c) => c.Id === playingId);
++        const playingRow = channels.findIndex((c) => c.Id === playingChannelId);
+         if (playingRow >= 0) place(playingRow, nowOn(dayOffset));
+         rememberView(next);
+         navigate(to.live({ group: requested, view: next }), {
+@@ -455,24 +500,30 @@ export function LiveTvPage({
          ref={root}
          data-ui="live-tv"
          data-view="guide"
@@ -302,27 +311,32 @@ index 86c0724e5..2bc7b002b 100644
          onKeyDown={onDigit}
        >
          {numberShown}
-         {header}
++        {/* A phone hides the strip below, and the header with it. */}
++        {COMPACT_GUIDE && header}
          <div
            data-ui="live-top"
--          className="flex h-[min(34%,20rem)] flex-none gap-6"
+           // Never less than the header and a programme's details with their buttons take.
+-          className="flex h-[max(min(40%,22rem),17rem)] flex-none gap-6"
 +          className={cn(
-+            'flex h-[min(34%,20rem)] flex-none gap-6',
++            'flex h-[max(min(40%,22rem),17rem)] flex-none gap-6',
 +            COMPACT_GUIDE && 'hidden'
 +          )}
          >
-           {shown ? (
-             <ProgrammeDetails
-@@ -545,7 +594,7 @@ export function LiveTvPage({
-               channel={shown}
-               programme={programme}
-               now={now}
--              playing={docked && playingId === shown.Id}
-+              playing={watching(shown)}
-               onWatch={() => watch(shown)}
-               onFromStart={() => programme && fromStart(programme)}
-               reminded={reminders.has(programme?.Id)}
-@@ -562,11 +611,20 @@ export function LiveTvPage({
+           <div className="flex min-w-0 flex-1 flex-col gap-5">
+-            {header}
++            {!COMPACT_GUIDE && header}
+             {shown && (
+               <ProgrammeDetails
+                 className="min-h-0 flex-1"
+                 channel={shown}
+                 programme={programme}
+                 now={now}
+-                playing={docked && playingId === shown.Id}
++                playing={watching(shown)}
+                 onWatch={() => watch(shown)}
+                 onFromStart={() => programme && fromStart(programme)}
+                 reminded={reminders.has(programme?.Id)}
+@@ -488,11 +539,20 @@ export function LiveTvPage({
              className="h-full w-auto flex-none"
            />
          </div>
@@ -345,7 +359,7 @@ index 86c0724e5..2bc7b002b 100644
                <Guide
                  className="min-h-0 flex-1"
                  channels={channels}
-@@ -575,9 +633,11 @@ export function LiveTvPage({
+@@ -501,9 +561,11 @@ export function LiveTvPage({
                  dayStart={dayStart}
                  now={now}
                  placed={focusFrom}
@@ -356,9 +370,9 @@ index 86c0724e5..2bc7b002b 100644
 +                onWatchLive={watchLive}
 +                onFromStart={fromStart}
                  onRange={onRange}
-                 onLeaveUp={leaveGuideUp}
+                 onLeaveUp={leaveUp}
                  reminded={reminded}
-@@ -604,10 +664,12 @@ export function LiveTvPage({
+@@ -530,10 +592,12 @@ export function LiveTvPage({
          schedules={schedules}
          now={now}
          placed={focusFrom}
@@ -372,7 +386,7 @@ index 86c0724e5..2bc7b002b 100644
          onRange={onRange}
        />
      )
-@@ -624,7 +686,7 @@ export function LiveTvPage({
+@@ -550,7 +614,7 @@ export function LiveTvPage({
        {numberShown}
        {header}
        {!wide && docked && (
@@ -381,7 +395,7 @@ index 86c0724e5..2bc7b002b 100644
        )}
        <div className="flex min-h-0 flex-1 gap-8">
          <div
-@@ -655,7 +717,7 @@ export function LiveTvPage({
+@@ -581,7 +645,7 @@ export function LiveTvPage({
                  channel={shown}
                  programmes={shownProgrammes}
                  now={now}
@@ -390,7 +404,7 @@ index 86c0724e5..2bc7b002b 100644
                  onWatch={() => watch(shown)}
                />
              )}
-@@ -665,3 +727,22 @@ export function LiveTvPage({
+@@ -591,3 +655,22 @@ export function LiveTvPage({
      </div>
    );
  }
@@ -413,60 +427,8 @@ index 86c0724e5..2bc7b002b 100644
 +    </div>
 +  );
 +}
-diff --git a/packages/web/src/app/player/page.tsx b/packages/web/src/app/player/page.tsx
-index ecf634be2..bfc95917c 100644
---- a/packages/web/src/app/player/page.tsx
-+++ b/packages/web/src/app/player/page.tsx
-@@ -450,6 +450,31 @@ function useEnded(item: BaseItemDto, mini: boolean, close?: () => void) {
-   return { stop, onEnded, connect };
- }
- 
-+/**
-+ * A programme that was still on air when it opened, as one played from its start is, goes on to its
-+ * channel's live edge when its archive ends, rather than stopping there: the archive plays behind
-+ * the channel, and what it reaches is what the channel is showing now. One that had ended before it
-+ * opened, an earlier programme watched, stops as it did. Returns whether it went on
-+ * (iOS app).
-+ */
-+function useGoLive(item: BaseItemDto): () => boolean {
-+  const opened = React.useRef({ id: item.Id, at: Date.now() });
-+  if (opened.current.id !== item.Id)
-+    opened.current = { id: item.Id, at: Date.now() };
-+  return () => {
-+    const channelId = item.ChannelId;
-+    const ends = item.EndDate ? Date.parse(item.EndDate) : NaN;
-+    if (item.Type !== 'Program' || !channelId || !(opened.current.at < ends))
-+      return false;
-+    playOn({
-+      itemId: channelId,
-+      sourceId: lastVersions.get(channelId)?.id ?? '',
-+      startMs: 0,
-+    });
-+    return true;
-+  };
-+}
-+
- function useSwitchVersion(
-   item: BaseItemDto,
-   source: SourceInfo,
-@@ -929,8 +954,14 @@ function Player({
-       minimise();
-     else stop();
-   };
-+  const goLive = useGoLive(item);
-+  const latestGoLive = React.useRef(goLive);
-+  latestGoLive.current = goLive;
-   const onEnded = React.useCallback(() => {
--    if (!playlistItemId) return ended.onEnded();
-+    if (!playlistItemId) {
-+      if (latestGoLive.current()) return;
-+      return ended.onEnded();
-+    }
-     const state = party.state();
-     const more = !!state && state.queue.length > state.playingIndex + 1;
-     party.request(
 diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
-index 7d219ed1a..9e8547a52 100644
+index 7d219ed1..9e8547a5 100644
 --- a/packages/web/src/app/settings/about.tsx
 +++ b/packages/web/src/app/settings/about.tsx
 @@ -9,6 +9,7 @@ import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
@@ -576,7 +538,7 @@ index 7d219ed1a..9e8547a52 100644
 +];
 +/* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/app/settings/apps.tsx b/packages/web/src/app/settings/apps.tsx
-index 3a3c8aa6c..71017bb68 100644
+index 3a3c8aa6..71017bb6 100644
 --- a/packages/web/src/app/settings/apps.tsx
 +++ b/packages/web/src/app/settings/apps.tsx
 @@ -154,20 +154,39 @@ function DiscordCard({ discord }: { discord: AppDiscord }) {
@@ -631,7 +593,7 @@ index 3a3c8aa6c..71017bb68 100644
  }
  
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 3642bff9d..7ba80715d 100644
+index bb123fde..b6a8b6ea 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
 @@ -130,11 +130,15 @@ function OutputCard() {
@@ -692,7 +654,7 @@ index 3642bff9d..7ba80715d 100644
          <Slider
            label={t`Delay: ${delayLabel}`}
 diff --git a/packages/web/src/app/settings/interface.tsx b/packages/web/src/app/settings/interface.tsx
-index b5fd8087d..d1af25f90 100644
+index 7044d5d2..8730569d 100644
 --- a/packages/web/src/app/settings/interface.tsx
 +++ b/packages/web/src/app/settings/interface.tsx
 @@ -1,6 +1,7 @@
@@ -757,7 +719,7 @@ index b5fd8087d..d1af25f90 100644
        <Select
          label={t`Start on`}
          help={t`The page the app opens on. A link still opens what it points to.`}
-@@ -196,6 +202,15 @@ function NavigationCard() {
+@@ -197,6 +203,15 @@ function NavigationCard() {
            onValueChange={(value) => setTabNames(value as TabNames)}
          />
        )}
@@ -774,7 +736,7 @@ index b5fd8087d..d1af25f90 100644
    );
  }
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index a4ee30f8b..410dd62e5 100644
+index 927c4d00..af2aca44 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
 @@ -45,7 +45,10 @@ import {
@@ -796,7 +758,7 @@ index a4ee30f8b..410dd62e5 100644
        {options.includes('mpv-folder') && (
          <SettingsCard name="mpv" title="mpv">
            <SettingsRow
-@@ -160,6 +164,9 @@ function PlayerCard() {
+@@ -161,6 +165,9 @@ function PlayerCard() {
    const [engine, setEngine] = useSetting(settings.player.engine);
    const browserEngine = engine === 'browser' ? engine : 'webgpu';
    const [cacheSize, setCacheSize] = useSetting(settings.player.cacheSize);
@@ -806,7 +768,7 @@ index a4ee30f8b..410dd62e5 100644
    const [back, setBack] = useSetting(settings.player.back);
    const [pipWindow, setPipWindow] = useSetting(
      settings.player.pictureInPicture
-@@ -297,6 +304,20 @@ function PlayerCard() {
+@@ -299,6 +306,20 @@ function PlayerCard() {
            onValueChange={(v) => setCacheSize(v as CacheSize)}
          />
        )}
@@ -827,7 +789,7 @@ index a4ee30f8b..410dd62e5 100644
        {canMinimise() && own && (
          <Select
            label={t`Back in the player`}
-@@ -353,6 +374,31 @@ function LeavingCard() {
+@@ -355,6 +376,31 @@ function LeavingCard() {
    );
  }
  
@@ -859,7 +821,7 @@ index a4ee30f8b..410dd62e5 100644
  function ControlsCard() {
    const [seekStep, setSeekStep] = useSetting(settings.controls.seekStep);
    const [volumeStep, setVolumeStep] = useSetting(settings.controls.volumeStep);
-@@ -394,6 +440,7 @@ function ControlsCard() {
+@@ -396,6 +442,7 @@ function ControlsCard() {
          onValueChange={(v) => setHoldRate(Number(v))}
        />
        {!currentHost().tv && <GestureSettings />}
@@ -867,7 +829,7 @@ index a4ee30f8b..410dd62e5 100644
        <Switch
          side="right"
          label={t`Show the time`}
-@@ -412,6 +459,36 @@ function ControlsCard() {
+@@ -414,6 +461,36 @@ function ControlsCard() {
    );
  }
  
@@ -904,7 +866,7 @@ index a4ee30f8b..410dd62e5 100644
  function VideoCard() {
    const host = currentHost();
    const shell = !!shellHost();
-@@ -423,6 +500,9 @@ function VideoCard() {
+@@ -425,6 +502,9 @@ function VideoCard() {
      settings.video.hardwareDecoding
    );
    const [dolbyVision, setDolbyVision] = useSetting(settings.video.dolbyVision);
@@ -914,7 +876,7 @@ index a4ee30f8b..410dd62e5 100644
    const [upscaling, setUpscaling] = useSetting(settings.video.upscaling);
    const [superResolution, setSuperResolution] = useSetting(
      settings.video.superResolution
-@@ -462,6 +542,15 @@ function VideoCard() {
+@@ -464,6 +544,15 @@ function VideoCard() {
            onValueChange={setDolbyVision}
          />
        )}
@@ -930,7 +892,7 @@ index a4ee30f8b..410dd62e5 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -471,6 +560,7 @@ function VideoCard() {
+@@ -473,6 +562,7 @@ function VideoCard() {
            onValueChange={setUpscaling}
          />
        )}
@@ -938,7 +900,7 @@ index a4ee30f8b..410dd62e5 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -633,3 +723,30 @@ function MpvConfigCard() {
+@@ -635,3 +725,30 @@ function MpvConfigCard() {
      </SettingsCard>
    );
  }
@@ -970,7 +932,7 @@ index a4ee30f8b..410dd62e5 100644
 +  );
 +}
 diff --git a/packages/web/src/app/settings/theme.tsx b/packages/web/src/app/settings/theme.tsx
-index 08e98c235..88fdb8d8e 100644
+index 08e98c23..88fdb8d8 100644
 --- a/packages/web/src/app/settings/theme.tsx
 +++ b/packages/web/src/app/settings/theme.tsx
 @@ -23,7 +23,7 @@ import {
@@ -997,7 +959,7 @@ index 08e98c235..88fdb8d8e 100644
          />
          {artBackground.length > 0 && surface !== 'solid' && (
 diff --git a/packages/web/src/bridge/index.ts b/packages/web/src/bridge/index.ts
-index 64e3473df..7a545a975 100644
+index 64e3473d..7a545a97 100644
 --- a/packages/web/src/bridge/index.ts
 +++ b/packages/web/src/bridge/index.ts
 @@ -12,7 +12,7 @@ export interface AppPlayer {
@@ -1024,7 +986,7 @@ index 64e3473df..7a545a975 100644
    gamepadButtons?: boolean;
    /** The system's 12- or 24-hour clock, where the app can tell. */
 diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
-index 968b58d3a..df675e019 100644
+index 7a21ad08..1f89cf8b 100644
 --- a/packages/web/src/components/media/item-menu.tsx
 +++ b/packages/web/src/components/media/item-menu.tsx
 @@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro';
@@ -1091,10 +1053,10 @@ index 968b58d3a..df675e019 100644
          <ContextMenuItem
            data-name="add-to-playlist"
 diff --git a/packages/web/src/components/send-report.tsx b/packages/web/src/components/send-report.tsx
-index fd4f5c00a..1546d9711 100644
+index c6201e2d..229c7a74 100644
 --- a/packages/web/src/components/send-report.tsx
 +++ b/packages/web/src/components/send-report.tsx
-@@ -74,6 +74,10 @@ export function SendReportDialog({
+@@ -73,6 +73,10 @@ export function SendReportDialog({
  }) {
    const { client } = useSession();
    const info = useServerInfo();
@@ -1105,7 +1067,7 @@ index fd4f5c00a..1546d9711 100644
    const [note, setNote] = React.useState('');
    const [forward, setForward] = React.useState(true);
    const [sending, setSending] = React.useState(false);
-@@ -100,7 +104,8 @@ export function SendReportDialog({
+@@ -98,7 +102,8 @@ export function SendReportDialog({
          platform: host.app?.system || 'web',
          appVersion: host.app?.version ?? __APP_COMMIT__,
          device: (host.app && host.device?.()?.name) || navigator.userAgent,
@@ -1115,7 +1077,7 @@ index fd4f5c00a..1546d9711 100644
        });
        setSent(result);
        onSent?.();
-@@ -140,7 +145,7 @@ export function SendReportDialog({
+@@ -137,7 +142,7 @@ export function SendReportDialog({
              onValueChange={setNote}
              className="min-h-20"
            />
@@ -1125,7 +1087,7 @@ index fd4f5c00a..1546d9711 100644
                side="right"
                label={t`Also send to the developer`}
 diff --git a/packages/web/src/components/shell/glass-surface.tsx b/packages/web/src/components/shell/glass-surface.tsx
-index c2c8929a1..e430a0955 100644
+index c2c8929a..e430a095 100644
 --- a/packages/web/src/components/shell/glass-surface.tsx
 +++ b/packages/web/src/components/shell/glass-surface.tsx
 @@ -9,6 +9,13 @@ export const canRefract =
@@ -1191,7 +1153,7 @@ index c2c8929a1..e430a0955 100644
        {...props}
      >
 diff --git a/packages/web/src/components/shell/nav/mobile-nav.tsx b/packages/web/src/components/shell/nav/mobile-nav.tsx
-index e911489f8..98ac60cfd 100644
+index e911489f..98ac60cf 100644
 --- a/packages/web/src/components/shell/nav/mobile-nav.tsx
 +++ b/packages/web/src/components/shell/nav/mobile-nav.tsx
 @@ -6,6 +6,7 @@ import { GlassSurface } from '@/components/shell/glass-surface';
@@ -1219,7 +1181,7 @@ index e911489f8..98ac60cfd 100644
          'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out will-change-transform data-[away]:translate-y-full',
 diff --git a/packages/web/src/components/shell/nav/native-bar.ts b/packages/web/src/components/shell/nav/native-bar.ts
 new file mode 100644
-index 000000000..4e3e07618
+index 00000000..4e3e0761
 --- /dev/null
 +++ b/packages/web/src/components/shell/nav/native-bar.ts
 @@ -0,0 +1,175 @@
@@ -1399,7 +1361,7 @@ index 000000000..4e3e07618
 +  return on;
 +}
 diff --git a/packages/web/src/components/shell/page-stack.tsx b/packages/web/src/components/shell/page-stack.tsx
-index 81195d7c0..77af02ac8 100644
+index 81195d7c..77af02ac 100644
 --- a/packages/web/src/components/shell/page-stack.tsx
 +++ b/packages/web/src/components/shell/page-stack.tsx
 @@ -42,6 +42,10 @@ let made = 0;
@@ -1424,7 +1386,7 @@ index 81195d7c0..77af02ac8 100644
      <StackPage
        key={entry.id}
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
-index e200de1b8..3c4cbf1f9 100644
+index e200de1b..3c4cbf1f 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
 +++ b/packages/web/src/features/live-tv/channel-list.tsx
 @@ -6,10 +6,17 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -1546,7 +1508,7 @@ index e200de1b8..3c4cbf1f9 100644
        <div className="relative" style={{ height: total * ROW_HEIGHT }}>
          {rows}
 diff --git a/packages/web/src/features/live-tv/live-tv.ts b/packages/web/src/features/live-tv/live-tv.ts
-index d2c708fc6..aa635b0b9 100644
+index d2c708fc..aa635b0b 100644
 --- a/packages/web/src/features/live-tv/live-tv.ts
 +++ b/packages/web/src/features/live-tv/live-tv.ts
 @@ -244,6 +244,16 @@ export const caughtUp = (p: BaseItemDto | undefined) =>
@@ -1567,7 +1529,7 @@ index d2c708fc6..aa635b0b9 100644
  export function useGuideRange() {
    const { client } = useSession();
 diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
-index f0929dcca..2f6301cb9 100644
+index 3c56c974..1733b117 100644
 --- a/packages/web/src/features/player/controls.tsx
 +++ b/packages/web/src/features/player/controls.tsx
 @@ -19,6 +19,7 @@ import { cn } from '@aiostreams/ui/core/styling';
@@ -1578,7 +1540,7 @@ index f0929dcca..2f6301cb9 100644
  import type { PlayerController } from '@/lib/playback/controller';
  import { settings, useSetting } from '@/lib/settings';
  import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
-@@ -77,6 +78,7 @@ import {
+@@ -78,6 +79,7 @@ import {
  const IDLE_MS = 5000;
  const BRIEF_IDLE_MS = 1500;
  export const NO_SEGMENTS: Segment[] = [];
@@ -1586,7 +1548,7 @@ index f0929dcca..2f6301cb9 100644
  
  /** Presses closer than this are a held key's repeats. */
  const HELD_GAP_MS = 250;
-@@ -237,8 +239,11 @@ export function PlayerControls({
+@@ -240,8 +242,11 @@ export function PlayerControls({
      return () => stops.forEach((stop) => stop());
    }, [scrub, seekingTo, shownAt]);
    const [seekPicture, setSeekPicture] = React.useState(true);
@@ -1599,7 +1561,7 @@ index f0929dcca..2f6301cb9 100644
      setSeekPicture(picture);
      burstSeek(deltaMs);
      showSeekFlash(deltaMs);
-@@ -248,6 +253,7 @@ export function PlayerControls({
+@@ -251,6 +256,7 @@ export function PlayerControls({
    const held = React.useRef({ at: 0, repeats: 0 });
    const skippedFrom = React.useRef(0);
    const remoteStep = (deltaMs: number, repeat: boolean) => {
@@ -1607,7 +1569,7 @@ index f0929dcca..2f6301cb9 100644
      const { state, playhead, thumbnails, togglePlay } = latest.current;
      const now = performance.now();
      const h = held.current;
-@@ -268,12 +274,13 @@ export function PlayerControls({
+@@ -271,12 +277,13 @@ export function PlayerControls({
        last?.fromMs ??
        (state.paused ? playhead.positionMs : skippedFrom.current);
      const to = Math.max(
@@ -1623,7 +1585,7 @@ index f0929dcca..2f6301cb9 100644
        resume: last ? last.resume : !state.paused,
      });
      return true;
-@@ -419,7 +426,7 @@ export function PlayerControls({
+@@ -423,7 +430,7 @@ export function PlayerControls({
      // A remote's arrows skip with the controls hidden, and the seek bar's with them up.
      back: !touch &&
        !tv &&
@@ -1632,7 +1594,7 @@ index f0929dcca..2f6301cb9 100644
          name: 'back',
          label: plural(stepSeconds, {
            one: 'Back # second',
-@@ -430,7 +437,7 @@ export function PlayerControls({
+@@ -434,7 +441,7 @@ export function PlayerControls({
        },
      forward: !touch &&
        !tv &&
@@ -1641,7 +1603,7 @@ index f0929dcca..2f6301cb9 100644
          name: 'forward',
          label: plural(stepSeconds, {
            one: 'Forward # second',
-@@ -679,14 +686,40 @@ export function PlayerControls({
+@@ -683,14 +690,40 @@ export function PlayerControls({
              feed={strip}
              at={shownAt}
              stepMs={seekStep * 1000}
@@ -1684,7 +1646,7 @@ index f0929dcca..2f6301cb9 100644
          ) : (
            <>
 diff --git a/packages/web/src/features/player/gestures.ts b/packages/web/src/features/player/gestures.ts
-index ff9c6fb18..5f17f39e6 100644
+index ff9c6fb1..5f17f39e 100644
 --- a/packages/web/src/features/player/gestures.ts
 +++ b/packages/web/src/features/player/gestures.ts
 @@ -20,6 +20,10 @@ const EDGE_PX = 24;
@@ -1736,7 +1698,7 @@ index ff9c6fb18..5f17f39e6 100644
          p.kind = p.swipe ? 'levels' : 'none';
        } else {
 diff --git a/packages/web/src/features/player/live.tsx b/packages/web/src/features/player/live.tsx
-index d8cb0b5cd..2ccade84c 100644
+index 8cf7907f..93168dd0 100644
 --- a/packages/web/src/features/player/live.tsx
 +++ b/packages/web/src/features/player/live.tsx
 @@ -19,6 +19,7 @@ import { party } from '@/lib/party/party';
@@ -1744,10 +1706,10 @@ index d8cb0b5cd..2ccade84c 100644
  import { zapTo } from '@/lib/playback/session';
  import type { PlayerController } from '@/lib/playback/controller';
 +import { usePlayhead } from '@/lib/playback/playhead';
- import { useRestoreFocus } from '@/lib/input';
  import type { BaseItemDto } from '@/lib/jellyfin/types';
  import { ChannelList, useRowSchedules } from '@/features/live-tv/channel-list';
-@@ -129,29 +130,51 @@ export function useBehindLive(player: PlayerController) {
+ 
+@@ -128,29 +129,51 @@ export function useBehindLive(player: PlayerController) {
      if (reconnecting) join();
    }, [reconnecting, join]);
    const now = useNow(1000, pausedAt !== null);
@@ -1805,7 +1767,7 @@ index d8cb0b5cd..2ccade84c 100644
    const from = programme?.StartDate ? airTime(programme.StartDate) : null;
    const to = programme?.EndDate ? airTime(programme.EndDate) : null;
    return (
-@@ -204,14 +227,16 @@ export function LiveBar({
+@@ -203,14 +226,16 @@ export function LiveBar({
            </span>
          )}
        </div>
@@ -1831,10 +1793,10 @@ index d8cb0b5cd..2ccade84c 100644
    );
  }
 diff --git a/packages/web/src/features/player/options.tsx b/packages/web/src/features/player/options.tsx
-index 52c244cf4..0c552dabb 100644
+index d21c4b14..a44bfe6b 100644
 --- a/packages/web/src/features/player/options.tsx
 +++ b/packages/web/src/features/player/options.tsx
-@@ -810,7 +810,8 @@ export function OptionButtons({
+@@ -923,7 +923,8 @@ export function OptionButtons({
            <LuPictureInPicture />
          </ControlButton>
        )}
@@ -1845,7 +1807,7 @@ index 52c244cf4..0c552dabb 100644
            name="fullscreen"
            label={state.fullscreen ? t`Exit full screen` : t`Full screen`}
 diff --git a/packages/web/src/features/player/scrub-strip.tsx b/packages/web/src/features/player/scrub-strip.tsx
-index ac7569767..d1dc1f93b 100644
+index ac756976..d1dc1f93 100644
 --- a/packages/web/src/features/player/scrub-strip.tsx
 +++ b/packages/web/src/features/player/scrub-strip.tsx
 @@ -16,11 +16,16 @@ export function ScrubStrip({
@@ -1889,7 +1851,7 @@ index ac7569767..d1dc1f93b 100644
              </div>
            );
 diff --git a/packages/web/src/features/player/seek-bar.tsx b/packages/web/src/features/player/seek-bar.tsx
-index 7959fec82..4e9e7beef 100644
+index 613a152e..dea38d35 100644
 --- a/packages/web/src/features/player/seek-bar.tsx
 +++ b/packages/web/src/features/player/seek-bar.tsx
 @@ -20,6 +20,8 @@ export const arrowDirection = (key: string) =>
@@ -1987,18 +1949,18 @@ index 7959fec82..4e9e7beef 100644
            )}
          </div>
 diff --git a/packages/web/src/features/versions/version-picker.tsx b/packages/web/src/features/versions/version-picker.tsx
-index b8b653f31..ddf7f6092 100644
+index 486c037c..8b4df3e0 100644
 --- a/packages/web/src/features/versions/version-picker.tsx
 +++ b/packages/web/src/features/versions/version-picker.tsx
-@@ -31,6 +31,7 @@ import { currentHost } from '@/lib/hosts';
- import { useRestoreFocus } from '@/lib/input';
+@@ -28,6 +28,7 @@ import { usePlay } from '@/features/player/use-play';
+ import { currentHost } from '@/lib/hosts';
  import { airsLater, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
  import { itemPath, navigate, to } from '@/lib/paths';
 +import { pageBelow } from '@/components/shell/page-stack';
  import { settings, useSetting } from '@/lib/settings';
- import type { BaseItemDto, PlaybackInfoResponse } from '@/lib/jellyfin/types';
+ import type { BaseItemDto } from '@/lib/jellyfin/types';
  import { type Request, Versions, focusSelf } from './version-list';
-@@ -119,7 +120,10 @@ export function PickOnArrival({
+@@ -108,7 +109,10 @@ export function PickOnArrival({
        startMs: ticksToMs(item.data.UserData?.PlaybackPositionTicks),
        playlist,
      });
@@ -2012,7 +1974,7 @@ index b8b653f31..ddf7f6092 100644
  }
 diff --git a/packages/web/src/hooks/use-touch-press.ts b/packages/web/src/hooks/use-touch-press.ts
 new file mode 100644
-index 000000000..69686f1fd
+index 00000000..69686f1f
 --- /dev/null
 +++ b/packages/web/src/hooks/use-touch-press.ts
 @@ -0,0 +1,68 @@
@@ -2085,7 +2047,7 @@ index 000000000..69686f1fd
 +  };
 +}
 diff --git a/packages/web/src/lib/app-links.ts b/packages/web/src/lib/app-links.ts
-index 4cfb2c428..48239a215 100644
+index 4cfb2c42..48239a21 100644
 --- a/packages/web/src/lib/app-links.ts
 +++ b/packages/web/src/lib/app-links.ts
 @@ -78,6 +78,9 @@ export function parseAppLink(raw: string): AppLink | null {
@@ -2099,7 +2061,7 @@ index 4cfb2c428..48239a215 100644
        const url = param(query, 'url');
        const start = Number(param(query, 'start'));
 diff --git a/packages/web/src/lib/artwork/shrink.ts b/packages/web/src/lib/artwork/shrink.ts
-index e16a28a31..8e724dc94 100644
+index e16a28a3..8e724dc9 100644
 --- a/packages/web/src/lib/artwork/shrink.ts
 +++ b/packages/web/src/lib/artwork/shrink.ts
 @@ -16,7 +16,17 @@ export type Shrunk =
@@ -2121,7 +2083,7 @@ index e16a28a31..8e724dc94 100644
    typeof OffscreenCanvas === 'function' &&
    typeof createImageBitmap === 'function';
 diff --git a/packages/web/src/lib/cache/store.ts b/packages/web/src/lib/cache/store.ts
-index 623fec500..42ee5b49e 100644
+index caa373e3..924a5e34 100644
 --- a/packages/web/src/lib/cache/store.ts
 +++ b/packages/web/src/lib/cache/store.ts
 @@ -37,6 +37,7 @@ type Body =
@@ -2196,7 +2158,7 @@ index 623fec500..42ee5b49e 100644
    if (!db) return null;
    const tx = db.transaction([ENTRIES, BODIES]);
 diff --git a/packages/web/src/lib/device.ts b/packages/web/src/lib/device.ts
-index 5896f715f..28abbd410 100644
+index 5896f715..28abbd41 100644
 --- a/packages/web/src/lib/device.ts
 +++ b/packages/web/src/lib/device.ts
 @@ -14,7 +14,13 @@ export function tvLayout(): boolean {
@@ -2215,7 +2177,7 @@ index 5896f715f..28abbd410 100644
    return laidOut;
  }
 diff --git a/packages/web/src/lib/downloads/index.ts b/packages/web/src/lib/downloads/index.ts
-index 025e86608..e2136c671 100644
+index 9a424b7e..6c3534e7 100644
 --- a/packages/web/src/lib/downloads/index.ts
 +++ b/packages/web/src/lib/downloads/index.ts
 @@ -1,7 +1,11 @@
@@ -2231,7 +2193,7 @@ index 025e86608..e2136c671 100644
  import { currentHost } from '@/lib/hosts';
  import { playableSources } from '@/lib/playback/sources';
  import { closePlayback, playbackNow, titleOf } from '@/lib/playback/session';
-@@ -31,6 +35,32 @@ import {
+@@ -30,6 +34,32 @@ import {
  } from './store';
  import type { Download, DownloadsHost, HostEvent } from './types';
  
@@ -2264,7 +2226,7 @@ index 025e86608..e2136c671 100644
  export type { Download, DownloadState, DownloadsHost } from './types';
  export { useDownloadFolder, useDownloadList, useDownloadSpeeds } from './store';
  
-@@ -355,6 +385,17 @@ function onHostEvent(event: HostEvent, readded: Set<string>, paused: boolean) {
+@@ -353,6 +383,17 @@ function onHostEvent(event: HostEvent, readded: Set<string>, paused: boolean) {
      setProgress(event.id, event.bytes, event.total ?? undefined, event.speed);
      return;
    }
@@ -2282,7 +2244,7 @@ index 025e86608..e2136c671 100644
    setFolder(event.folder);
    const reported = new Map(event.jobs.map((j) => [j.id, j]));
    const changes: { id: string; patch: Partial<Download> }[] = [];
-@@ -371,10 +412,12 @@ function onHostEvent(event: HostEvent, readded: Set<string>, paused: boolean) {
+@@ -369,10 +410,12 @@ function onHostEvent(event: HostEvent, readded: Set<string>, paused: boolean) {
          total: job.total ?? undefined,
          error: job.error ?? undefined,
          local,
@@ -2295,7 +2257,7 @@ index 025e86608..e2136c671 100644
          local?.video !== d.local?.video ||
          (patch.state !== 'downloading' && patch.bytes !== d.bytes)
        )
-@@ -445,6 +488,7 @@ export function useDownloadRunner(paused: boolean): void {
+@@ -443,6 +486,7 @@ export function useDownloadRunner(paused: boolean): void {
    }, [paused, ready, host]);
  
    const resolve = useLatest(async (download: Download) => {
@@ -2303,7 +2265,7 @@ index 025e86608..e2136c671 100644
      try {
        const info = await requestPlaybackInfo(
          client,
-@@ -479,6 +523,12 @@ export function useDownloadRunner(paused: boolean): void {
+@@ -478,6 +522,12 @@ export function useDownloadRunner(paused: boolean): void {
          );
          return;
        }
@@ -2317,7 +2279,7 @@ index 025e86608..e2136c671 100644
          {
            id: download.id,
 diff --git a/packages/web/src/lib/downloads/types.ts b/packages/web/src/lib/downloads/types.ts
-index 7480bdfc8..323b571ca 100644
+index 7480bdfc..323b571c 100644
 --- a/packages/web/src/lib/downloads/types.ts
 +++ b/packages/web/src/lib/downloads/types.ts
 @@ -60,6 +60,8 @@ export interface Download {
@@ -2349,7 +2311,7 @@ index 7480bdfc8..323b571ca 100644
  /** An app that fetches files for the page and keeps them on the device. */
  export interface DownloadsHost {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index b913d521e..3455b1f46 100644
+index b913d521..3455b1f4 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
 @@ -219,7 +219,12 @@ export interface Host {
@@ -2367,7 +2329,7 @@ index b913d521e..3455b1f46 100644
    levels?: {
      read(): Promise<{ volume: number; brightness: number }>;
 diff --git a/packages/web/src/lib/hosts/shell/bridge.ts b/packages/web/src/lib/hosts/shell/bridge.ts
-index c2fa039ae..3c958a952 100644
+index c2fa039a..3c958a95 100644
 --- a/packages/web/src/lib/hosts/shell/bridge.ts
 +++ b/packages/web/src/lib/hosts/shell/bridge.ts
 @@ -56,6 +56,8 @@ export type ShellMessage =
@@ -2401,7 +2363,7 @@ index c2fa039ae..3c958a952 100644
    | { type: 'stream-files'; id: string; files: FileChoice[] }
    | { type: 'stream-problem'; id: string; problem: string }
 diff --git a/packages/web/src/lib/hosts/shell/downloads.ts b/packages/web/src/lib/hosts/shell/downloads.ts
-index 77ab325a8..1dc4818c7 100644
+index 77ab325a..1dc4818c 100644
 --- a/packages/web/src/lib/hosts/shell/downloads.ts
 +++ b/packages/web/src/lib/hosts/shell/downloads.ts
 @@ -29,5 +29,7 @@ export const shellDownloads: DownloadsHost = {
@@ -2413,7 +2375,7 @@ index 77ab325a8..1dc4818c7 100644
      }) ?? (() => {}),
  };
 diff --git a/packages/web/src/lib/hosts/shell/index.ts b/packages/web/src/lib/hosts/shell/index.ts
-index 3720226a6..992c34312 100644
+index 3720226a..992c3431 100644
 --- a/packages/web/src/lib/hosts/shell/index.ts
 +++ b/packages/web/src/lib/hosts/shell/index.ts
 @@ -12,6 +12,7 @@ import {
@@ -2450,7 +2412,7 @@ index 3720226a6..992c34312 100644
      case 'webos':
 diff --git a/packages/web/src/lib/hosts/shell/ios.ts b/packages/web/src/lib/hosts/shell/ios.ts
 new file mode 100644
-index 000000000..58494cf8d
+index 00000000..58494cf8
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/ios.ts
 @@ -0,0 +1,124 @@
@@ -2579,7 +2541,7 @@ index 000000000..58494cf8d
 +  },
 +});
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index 2c6f45580..533f53ba8 100644
+index 2c6f4558..533f53ba 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
 @@ -15,7 +15,7 @@ import {
@@ -2720,7 +2682,7 @@ index 2c6f45580..533f53ba8 100644
      tunneling: video.tunneling.read(),
      gpuSubtitles: video.gpuSubtitles.read(),
 diff --git a/packages/web/src/lib/party/playback.ts b/packages/web/src/lib/party/playback.ts
-index a44eb5108..6cfe8d108 100644
+index a44eb510..6cfe8d10 100644
 --- a/packages/web/src/lib/party/playback.ts
 +++ b/packages/web/src/lib/party/playback.ts
 @@ -1,6 +1,7 @@
@@ -2771,7 +2733,7 @@ index a44eb5108..6cfe8d108 100644
        this.seekStartedAt = null;
      }
 diff --git a/packages/web/src/lib/playback/brightness.ts b/packages/web/src/lib/playback/brightness.ts
-index 9771af28b..f25ed5dfd 100644
+index 9771af28..f25ed5df 100644
 --- a/packages/web/src/lib/playback/brightness.ts
 +++ b/packages/web/src/lib/playback/brightness.ts
 @@ -1,18 +1,38 @@
@@ -2814,7 +2776,7 @@ index 9771af28b..f25ed5dfd 100644
      const levels = currentHost().levels;
      if (full) levels?.set('brightness', held);
 diff --git a/packages/web/src/lib/playback/controller.ts b/packages/web/src/lib/playback/controller.ts
-index 342469833..a0ac1cec1 100644
+index 3292d5fc..68f12ee5 100644
 --- a/packages/web/src/lib/playback/controller.ts
 +++ b/packages/web/src/lib/playback/controller.ts
 @@ -7,7 +7,7 @@ import type { SubtitleStyle, VideoFit } from '@/lib/settings';
@@ -2826,7 +2788,7 @@ index 342469833..a0ac1cec1 100644
  import type { Open, ThumbnailFeed } from './thumbnails';
  import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
  import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
-@@ -56,6 +56,16 @@ export interface PlayerState {
+@@ -55,6 +55,16 @@ export interface PlayerState {
    stream?: { playSessionId: string | null; liveStreamId?: string };
    /** In the engine's own picture-in-picture window, not on the page. */
    pictureInPicture?: boolean;
@@ -2844,7 +2806,7 @@ index 342469833..a0ac1cec1 100644
  
  /**
 diff --git a/packages/web/src/lib/playback/engine.ts b/packages/web/src/lib/playback/engine.ts
-index 29010aa14..b886cead7 100644
+index 29010aa1..b886cead 100644
 --- a/packages/web/src/lib/playback/engine.ts
 +++ b/packages/web/src/lib/playback/engine.ts
 @@ -88,6 +88,8 @@ export type EngineState = Partial<
@@ -2866,10 +2828,10 @@ index 29010aa14..b886cead7 100644
    skipAhead?(skips: PlannedSkip[]): void;
    setStyle?(style: EngineStyle): void;
 diff --git a/packages/web/src/lib/playback/player-choice.ts b/packages/web/src/lib/playback/player-choice.ts
-index 778fda834..12c981011 100644
+index ad09e931..d213ee84 100644
 --- a/packages/web/src/lib/playback/player-choice.ts
 +++ b/packages/web/src/lib/playback/player-choice.ts
-@@ -67,8 +67,10 @@ export const LINK_PLAYERS: readonly {
+@@ -80,8 +80,10 @@ export const LINK_PLAYERS: readonly {
      id: 'infuse',
      // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
      name: 'Infuse',
@@ -2881,7 +2843,7 @@ index 778fda834..12c981011 100644
      platforms: ['ios', 'macos'],
    },
    {
-@@ -79,6 +81,25 @@ export const LINK_PLAYERS: readonly {
+@@ -92,6 +94,25 @@ export const LINK_PLAYERS: readonly {
        'outplayer://x-callback-url/play?url={encodedUrl}&position={position}&subtitle={subtitles}&x-cancel={returnUrl}&x-success={returnUrl}',
      platforms: ['ios'],
    },
@@ -2907,21 +2869,8 @@ index 778fda834..12c981011 100644
    {
      id: 'iina',
      name: 'IINA',
-@@ -238,7 +259,11 @@ function fillParam(
-       )
-       .join('');
-   });
--  return values.length ? filled : filled.replace(/^([^?]*)&/, '$1?');
-+  // The first parameter gone, the one after it starts the query: the first `&`, where no `?` comes
-+  // before it. Matching up to any `&` caught the last one instead, which mangled a link that starts
-+  // with a parameter left empty (`x-success={returnUrl}` where there's no link back, as in the iOS
-+  // app): `play&url=…?filename=…?position=0`.
-+  return values.length ? filled : filled.replace(/^([^?&]*)&/, '$1?');
- }
- 
- /**
 diff --git a/packages/web/src/lib/playback/thumbnails.ts b/packages/web/src/lib/playback/thumbnails.ts
-index 7327aaad9..27aa262fa 100644
+index 938b52a8..99b84256 100644
 --- a/packages/web/src/lib/playback/thumbnails.ts
 +++ b/packages/web/src/lib/playback/thumbnails.ts
 @@ -1,6 +1,23 @@
@@ -2958,7 +2907,7 @@ index 7327aaad9..27aa262fa 100644
        addresses.push(address);
        kept = new Map(kept).set(ms, { ...thumbnail, src: address.src });
 diff --git a/packages/web/src/lib/playback/upscaling.ts b/packages/web/src/lib/playback/upscaling.ts
-index 8ae6a20c0..4d39259e9 100644
+index 8ae6a20c..4d39259e 100644
 --- a/packages/web/src/lib/playback/upscaling.ts
 +++ b/packages/web/src/lib/playback/upscaling.ts
 @@ -1,5 +1,6 @@
@@ -2992,10 +2941,10 @@ index 8ae6a20c0..4d39259e9 100644
  export function pickUpscaling(on: boolean): void {
    picked = on;
 diff --git a/packages/web/src/lib/playback/use-player.ts b/packages/web/src/lib/playback/use-player.ts
-index a348cbb9d..a7ab8f90b 100644
+index fa669b5f..a8ef32f1 100644
 --- a/packages/web/src/lib/playback/use-player.ts
 +++ b/packages/web/src/lib/playback/use-player.ts
-@@ -510,11 +510,13 @@ export function usePlayer(
+@@ -530,11 +530,13 @@ export function usePlayer(
    React.useEffect(() => {
      const read = engine.thumbnails;
      // A live stream has no seek bar, and opening it again can take the
@@ -3011,7 +2960,7 @@ index a348cbb9d..a7ab8f90b 100644
        opts.thumbnails === false
      )
        return;
-@@ -634,6 +636,14 @@ export function usePlayer(
+@@ -665,6 +667,14 @@ export function usePlayer(
      sound: engine.sound,
      fit: engine.fits,
      retry,
@@ -3028,7 +2977,7 @@ index a348cbb9d..a7ab8f90b 100644
    };
  }
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 2766cd2cc..59627491d 100644
+index 2766cd2c..59627491 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -280,6 +280,14 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
@@ -3153,7 +3102,7 @@ index 2766cd2cc..59627491d 100644
        'aiostreams-android-pip',
      ]),
 diff --git a/packages/web/src/locales/ar.po b/packages/web/src/locales/ar.po
-index edeb79ed3..1e9344136 100644
+index edeb79ed..1e934413 100644
 --- a/packages/web/src/locales/ar.po
 +++ b/packages/web/src/locales/ar.po
 @@ -6561,3 +6561,147 @@ msgstr "سجل مشاهدتك وإجمالياتها."
@@ -3305,7 +3254,7 @@ index edeb79ed3..1e9344136 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "يرفع دقة القنوات المباشرة التي تقل عن 1080p، بدءًا من iOS 26: قنوات SD بتقنية الدقة الفائقة في الجهاز، و720p بتقنية Lanczos. القناة المرفوعة الدقة تشغّل Dolby Digital Plus Atmos دون قنوات الارتفاع، وقد تُعرض ثوانيها الأولى قبل أن يبدأ رفع الدقة. تبقى قنوات HDR كما هي. يسري من القناة التالية التي تنتقل إليها. وتتبعه برامج الإعادة أيضًا."
 diff --git a/packages/web/src/locales/ca.po b/packages/web/src/locales/ca.po
-index 6a7db7657..dabfefbee 100644
+index 6a7db765..dabfefbe 100644
 --- a/packages/web/src/locales/ca.po
 +++ b/packages/web/src/locales/ca.po
 @@ -6466,3 +6466,19 @@ msgstr "El teu historial de visualitzacions i totals."
@@ -3329,7 +3278,7 @@ index 6a7db7657..dabfefbee 100644
 +msgid "Disk"
 +msgstr "Disc"
 diff --git a/packages/web/src/locales/de.po b/packages/web/src/locales/de.po
-index 690379448..c8798c90a 100644
+index 69037944..c8798c90 100644
 --- a/packages/web/src/locales/de.po
 +++ b/packages/web/src/locales/de.po
 @@ -6544,3 +6544,147 @@ msgstr "Dein Wiedergabeverlauf und deine Gesamtstatistiken."
@@ -3481,7 +3430,7 @@ index 690379448..c8798c90a 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Skaliert Live-Sender unter 1080p hoch, ab iOS 26: SD-Sender mit der Super-Resolution des Geräts, 720p mit Lanczos. Ein hochskalierter Sender spielt Dolby Digital Plus Atmos ohne Höhenkanäle, und seine ersten Sekunden können vor dem Hochskalieren laufen. HDR-Sender bleiben, wie sie sind. Gilt ab dem nächsten Sender, den du einschaltest. Catch-up-Sendungen folgen der Einstellung ebenfalls."
 diff --git a/packages/web/src/locales/el.po b/packages/web/src/locales/el.po
-index 929d579fd..affaba5ee 100644
+index 929d579f..affaba5e 100644
 --- a/packages/web/src/locales/el.po
 +++ b/packages/web/src/locales/el.po
 @@ -6471,3 +6471,147 @@ msgstr "Το ιστορικό παρακολούθησης και τα συνο
@@ -3633,10 +3582,10 @@ index 929d579fd..affaba5ee 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Αναβαθμίζει την ανάλυση ζωντανών καναλιών κάτω από 1080p, από το iOS 26: κανάλια SD με την υπερανάλυση της συσκευής, 720p με Lanczos. Ένα αναβαθμισμένο κανάλι παίζει Dolby Digital Plus Atmos χωρίς τα κανάλια ύψους, και τα πρώτα του δευτερόλεπτα μπορεί να παίξουν πριν ξεκινήσει η αναβάθμιση. Τα κανάλια HDR μένουν ως έχουν. Ισχύει από το επόμενο κανάλι που θα επιλέξετε. Τα προγράμματα catch-up το ακολουθούν επίσης."
 diff --git a/packages/web/src/locales/en-GB.po b/packages/web/src/locales/en-GB.po
-index 7766f090c..c7f032a51 100644
+index 85a0c130..53c1b8fc 100644
 --- a/packages/web/src/locales/en-GB.po
 +++ b/packages/web/src/locales/en-GB.po
-@@ -6716,3 +6716,147 @@ msgstr "Your watch history and totals."
+@@ -6781,3 +6781,147 @@ msgstr "Your watch history and totals."
  #: src/lib/playback/links.ts
  msgid "YouTube video"
  msgstr "YouTube video"
@@ -3785,7 +3734,7 @@ index 7766f090c..c7f032a51 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 diff --git a/packages/web/src/locales/en.po b/packages/web/src/locales/en.po
-index 0141e684f..ccd913d51 100644
+index 0141e684..ccd913d5 100644
 --- a/packages/web/src/locales/en.po
 +++ b/packages/web/src/locales/en.po
 @@ -6534,3 +6534,19 @@ msgstr "Your watch history and totals."
@@ -3809,7 +3758,7 @@ index 0141e684f..ccd913d51 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/es.po b/packages/web/src/locales/es.po
-index 3a58e18c2..3db264fe7 100644
+index 3a58e18c..3db264fe 100644
 --- a/packages/web/src/locales/es.po
 +++ b/packages/web/src/locales/es.po
 @@ -6565,3 +6565,147 @@ msgstr "Tu historial de visualizaciones y totales."
@@ -3961,7 +3910,7 @@ index 3a58e18c2..3db264fe7 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Escala los canales en directo por debajo de 1080p, desde iOS 26: los canales SD con la superresolución del dispositivo, el 720p con Lanczos. Un canal escalado reproduce Dolby Digital Plus Atmos sin sus canales de altura, y sus primeros segundos pueden reproducirse antes de que empiece el escalado. Los canales HDR se quedan como están. Se aplica desde el siguiente canal que sintonices. Los programas de catch-up también lo siguen."
 diff --git a/packages/web/src/locales/fi.po b/packages/web/src/locales/fi.po
-index 60bf4036b..59a27d58b 100644
+index 60bf4036..59a27d58 100644
 --- a/packages/web/src/locales/fi.po
 +++ b/packages/web/src/locales/fi.po
 @@ -6465,3 +6465,19 @@ msgstr ""
@@ -3985,7 +3934,7 @@ index 60bf4036b..59a27d58b 100644
 +msgid "Disk"
 +msgstr "Levy"
 diff --git a/packages/web/src/locales/fr.po b/packages/web/src/locales/fr.po
-index c7ea34edf..e5fda10a2 100644
+index c7ea34ed..e5fda10a 100644
 --- a/packages/web/src/locales/fr.po
 +++ b/packages/web/src/locales/fr.po
 @@ -6617,3 +6617,147 @@ msgstr "Votre historique de visionnage et totaux."
@@ -4137,7 +4086,7 @@ index c7ea34edf..e5fda10a2 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Met à l'échelle les chaînes en direct en dessous de 1080p, à partir d'iOS 26 : les chaînes SD avec la super-résolution de l'appareil, le 720p avec Lanczos. Une chaîne mise à l'échelle lit le Dolby Digital Plus Atmos sans ses canaux de hauteur, et ses premières secondes peuvent passer avant que la mise à l'échelle commence. Les chaînes HDR restent telles quelles. Prend effet à partir de la prochaine chaîne regardée. Les programmes en replay le suivent aussi."
 diff --git a/packages/web/src/locales/he.po b/packages/web/src/locales/he.po
-index 8791a2144..07b84eca0 100644
+index 8791a214..07b84eca 100644
 --- a/packages/web/src/locales/he.po
 +++ b/packages/web/src/locales/he.po
 @@ -6465,3 +6465,19 @@ msgstr "היסטוריית הצפייה והסיכומים שלך."
@@ -4161,7 +4110,7 @@ index 8791a2144..07b84eca0 100644
 +msgid "Disk"
 +msgstr "דיסק"
 diff --git a/packages/web/src/locales/id.po b/packages/web/src/locales/id.po
-index 7c42d9415..7b9a04849 100644
+index 7c42d941..7b9a0484 100644
 --- a/packages/web/src/locales/id.po
 +++ b/packages/web/src/locales/id.po
 @@ -6584,3 +6584,147 @@ msgstr "Riwayat tontonan dan total aktivitas menonton Anda."
@@ -4313,7 +4262,7 @@ index 7c42d9415..7b9a04849 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Meningkatkan resolusi saluran langsung di bawah 1080p, mulai iOS 26: saluran SD dengan resolusi super perangkat, 720p dengan Lanczos. Saluran yang ditingkatkan memutar Dolby Digital Plus Atmos tanpa kanal ketinggian, dan beberapa detik pertamanya bisa diputar sebelum peningkatan dimulai. Saluran HDR tetap seperti apa adanya. Berlaku mulai saluran berikutnya yang Anda pilih. Program tayangan ulang juga mengikutinya."
 diff --git a/packages/web/src/locales/it.po b/packages/web/src/locales/it.po
-index 429e63d06..c6514499f 100644
+index 429e63d0..c6514499 100644
 --- a/packages/web/src/locales/it.po
 +++ b/packages/web/src/locales/it.po
 @@ -6465,3 +6465,147 @@ msgstr "Cronologia di visione e totali."
@@ -4465,7 +4414,7 @@ index 429e63d06..c6514499f 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta la risoluzione dei canali in diretta sotto i 1080p, da iOS 26: i canali SD con la super risoluzione del dispositivo, il 720p con Lanczos. Un canale aumentato riproduce il Dolby Digital Plus Atmos senza i canali di altezza, e i primi secondi possono passare prima che inizi l'aumento. I canali HDR restano come sono. Vale dal prossimo canale sintonizzato. Anche i programmi in catch-up lo seguono."
 diff --git a/packages/web/src/locales/ms.po b/packages/web/src/locales/ms.po
-index 92ba8c38f..6ca91160f 100644
+index 92ba8c38..6ca91160 100644
 --- a/packages/web/src/locales/ms.po
 +++ b/packages/web/src/locales/ms.po
 @@ -6465,3 +6465,147 @@ msgstr "Sejarah tontonan dan jumlah anda."
@@ -4617,7 +4566,7 @@ index 92ba8c38f..6ca91160f 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Meningkatkan resolusi saluran langsung di bawah 1080p, mulai iOS 26: saluran SD dengan resolusi super peranti, 720p dengan Lanczos. Saluran yang ditingkatkan memainkan Dolby Digital Plus Atmos tanpa saluran ketinggian, dan beberapa saat pertamanya mungkin dimainkan sebelum peningkatan bermula. Saluran HDR kekal seperti asal. Berkuat kuasa mulai saluran seterusnya yang anda pilih. Rancangan tonton semula juga mengikutinya."
 diff --git a/packages/web/src/locales/nb.po b/packages/web/src/locales/nb.po
-index d3526d5ca..bc1c24b95 100644
+index d3526d5c..bc1c24b9 100644
 --- a/packages/web/src/locales/nb.po
 +++ b/packages/web/src/locales/nb.po
 @@ -6535,3 +6535,19 @@ msgstr "Seerhistorikken og totalene dine."
@@ -4641,7 +4590,7 @@ index d3526d5ca..bc1c24b95 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/nl.po b/packages/web/src/locales/nl.po
-index 429f7cdb9..e1af45176 100644
+index 429f7cdb..e1af4517 100644
 --- a/packages/web/src/locales/nl.po
 +++ b/packages/web/src/locales/nl.po
 @@ -6472,3 +6472,19 @@ msgstr ""
@@ -4665,7 +4614,7 @@ index 429f7cdb9..e1af45176 100644
 +msgid "Disk"
 +msgstr "Schijf"
 diff --git a/packages/web/src/locales/pl.po b/packages/web/src/locales/pl.po
-index 6168c2d0b..b0627517e 100644
+index 6168c2d0..b0627517 100644
 --- a/packages/web/src/locales/pl.po
 +++ b/packages/web/src/locales/pl.po
 @@ -6471,3 +6471,147 @@ msgstr "Twoja historia oglądania i podsumowania."
@@ -4817,7 +4766,7 @@ index 6168c2d0b..b0627517e 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Skaluje w górę kanały na żywo poniżej 1080p, od iOS 26: kanały SD za pomocą superrozdzielczości urządzenia, 720p za pomocą Lanczos. Skalowany kanał odtwarza Dolby Digital Plus Atmos bez kanałów wysokości, a jego pierwsze sekundy mogą się odtworzyć, zanim zacznie się skalowanie. Kanały HDR pozostają bez zmian. Obowiązuje od następnego włączonego kanału. Programy catch-up też za nim podążają."
 diff --git a/packages/web/src/locales/pt-BR.po b/packages/web/src/locales/pt-BR.po
-index 1749c94c6..7acc925e9 100644
+index 1749c94c..7acc925e 100644
 --- a/packages/web/src/locales/pt-BR.po
 +++ b/packages/web/src/locales/pt-BR.po
 @@ -6465,3 +6465,147 @@ msgstr "Seu histórico de exibição e totais."
@@ -4969,7 +4918,7 @@ index 1749c94c6..7acc925e9 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta a resolução de canais ao vivo abaixo de 1080p, a partir do iOS 26: canais SD com a super-resolução do dispositivo, 720p com Lanczos. Um canal aumentado reproduz Dolby Digital Plus Atmos sem os canais de altura, e os primeiros segundos podem tocar antes de o aumento começar. Canais HDR ficam como estão. Vale a partir do próximo canal que você sintonizar. Programas de catch-up também seguem a configuração."
 diff --git a/packages/web/src/locales/pt.po b/packages/web/src/locales/pt.po
-index 0555b3cfe..9582f1ed3 100644
+index 0555b3cf..9582f1ed 100644
 --- a/packages/web/src/locales/pt.po
 +++ b/packages/web/src/locales/pt.po
 @@ -6603,3 +6603,147 @@ msgstr "O seu histórico e totais."
@@ -5121,7 +5070,7 @@ index 0555b3cfe..9582f1ed3 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Aumenta a resolução de canais em direto abaixo de 1080p, a partir do iOS 26: canais SD com a super-resolução do dispositivo, 720p com Lanczos. Um canal aumentado reproduz Dolby Digital Plus Atmos sem os canais de altura, e os primeiros segundos podem passar antes de o aumento começar. Canais HDR ficam como estão. Aplica-se a partir do próximo canal que sintonizar. Os programas de catch-up também o seguem."
 diff --git a/packages/web/src/locales/ro.po b/packages/web/src/locales/ro.po
-index ae52c2496..7b33f38e8 100644
+index ae52c249..7b33f38e 100644
 --- a/packages/web/src/locales/ro.po
 +++ b/packages/web/src/locales/ro.po
 @@ -6561,3 +6561,147 @@ msgstr "Istoricul tău de vizionare și totalurile."
@@ -5273,7 +5222,7 @@ index ae52c2496..7b33f38e8 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "Mărește rezoluția canalelor live sub 1080p, începând cu iOS 26: canalele SD cu super-rezoluția dispozitivului, 720p cu Lanczos. Un canal mărit redă Dolby Digital Plus Atmos fără canalele de înălțime, iar primele secunde pot rula înainte să înceapă mărirea. Canalele HDR rămân cum sunt. Se aplică de la următorul canal pe care îl alegi. Și emisiunile catch-up o urmează."
 diff --git a/packages/web/src/locales/ru.po b/packages/web/src/locales/ru.po
-index ce4e2c7ed..e3bc26503 100644
+index ce4e2c7e..e3bc2650 100644
 --- a/packages/web/src/locales/ru.po
 +++ b/packages/web/src/locales/ru.po
 @@ -6470,3 +6470,19 @@ msgstr ""
@@ -5297,7 +5246,7 @@ index ce4e2c7ed..e3bc26503 100644
 +msgid "Disk"
 +msgstr "Диск"
 diff --git a/packages/web/src/locales/sl.po b/packages/web/src/locales/sl.po
-index a0d3f822e..ad83f0ecf 100644
+index a0d3f822..ad83f0ec 100644
 --- a/packages/web/src/locales/sl.po
 +++ b/packages/web/src/locales/sl.po
 @@ -6464,3 +6464,19 @@ msgstr ""
@@ -5321,7 +5270,7 @@ index a0d3f822e..ad83f0ecf 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/sv.po b/packages/web/src/locales/sv.po
-index fa2db958e..541187638 100644
+index fa2db958..54118763 100644
 --- a/packages/web/src/locales/sv.po
 +++ b/packages/web/src/locales/sv.po
 @@ -6465,3 +6465,19 @@ msgstr "Din visningshistorik och statistik."
@@ -5345,7 +5294,7 @@ index fa2db958e..541187638 100644
 +msgid "Disk"
 +msgstr "Disk"
 diff --git a/packages/web/src/locales/tr.po b/packages/web/src/locales/tr.po
-index a2c432e85..7db9e368c 100644
+index a2c432e8..7db9e368 100644
 --- a/packages/web/src/locales/tr.po
 +++ b/packages/web/src/locales/tr.po
 @@ -6613,3 +6613,147 @@ msgstr "İzleme geçmişin ve toplamların."
@@ -5497,7 +5446,7 @@ index a2c432e85..7db9e368c 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "1080p'nin altındaki canlı kanalları iOS 26'dan itibaren ölçekler: SD kanalları cihazın süper çözünürlüğüyle, 720p'yi Lanczos ile. Ölçeklenen bir kanal Dolby Digital Plus Atmos'u yükseklik kanalları olmadan oynatır ve ilk saniyeleri ölçekleme başlamadan oynayabilir. HDR kanallar olduğu gibi kalır. Açtığınız bir sonraki kanaldan itibaren geçerli olur. Catch-up programları da bu ayarı izler."
 diff --git a/packages/web/src/locales/vi.po b/packages/web/src/locales/vi.po
-index 59c31b3cf..0d2ae19c9 100644
+index 59c31b3c..0d2ae19c 100644
 --- a/packages/web/src/locales/vi.po
 +++ b/packages/web/src/locales/vi.po
 @@ -6499,3 +6499,19 @@ msgstr ""
@@ -5521,7 +5470,7 @@ index 59c31b3cf..0d2ae19c9 100644
 +msgid "Disk"
 +msgstr "Ổ đĩa"
 diff --git a/packages/web/src/locales/zh-Hans.po b/packages/web/src/locales/zh-Hans.po
-index 3348bf954..5b59903dd 100644
+index 3348bf95..5b59903d 100644
 --- a/packages/web/src/locales/zh-Hans.po
 +++ b/packages/web/src/locales/zh-Hans.po
 @@ -6622,3 +6622,147 @@ msgstr "你的观看历史和统计数据。"
@@ -5673,10 +5622,10 @@ index 3348bf954..5b59903dd 100644
 +msgid "Upscales live channels below 1080p, from iOS 26: SD channels with the device's super resolution, 720p with Lanczos. An upscaled channel plays Dolby Digital Plus Atmos without its heights, and its first seconds can play before the upscaling starts. HDR channels stay as they are. Takes effect from the next channel you tune to. Catch-up programmes follow it too."
 +msgstr "从 iOS 26 起，提升 1080p 以下直播频道的画质：SD 频道使用设备的超分辨率，720p 使用 Lanczos。提升画质的频道播放 Dolby Digital Plus Atmos 时不含高度声道，开头几秒可能在提升开始前播放。HDR 频道保持原样。从你切换到的下一个频道开始生效。回看节目也遵循此设置。"
 diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
-index 6786a1a6d..a947913b6 100644
+index 00fbc2e4..ea2302cc 100644
 --- a/packages/web/src/styles.css
 +++ b/packages/web/src/styles.css
-@@ -506,6 +506,140 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
+@@ -507,6 +507,140 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
      inset -12px -12px 24px -16px rgb(0 0 0 / 0.32),
      0 12px 32px -12px rgb(0 0 0 / 0.6);
  }
@@ -5697,9 +5646,9 @@ index 6786a1a6d..a947913b6 100644
 +    .UI-Tooltip__root,
 +    .UI-Modal__content,
 +    .UI-Drawer__content,
-+    [data-ui='settings-card-body'],
-+    [data-ui='settings-tab-group'],
-+    [data-ui='pill-tabs']
++    .over-art[data-ui='settings-card-body'],
++    .over-art[data-ui='settings-tab-group'],
++    .over-art[data-ui='pill-tabs']
 +  ) {
 +  background-color: rgb(255 255 255 / 0.02);
 +  background-image:
@@ -5814,6 +5763,6 @@ index 6786a1a6d..a947913b6 100644
 +      max(1rem, env(safe-area-inset-left));
 +  }
 +}
- /* Fields sit recessed in the glass rather than being glass themselves. */
- html[data-art-wash][data-art-glass]:not(.playing) .UI-Input__root {
-   --paper: rgb(0 0 0 / 0.25);
+ /* Over the art wash, the page's colour shows through its controls. */
+ html[data-art-wash]:not(.playing) .over-art[data-ui='pill-tabs'] {
+   background-color: rgb(0 0 0 / 0.28);

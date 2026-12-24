@@ -1,10 +1,10 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 19795bf..38b6513 100644
+index 231c1d08..1b382ec9 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
-@@ -24,6 +24,9 @@ const CHUNK_PX = 600;
- /** Room kept between the active programme and the edges as keys move it. */
- const EDGE_PX = 80;
+@@ -29,6 +29,9 @@ const EDGE_PX = 80;
+ const NOW_HALF_WIDTH = 26;
+ const MARK_WIDTH = 44;
  
 +/** The row of the screen, from 0, the focus keeps to as the rows slide by (AIOStreamsTVOS). */
 +const FOCUS_ROW = 1;
@@ -12,7 +12,7 @@ index 19795bf..38b6513 100644
  /** The rows wholly in sight below the ruler; at least one. */
  const rowsShown = (height: number) =>
    Math.max(1, Math.floor((height - RULER) / ROW));
-@@ -263,26 +266,24 @@ export function Guide({
+@@ -236,26 +239,24 @@ export function Guide({
  
    /*
     * Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
