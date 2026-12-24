@@ -75,23 +75,32 @@ final class SearchKeyboardTests: XCTestCase {
         scenario += "-playlists"
         let grid = keyboard == "grid"
         let toResults: XCUIRemote.Button = grid ? .right : .down
-        // A recent search, which leads to its results.
-        press(toResults, "to-pills", grid ? 6 : 1, wait: 0.8)
-        press(.select, "recent-search", wait: 4)
+        if grid {
+            // The first letter on keys just built again for the grid.
+            press(.down, "to-letters", 2)
+            press(.select, "type-first", wait: 4)
+            press(toResults, "to-results", 6, wait: 0.8)
+            press(.down, "to-row", wait: 1.2)
+        } else {
+            // A recent search, which leads to its results.
+            press(toResults, "to-pills", wait: 0.8)
+            press(.select, "recent-search", wait: 4)
+        }
         openMenu()
         // Play, Play right away, Add to playlist: with none yet, on the name of a new one.
         press(.down, "menu-down", 2)
         press(.select, "add-to-playlist", wait: 2)
         press(.select, "name-keyboard", wait: 0.5)
-        shot("name-keyboard-soon")
         sleep(2)
         shot("name-keyboard-later")
+        press(.menu, "name-keyboard-closed", wait: 2)
+        press(.select, "name-keyboard-again", wait: 2)
         press(.right, "name-along")
         press(.select, "name-type", 2)
-        press(.menu, "name-keyboard-closed", wait: 2)
-        press(.right, "right-to-create", wait: 1)
-        press(.select, "create", wait: 2)
-        press(.select, "done", wait: 2)
+        // Down to its Done key, which makes the playlist.
+        press(.down, "name-to-done", 8)
+        press(.select, "name-done", wait: 3)
+        press(.select, "added", wait: 3)
         press(.right, "results-still-move", wait: 1)
         // Back to the keys, and to Playlists.
         press(.menu, "back-to-keys", wait: 1.5)

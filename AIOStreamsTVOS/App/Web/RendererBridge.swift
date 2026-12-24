@@ -642,6 +642,15 @@ enum RendererBridge {
   function overKeys(el) {
     var r = el.getBoundingClientRect();
     if (!r.width || !r.height) return false;
+    // A see-through box the size of the screen only places what's in it, or shades what's behind (the account menu's).
+    if (r.left <= 0 && r.top <= 0 && r.right >= window.innerWidth && r.bottom >= window.innerHeight) {
+      var paint = getComputedStyle(el).backgroundColor;
+      if (!paint || paint === 'transparent' || /,\s*0\)$/.test(paint)) {
+        return Array.prototype.some.call(el.children, function (child) {
+          return overKeys(child);
+        });
+      }
+    }
     if (keysLayout !== 'grid') return r.top < keysBottom - scrolledBy();
     return keysSide === 'right' ? r.right > window.innerWidth - keysEdge : r.left < keysEdge;
   }
@@ -706,6 +715,8 @@ enum RendererBridge {
       if (!first) return void setTimeout(look, 100);
       window.scrollTo(0, 0);
       first.focus({ preventScroll: true, focusVisible: true });
+      // The search picked, in the keys' field.
+      postPlace({ picked: true, value: searchScreen.value || '' });
     })();
   }
   // "Clear all", which leaves nothing there to reach: back to the keys.

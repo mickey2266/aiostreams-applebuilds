@@ -603,7 +603,7 @@ final class MainViewController: UIViewController, PressWatcher {
             case "results", "tabs", "menu": searchToPage(covered: false, up: searchUp(message))
             case "sidebar", "cover": searchToPage(covered: true, up: searchUp(message))
             default:
-                if let value = message.text("value") { searchScreen?.setText(value) }
+                if let value = message.text("value") { setSearchText(value) }
                 searchToKeys()
             }
             #if DEBUG
@@ -611,6 +611,7 @@ final class MainViewController: UIViewController, PressWatcher {
             #endif
         case "tvos-search-scroll":
             // Not while the keys have the remote, as they're on their way back to the page's top, or there.
+            if let owner = searchOwner { searchOwner = (owner.covered, searchUp(message)) }
             if !searchKeysActive { searchScreen?.scrollKeys(up: searchUp(message)) }
         case "tvos-keyboard":
             showListKeyboard(message)
@@ -793,6 +794,12 @@ final class MainViewController: UIViewController, PressWatcher {
     private var searchGridAtRight = false
     /// How often the keys were built again on this visit, so tvOS going back and forth can't go on for ever.
     private var searchRebuilds = 0
+    /// What has the remote on the Search page, unless it's the keys: whether it lies over them, and how far up they are.
+    private var searchOwner: (covered: Bool, up: CGFloat)?
+    /// Goes up as the keys are asked for, built again or gone, so that a wait to build them again is given up.
+    private var searchTurn = 0
+    private var searchNextText = ""
+    private var searchFieldWatches: [NSObjectProtocol] = []
     /// Where tvOS had its keyboard before the last of those.
     private var searchReplaced: SearchScreen.Layout?
     /// The keys have the remote, rather than the page: false while its results or navigation have it.
@@ -1025,9 +1032,7 @@ final class MainViewController: UIViewController, PressWatcher {
         guard let page, page.started, presentedViewController == nil, searchScreen == nil || !searchKeysActive,
               let focused = UIFocusSystem.focusSystem(for: page.view)?.focusedItem as? UIView
         else { return false }
-        // The renderer's own full-screen keyboard types into a field in its view.
-        let typing = page.view.subviews.contains { $0 is UITextField && $0.isFirstResponder }
-        return !typing && focused.isDescendant(of: page.view)
+        return !pageTypes && focused.isDescendant(of: page.view)
     }
 
     private static func isArrow(_ press: UIPress) -> Bool {
@@ -1093,7 +1098,7 @@ final class MainViewController: UIViewController, PressWatcher {
         guard message.flag("open") == true else { return closeSearchScreen() }
         let place = SearchPlace(message)
         if let searchScreen {
-            if let value = message.text("value") { searchScreen.setText(value) }
+            if let value = message.text("value") { setSearchText(value) }
             // Where the page's content starts moved: tvOS lays its keyboard out once, so the keys are built again there.
             if searchKeysActive, place.moved(from: searchPlace) {
                 searchPlace = place
@@ -1103,9 +1108,13 @@ final class MainViewController: UIViewController, PressWatcher {
         }
         // A later check from the page, for keys that are open; with none, nothing.
         if message.flag("resend") == true { return }
+        // Only what the keys' field says, and they're being built again.
+        if message.flag("picked") == true { return setSearchText(message.text("value") ?? "") }
         searchPlace = place
         searchRebuilds = 0
         searchReplaced = nil
+        searchOwner = nil
+        searchTurn += 1
         // The one tvOS drew last time.
         searchGrid = KeyboardMemory.grid
         openSearchScreen(message, text: message.text("value") ?? "")
@@ -1119,16 +1128,62 @@ final class MainViewController: UIViewController, PressWatcher {
         return CGFloat(up / width) * view.bounds.width
     }
 
-    /// The keys again, in the space `searchFrame` now gives, with what was typed.
+    /// The page's term, for the keys' field, or for the next one with the keys being built again.
+    private func setSearchText(_ text: String) {
+        searchNextText = text
+        searchScreen?.setText(text)
+    }
+
+    /**
+     * The keys again, in the space `searchFrame` now gives, with what was typed, and the remote with whatever had it.
+     * A moment after the old ones went: built in the same turn, they were drawn and took focus but typed nothing.
+     */
     private func rebuildSearchScreen(replacing layout: SearchScreen.Layout? = nil) {
-        guard let searchScreen, let message = searchMessage else { return }
+        guard let searchScreen, searchMessage != nil else { return }
         searchRebuilds += 1
         searchReplaced = layout
-        let text = searchScreen.text
+        searchNextText = searchScreen.text
         let veiled = searchScreen.keysVeiled
         closeSearchScreen(keepEditing: true)
-        openSearchScreen(message, text: text)
-        if veiled { self.searchScreen?.veilKeys() }
+        searchTurn += 1
+        reopenSearchScreen(turn: searchTurn, veiled: veiled, after: 0.05)
+    }
+
+    private func reopenSearchScreen(turn: Int, veiled: Bool, after wait: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self, self.searchTurn == turn, self.searchScreen == nil, let message = self.searchMessage else { return }
+            // Something else is being typed.
+            guard self.presentedViewController == nil, !self.pageTypes else {
+                return self.reopenSearchScreen(turn: turn, veiled: veiled, after: 0.25)
+            }
+            self.openSearchScreen(message, text: self.searchNextText)
+            // Not seen until the page has the remote back (`searchLaidOut`), as what has it may lie over them.
+            if veiled || self.searchOwner != nil { self.searchScreen?.veilKeys() }
+        }
+    }
+
+    /// The renderer's own full-screen keyboard types into a field in its view.
+    private var pageTypes: Bool {
+        page?.view.subviews.contains { $0 is UITextField && $0.isFirstResponder } == true
+    }
+
+    /// Another field than the keys' starts or stops being typed in, over the Search page (`SearchScreen.stepAside`).
+    private func watchFields() {
+        guard searchFieldWatches.isEmpty else { return }
+        for name in [UITextField.textDidBeginEditingNotification, UITextField.textDidEndEditingNotification] {
+            let began = name == UITextField.textDidBeginEditingNotification
+            searchFieldWatches.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+                [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self, let screen = self.searchScreen, let field = note.object as? UITextField,
+                          !screen.owns(field), !String(describing: type(of: field)).contains("Search") else { return }
+                    if began { return screen.stepAside() }
+                    guard screen.isAside else { return }
+                    self.searchRebuilds = 0
+                    self.rebuildSearchScreen()
+                }
+            })
+        }
     }
 
     private func openSearchScreen(_ message: Message, text: String) {
@@ -1165,6 +1220,7 @@ final class MainViewController: UIViewController, PressWatcher {
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
         watchKeysFocus()
+        watchFields()
     }
 
     /// The moves between the keys, and those that found nowhere to go (`awaitEdge`, `keysBlocked`).
@@ -1193,6 +1249,7 @@ final class MainViewController: UIViewController, PressWatcher {
      * menu (`covered`), where they fade out of its way. The linear keys go where the page is scrolled to (`up`).
      */
     private func searchToPage(covered: Bool, up: CGFloat) {
+        searchOwner = (covered, up)
         guard let searchScreen else { return }
         searchScreen.setKeys(shown: !covered, up: up, animated: up == searchScreen.keysUp)
         guard searchKeysActive else { return }
@@ -1235,6 +1292,7 @@ final class MainViewController: UIViewController, PressWatcher {
 
     /// Back to the keys from the page.
     private func searchToKeys() {
+        searchOwner = nil
         guard let searchScreen else { return }
         // Before focus goes to them, as they may be off the screen; the page scrolls to its top alongside.
         searchScreen.setKeys(shown: true, up: 0)
@@ -1279,6 +1337,7 @@ final class MainViewController: UIViewController, PressWatcher {
             }
             focusKeys()
             callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(bounds.width))})")
+            remoteBack()
         case let .grid(keys):
             KeyboardMemory.grid = true
             guard searchGrid else {
@@ -1299,7 +1358,14 @@ final class MainViewController: UIViewController, PressWatcher {
             focusKeys()
             callTV("searchKeys({layout:'grid',side:'\(searchGridAtRight ? "right" : "left")',edge:\(Int(edge)),"
                 + "width:\(Int(bounds.width))})")
+            remoteBack()
         }
+    }
+
+    /// The keys were built again while the page had the remote: drawn now, which takes tvOS's focus, they give it back.
+    private func remoteBack() {
+        guard searchKeysActive, let owner = searchOwner else { return }
+        searchToPage(covered: owner.covered, up: owner.up)
     }
 
     /// The keys can't be fitted to the page: its own field until Search is left, which opens the renderer's keyboard on OK.
@@ -1310,10 +1376,15 @@ final class MainViewController: UIViewController, PressWatcher {
 
     /// The Search page went, or the page itself: the keys with it, and the remote back to the page.
     private func closeSearchScreen(keepEditing: Bool = false) {
+        if !keepEditing {
+            // Nor built again, should they be about to be.
+            searchTurn += 1
+            searchMessage = nil
+            searchOwner = nil
+        }
         guard let screen = searchScreen else { return }
         searchScreen = nil
         searchHold.holds = false
-        if !keepEditing { searchMessage = nil }
         searchKeysActive = true
         keysPlayPause?.invalidate()
         keysPlayPause = nil

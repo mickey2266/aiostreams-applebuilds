@@ -245,8 +245,27 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         placeKeys()
     }
 
+    /**
+     * Another field has tvOS's keyboard, of which there's one: a playlist's name typed in a dialog over the page. The
+     * views faded or moved for the keys are the ones it's drawn in, so they're put back, and left alone from here on.
+     * tvOS doesn't draw the search's keys again after, so the screen is then built again (`rebuildSearchScreen`).
+     */
+    private(set) var isAside = false
+
+    func stepAside() {
+        isAside = true
+        for each in placed {
+            each.alpha = 1
+            each.transform = .identity
+        }
+        placed.removeAll()
+        showLines()
+    }
+
+    func owns(_ field: UITextField) -> Bool { field.isDescendant(of: search.searchBar) }
+
     private func placeKeys() {
-        for host in keyboardHosts() where !placed.contains(where: { $0 === host }) { placed.append(host) }
+        for host in isAside ? [] : keyboardHosts() where !placed.contains(where: { $0 === host }) { placed.append(host) }
         placed.removeAll { $0.window == nil && $0.superview == nil }
         let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
         let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
@@ -300,8 +319,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         keysVeiled = false
         placeKeys()
         placed.removeAll()
-        for line in hiddenLines.allObjects { line.isHidden = false }
-        hiddenLines.removeAllObjects()
+        showLines()
         search.searchBar.resignFirstResponder()
         search.isActive = false
         container.view.endEditing(true)
@@ -345,7 +363,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
      */
     private func measure() {
         // Where they are while scrolled up isn't where they go.
-        guard keysUp == 0, let window = container.view.window else { return }
+        guard keysUp == 0, !isAside, let window = container.view.window else { return }
         // tvOS's view for them may have come since.
         if keysVeiled || !keysShown { placeKeys() }
         let screen: UIView = window
@@ -425,6 +443,11 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     /// tvOS's thin lines hidden while the grid keyboard shows, put back as it goes.
     private let hiddenLines = NSHashTable<UIView>.weakObjects()
+
+    private func showLines() {
+        for line in hiddenLines.allObjects { line.isHidden = false }
+        hiddenLines.removeAllObjects()
+    }
 
     /// The search field's underline runs the whole width of the grid keyboard's space, out over the page beside it.
     private func hideLines(past block: CGRect, on screen: UIView) {

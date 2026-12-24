@@ -428,6 +428,8 @@ What changed from the WebKit builds, on this branch:
     without the page moving, so it stays level with the keyboard's field until then (`keepAtTop`).
   - **Menus and dialogs:** tvOS draws its keyboard over the whole page, so the keys fade for one that lies where they
     are, and stay for one that's clear of them, as a result's menu mostly is.
+  - **Another field's keyboard:** tvOS has one keyboard, so while a playlist's name is typed over Search the search's keys
+    leave it alone (`stepAside`), and they're built again after, as tvOS doesn't draw them again itself.
   - **The field's hint** ("Hold to dictate") shows while the field is empty and makes way for what's typed (`fitField`).
   - **Focus the page moves itself:** it puts focus on its tab, or on a first result, each time what's typed goes into
     its address. While the keys have the remote the bridge undoes that.
