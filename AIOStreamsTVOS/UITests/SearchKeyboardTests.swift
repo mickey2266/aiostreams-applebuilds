@@ -73,9 +73,10 @@ final class SearchKeyboardTests: XCTestCase {
         openSearch(keyboard: "linear", topBar: true)
         scenario = "linear-back"
         press(.down, "to-pills", wait: 0.8)
+        // Its results have the remote, on their first row.
         press(.select, "recent-search", wait: 4)
         for row in ["first", "second"] {
-            press(.down, "to-\(row)-row", wait: 1)
+            if row == "second" { press(.down, "to-second-row", wait: 1) }
             press(.select, "title-\(row)", wait: 5)
             note("back-video \(row)")
             remote.press(.menu)

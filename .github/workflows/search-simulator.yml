@@ -122,28 +122,9 @@ jobs:
           xcrun simctl spawn "$device" log show --last 40m --style compact \
             --predicate 'eventMessage CONTAINS "[search]" OR eventMessage CONTAINS "[walk]" OR eventMessage CONTAINS "[page]"' > "$SHOTS/walk.log" || true
           cp ~/Library/Logs/DiagnosticReports/AIOStreams* "$SHOTS/" 2>/dev/null || true
-          # Every frame that changed from 0.3 s before each Back to 2.5 s after, by the ms since the first of them.
-          command -v ffmpeg >/dev/null || brew install ffmpeg
-          python3 - "$SHOTS" <<'PY'
-          import datetime, pathlib, re, subprocess, sys
-          shots = pathlib.Path(sys.argv[1])
-          start = float((shots / "testLinearBack.start").read_text())
-          for line in (shots / "walk.log").read_text(errors="replace").splitlines():
-              found = re.match(r"(\S+ \S+).*back-video (\w+)", line)
-              if not found:
-                  continue
-              at = datetime.datetime.strptime(found[1][:23], "%Y-%m-%d %H:%M:%S.%f").timestamp() - start
-              begin = max(0, at - 0.3)
-              out = subprocess.run(["ffmpeg", "-y", "-ss", f"{begin:.3f}", "-t", "2.8", "-i", str(shots / "testLinearBack.mp4"),
-                                    "-vf", "fps=30,mpdecimate=hi=200:lo=100:frac=0.02,scale=640:-2,showinfo", "-fps_mode", "passthrough",
-                                    str(shots / f"back-{found[2]}-%03d.png")], capture_output=True, text=True).stderr
-              times = [float(t) for t in re.findall(r"pts_time:([\d.]+)", out)]
-              print(found[2], "back at", round(at, 2), "frames", len(times))
-              for n, t in enumerate(times, 1):
-                  frame = shots / f"back-{found[2]}-{n:03}.png"
-                  if frame.exists():
-                      frame.rename(shots / f"back-{found[2]}-{round((begin + t - at) * 1000) + 300:04}.png")
-          PY
+          # The whole of it, small enough for the log: its clock isn't the log's.
+          ffmpeg -y -loglevel error -i "$SHOTS/testLinearBack.mp4" -vf "fps=30,scale=640:-2" -an -c:v libx264 -preset slow -crf 30 "$SHOTS/back-small.mp4"
+          ls -l "$SHOTS/back-small.mp4"
           # Small enough to look through.
           for png in "$SHOTS"/*.png; do sips -Z 1280 -s format jpeg -s formatOptions 70 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"; done
           ls "$SHOTS" | wc -l
@@ -165,6 +146,9 @@ jobs:
           for t in *tree.txt; do echo "== $t"; grep -iE 'key|search|focus' "$t" | cut -c1-260 | head -70; done
           echo "##[endgroup]"
           echo "##[group]Pictures"
+          echo "PICTURE back-small.mp4"
+          base64 -i back-small.mp4 | fold -w 3000
+          echo
           for jpg in *.jpg; do
             sips -Z 640 -s format jpeg -s formatOptions 45 "$jpg" --out /tmp/small.jpg >/dev/null
             echo "PICTURE $jpg"
