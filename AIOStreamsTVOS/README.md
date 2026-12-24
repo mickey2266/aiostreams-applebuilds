@@ -417,8 +417,11 @@ What changed from the WebKit builds, on this branch:
     keys, and from there to the navigation. Back from a title goes to the result that led to it. Play/Pause switches
     tvOS's keyboard, and held it opens the app menu.
   - **Back from a title**, the keys fade in once the result has the remote (`veilKeys`): tvOS gives it to them first as it
-    draws them, at the screen's top, which showed as a flash. tvOS draws a frame as it shows its keyboard, so they are
-    put on screen and hidden in one Core Animation transaction (`unseen`), or that frame showed them.
+    draws them, at the screen's top, which showed as a flash. tvOS draws a frame as it shows its keyboard, whole
+    whatever is set on its views, so a still of the page lies over them for that long, in a window above (`coverKeys`).
+    Back to a lower row, they go up with the page only once tvOS has let go of them: moved as focus left them, tvOS
+    moved them up as well, by their own height (178 pt in the simulator's log), and over the page's top they then lay on
+    the top bar until they had focus again.
   - **As Search goes**, tvOS empties the field and fades its keyboard out over the page that comes next, for about a third
     of a second. Its views are hidden for a second, or until another field is typed in (`SearchScreen.hideForNow`).
   - **The keys' edges:** tvOS's keyboard is one item to tvOS's focus system. A move between keys is a focus update; a
