@@ -68,6 +68,21 @@ final class SearchKeyboardTests: XCTestCase {
     func testLinearPlaylists() { playlists(keyboard: "linear", topBar: false) }
     func testGridPlaylists() { playlists(keyboard: "grid", topBar: true) }
 
+    /// Back from a title on the first row, and on the next, for a recording of the keys as they come (`back-video` steps).
+    func testLinearBack() {
+        openSearch(keyboard: "linear", topBar: true)
+        scenario = "linear-back"
+        press(.down, "to-pills", wait: 0.8)
+        press(.select, "recent-search", wait: 4)
+        for row in ["first", "second"] {
+            press(.down, "to-\(row)-row", wait: 1)
+            press(.select, "title-\(row)", wait: 5)
+            note("back-video \(row)")
+            remote.press(.menu)
+            sleep(5)
+        }
+    }
+
     /// What opens over Search: a new playlist's name, typed on tvOS's full-screen keyboard, from a result's menu, and the
     /// Playlists panel, from the sidebar or the bar's account menu.
     private func playlists(keyboard: String, topBar: Bool) {
