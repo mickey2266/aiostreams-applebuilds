@@ -13,6 +13,15 @@ def item(i, kind):
             "BackdropImageTags": [], "UserData": {"Played": False, "IsFavorite": False}}
 
 
+def title(name):
+    """A title's own page has more to it than its card."""
+    kind, number = re.fullmatch(r"([A-Za-z]+)(\d+)", name).groups()
+    source = {"Id": name, "Name": "1080p", "Path": "/a.mkv", "Container": "mkv", "Protocol": "File", "MediaStreams": []}
+    more = {"Overview": "What happens in it. " * 20, "Genres": ["Drama", "Thriller"], "RunTimeTicks": 72000000000,
+            "People": [{"Id": f"Person{i}", "Name": f"Actor {i}", "Role": f"Role {i}", "Type": "Actor"} for i in range(12)]}
+    return {**item(int(number), kind), **more, **({"MediaSources": [source]} if kind == "Movie" else {})}
+
+
 class Handler(BaseHTTPRequestHandler):
     def answer(self, body, code=200):
         data = b"" if body is None else json.dumps(body).encode()
@@ -45,9 +54,12 @@ class Handler(BaseHTTPRequestHandler):
             if kind not in ("Movie", "Series"):
                 return self.answer(nothing)
             return self.answer({"Items": [item(i, kind) for i in range(24)], "TotalRecordCount": 24})
-        found = re.fullmatch(r"(?:/Users/u1)?/Items/([A-Za-z]+)(\d+)", path)
+        if path == "/Items" and "Ids" in query:
+            asked = [name for name in query["Ids"][0].split(",") if re.fullmatch(r"(Movie|Series)\d+", name)]
+            return self.answer({"Items": [title(name) for name in asked], "TotalRecordCount": len(asked)})
+        found = re.fullmatch(r"(?:/Users/u1)?/Items/((?:Movie|Series)\d+)", path)
         if found:
-            return self.answer(item(int(found[2]), found[1]))
+            return self.answer(title(found[1]))
         if "Hints" in path:
             hints = [{"Id": f"h{i}", "Name": NAMES[i], "ProductionYear": 1980 + i} for i in range(5)]
             return self.answer({"SearchHints": hints, "TotalRecordCount": 5})

@@ -1323,7 +1323,24 @@ final class MainViewController: UIViewController, PressWatcher {
         screen.controller.view.removeFromSuperview()
         screen.controller.removeFromParent()
         focusPage()
+        #if DEBUG
+        logFocus()
+        #endif
     }
+
+    #if DEBUG
+    /// Where tvOS's focus is after the keys went, for the simulator walk.
+    private func logFocus() {
+        for wait in [0, 0.5, 2, 4, 7] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                guard let self else { return }
+                let focused = UIFocusSystem.focusSystem(for: self.view)?.focusedItem
+                NSLog("[search] %.1f s after the keys went, focus is on %@, the page %@ the remote", wait,
+                      focused.map { String(describing: type(of: $0)) } ?? "nothing", self.pageHasRemote ? "has" : "hasn't")
+            }
+        }
+    }
+    #endif
 
     /// `rgb(r, g, b)` or `#rrggbb`, as the page gives a colour, or nil (as for `transparent`).
     static func pageColor(_ text: String) -> UIColor? {

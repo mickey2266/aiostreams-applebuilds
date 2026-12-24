@@ -130,7 +130,13 @@ final class SearchKeyboardTests: XCTestCase {
 
     /// A result's own page, and Back from it to the result.
     private func title() {
-        press(.select, "title-page", wait: 4)
+        press(.select, "title-page", wait: 3)
+        // Long enough for tvOS's focus to have settled, and for losing it to show.
+        sleep(6)
+        shot("title-later")
+        press(.right, "title-right", 2)
+        press(.down, "title-down", wait: 1)
+        press(.up, "title-up", wait: 1)
         press(.menu, "back-from-title", wait: 4)
     }
 
