@@ -87,6 +87,7 @@ final class SearchKeyboardTests: XCTestCase {
         press(.down, "down-again", wait: 1.2)
         menu()
         press(.down, "down-further", wait: 1.2)
+        title()
         press(.up, "up", 4, wait: 1)
         press(.down, "down-once-more", 3, wait: 1)
         press(.menu, "back-to-keys", wait: 1.5)
@@ -111,6 +112,7 @@ final class SearchKeyboardTests: XCTestCase {
         press(.down, "down-to-row", wait: 1)
         menu()
         press(.down, "down-in-results", wait: 1)
+        title()
         press(.menu, "back-to-keys", wait: 1.5)
         press(.down, "keys-still-move", 2)
         press(.menu, "back-from-keys", wait: 1.5)
@@ -124,6 +126,12 @@ final class SearchKeyboardTests: XCTestCase {
         shot("menu-open")
         press(.down, "menu-down")
         press(.menu, "menu-closed", wait: 1)
+    }
+
+    /// A result's own page, and Back from it to the result.
+    private func title() {
+        press(.select, "title-page", wait: 4)
+        press(.menu, "back-from-title", wait: 4)
     }
 
     private func type() {
