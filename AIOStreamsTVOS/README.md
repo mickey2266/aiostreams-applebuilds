@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 64 that remain.
+  draws all its own art. See `patches/web` for the 62 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -885,10 +885,6 @@ Back behaviour and the bundled-player path. It also means:
   expired, else Back); those screens, and the remote counting as in use from the app's start, are
   upstream's own (`c8d0906`, `e564eec`)
   (`patches/web/0125-tvos-focus-starts-on-the-first-item-once-the-page-has-loaded.patch`).
-- Starting or joining a watch party puts focus on the panel's open tab, People and invite when
-  you're alone and Chat once others are in. The Start a party or Join button goes with the panel's
-  contents as the party comes up, and Radix's focus trap then gave focus to the panel itself, whose
-  ring went round the whole sheet (`patches/web/0136-tvos-watch-party-opens-on-its-tab.patch`).
 - While a channel plays in Live TV's preview, its video shows through a hole the app cuts in the page
   for it, and goes back under the page while something opens over the preview
   (`patches/web/0193-tvos-docked-preview-cut-out-of-the-page-by-the-app.patch`). Upstream draws it

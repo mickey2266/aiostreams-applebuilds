@@ -632,7 +632,7 @@ final class MainViewController: UIViewController, PressWatcher {
         case "app-info":
             sendToPage(AppAnswers.appInfo())
         case "log":
-            // The page's `appLog`, into the app's log. Its subtitle sync lines (`[sync]`, patches/web/0025 and 0026) also go
+            // The page's `appLog`, into the app's log. Its subtitle sync lines (`[sync]`, patches/web/0025) also go
             // into the app menu's report, beside the app's own, and its trailer and Top Shelf lines (`[trailer]`,
             // `[top-shelf]`, patches/web/0162) into their logs, and where a resume starts and is saved (`[resume]`,
             // patches/web/0179) into the player's; the rest, such as live recovery's, would crowd it.
