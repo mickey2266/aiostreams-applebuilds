@@ -251,18 +251,23 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     /// Core Animation draws what changed in a turn of the run loop from an observer of order 2,000,000.
     private static let beforeDrawing: CFIndex = 1_999_000
     /// The veiled keys come in once tvOS has put out the key it lit.
-    private static let unveilWait: TimeInterval = 0.15
+    static let unveilWait: TimeInterval = 0.15
+    /// Those of a page scrolled down go up with it only once tvOS has let go of them (`placeKeys`), about a third of a
+    /// second after focus left them. They're off the screen there, or nearly.
+    private static let scrolledWait: TimeInterval = 0.5
 
     /// The veiled keys, faded in a moment later, wherever they are to be by then. Not by the animation's own delay: they
     /// were drawn whole for a frame before it had begun.
     private func unveil() {
         guard !unveiling else { return }
         unveiling = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.unveilWait) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (keysUp == 0 ? Self.unveilWait : Self.scrolledWait)) { [weak self] in
             guard let self else { return }
             self.unveiling = false
             guard self.keysVeiled else { return }
             self.keysVeiled = false
+            // To where the page is at once, and only then seen.
+            UIView.performWithoutAnimation { self.placeKeys(alpha: Self.veil) }
             UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseOut) { self.placeKeys() }
         }
     }
@@ -280,7 +285,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         keysShown = shown
         keysUp = up
         if keysVeiled {
-            // Where the page is, unseen, and only then faded in.
+            // Faded in a moment later, where the page is by then.
             placeKeys()
             return unveil()
         }
@@ -314,7 +319,15 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     func owns(_ field: UITextField) -> Bool { field.isDescendant(of: search.searchBar) }
 
-    private func placeKeys() {
+    /// Barely there: at 0 tvOS would take them as hidden.
+    private static let veil: CGFloat = 0.02
+
+    /**
+     * The veiled keys stay where tvOS put them, wherever the page is scrolled to: moved up as focus left them, they were
+     * moved up by tvOS as well, by their own height, and stayed that much too high over a page back at its top, which
+     * made its room from there, until they had focus again.
+     */
+    private func placeKeys(alpha asked: CGFloat? = nil) {
         for host in isAside ? [] : keyboardHosts() where !placed.contains(where: { $0 === host }) {
             placed.append(host)
             Self.knownHosts.add(host)
@@ -325,8 +338,8 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
                 && !placed.contains(where: { $0 === host }) { placed.append(host) }
         }
         placed.removeAll { $0.window == nil && $0.superview == nil }
-        let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? 0.02 : 1
-        let transform = keysUp == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
+        let alpha: CGFloat = !keysShown ? 0 : keysVeiled ? Self.veil : asked ?? 1
+        let transform = keysUp == 0 || keysVeiled ? CGAffineTransform.identity : CGAffineTransform(translationX: 0, y: -keysUp)
         let views: [UIView] = [container.view] + placed
         for each in views {
             each.alpha = alpha

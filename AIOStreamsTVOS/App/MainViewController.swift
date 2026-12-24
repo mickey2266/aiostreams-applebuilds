@@ -827,6 +827,10 @@ final class MainViewController: UIViewController, PressWatcher {
     /// The space tvOS lays its grid keyboard out in, the one the WebKit app's keyboard over the page had: in a wider one
     /// its search field's line would run on over the results.
     private static let searchGridSize = CGSize(width: 840, height: 860)
+    /// What the keys take of their space, their field and the line under them with it (`coverKeys`): the linear's height,
+    /// and the grid's width.
+    private static let searchCoverHeight: CGFloat = 232
+    private static let searchCoverWidth: CGFloat = 690
     /// The far side of that space tvOS keeps clear, as it did there.
     private static let searchGridMargin: CGFloat = 120
 
@@ -1115,9 +1119,59 @@ final class MainViewController: UIViewController, PressWatcher {
         searchTurn += 1
         // The one tvOS drew last time.
         searchGrid = KeyboardMemory.grid
-        // Back from a title, unseen: the page says next who has the remote.
-        openSearchScreen(message, text: message.text("value") ?? "",
-                         veiled: message.flag("back") == true || (searchUp(message) > 0 && !searchGrid))
+        let text = message.text("value") ?? ""
+        guard message.flag("back") == true || (searchUp(message) > 0 && !searchGrid) else {
+            return openSearchScreen(message, text: text, veiled: false)
+        }
+        // Back from a title, unseen: the page says next who has the remote. A moment later, for the still to be on screen.
+        searchMessage = message
+        searchNextText = text
+        coverKeys()
+        reopenSearchScreen(turn: searchTurn, veiled: true, after: 0.05)
+    }
+
+    /// A still of the page over where the keys come, on the way back from a title.
+    private var searchCover: UIWindow?
+
+    /**
+     * tvOS draws its keyboard whole for one frame as it first shows it, whatever is set on its views by then: it flashed
+     * over the page. A still of what the page has there lies over it for that long, in a window of its own above tvOS's.
+     * See-through but for the still, and out of the remote's reach.
+     */
+    private func coverKeys() {
+        searchCover?.isHidden = true
+        searchCover = nil
+        guard let scene = view.window?.windowScene else { return }
+        searchGridInset = KeyboardMemory.gridInset(rtl: searchPlace.rtl)
+        let space = searchFrame()
+        let place = searchGrid
+            ? CGRect(x: searchPlace.rtl ? space.maxX - Self.searchCoverWidth : space.minX, y: space.minY,
+                     width: Self.searchCoverWidth, height: space.height)
+            : CGRect(x: 0, y: space.minY - 8, width: view.bounds.width, height: Self.searchCoverHeight)
+        guard let still = view.resizableSnapshotView(from: place, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.backgroundColor = .clear
+        window.isUserInteractionEnabled = false
+        let holder = UIViewController()
+        holder.view.backgroundColor = .clear
+        still.frame = place
+        holder.view.addSubview(still)
+        window.rootViewController = holder
+        window.isHidden = false
+        searchCover = window
+        // Whatever comes of the keys.
+        uncoverKeys(after: 2)
+    }
+
+    /// The still off the page again, unless another has taken its place by then.
+    private func uncoverKeys(after wait: TimeInterval) {
+        guard let window = searchCover else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self, weak window] in
+            guard let self, let window, self.searchCover === window else { return }
+            self.searchCover = nil
+            UIView.animate(withDuration: 0.15, animations: { window.alpha = 0 }, completion: { _ in window.isHidden = true })
+        }
     }
 
     /// How far up the page is scrolled, as it says, in the screen's points.
@@ -1252,6 +1306,7 @@ final class MainViewController: UIViewController, PressWatcher {
      */
     private func searchToPage(covered: Bool, up: CGFloat) {
         searchOwner = (covered, up)
+        uncoverKeys(after: SearchScreen.unveilWait)
         guard let searchScreen else { return }
         searchScreen.setKeys(shown: !covered, up: up, animated: up == searchScreen.keysUp)
         guard searchKeysActive else { return }
@@ -1297,6 +1352,7 @@ final class MainViewController: UIViewController, PressWatcher {
     /// Back to the keys from the page.
     private func searchToKeys() {
         searchOwner = nil
+        uncoverKeys(after: SearchScreen.unveilWait)
         guard let searchScreen else { return }
         // Before focus goes to them, as they may be off the screen; the page scrolls to its top alongside.
         searchScreen.setKeys(shown: true, up: 0)
@@ -1379,6 +1435,7 @@ final class MainViewController: UIViewController, PressWatcher {
             guard let self, let screen, self.searchScreen === screen, self.searchKeysActive, screen.keysVeiled,
                   let message = self.searchMessage, self.searchUp(message) == 0 else { return }
             screen.setKeys(shown: true, up: 0)
+            self.uncoverKeys(after: 0)
         }
     }
 
@@ -1395,6 +1452,7 @@ final class MainViewController: UIViewController, PressWatcher {
             searchTurn += 1
             searchMessage = nil
             searchOwner = nil
+            uncoverKeys(after: 0)
         }
         guard let screen = searchScreen else { return }
         searchScreen = nil
