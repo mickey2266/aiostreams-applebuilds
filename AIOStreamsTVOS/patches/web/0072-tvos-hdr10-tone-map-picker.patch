@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 14ac56d..debccd2 100644
+index 06cd86b..1d7d315 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -45,7 +45,9 @@ import {
+@@ -46,7 +46,9 @@ import {
    SEEK_STEPS,
    VOLUME_STEPS,
    CACHE_SIZES,
@@ -12,7 +12,7 @@ index 14ac56d..debccd2 100644
    type PlayerBack,
    type PlayerEngine,
    type PipWindow,
-@@ -463,6 +465,7 @@ function VideoCard() {
+@@ -466,6 +468,7 @@ function VideoCard() {
          />
        )}
        {shell && appleTv() && dolbyVision && <DolbyVisionFelSwitch />}
@@ -20,23 +20,23 @@ index 14ac56d..debccd2 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -580,6 +583,26 @@ function DolbyVisionFelSwitch() {
+@@ -583,6 +586,26 @@ function DolbyVisionFelSwitch() {
    );
  }
  
 +/**
 + * The Apple TV app's HDR10 tone mapping (`settings.video.hdrToneMap`, AIOStreamsTVOS): the engine maps an
-+ * HDR10 video brighter than the chosen peak down to it. In English only, as the help above.
++ * HDR10 video brighter than the chosen peak down to it. In the app's own catalog (`tvText`).
 + */
 +function HdrToneMapSelect() {
 +  const [toneMap, setToneMap] = useSetting(settings.video.hdrToneMap);
 +  return (
 +    <Select
-+      label="HDR10 tone mapping"
-+      help="Maps HDR10 videos mastered brighter than your TV down to its peak brightness, so highlights keep their detail instead of clipping. Choose the peak your TV reaches. Dolby Vision, HDR10+ and HLG videos, and videos already within the peak, stay as they are. A tone-mapped video has no picture-in-picture and plays Dolby Digital Plus Atmos without its heights."
++      label={tvText('toneMap.label')}
++      help={tvText('toneMap.help')}
 +      options={HDR_TONE_MAPS.map((v) => ({
 +        value: v,
-+        label: v === 'off' ? 'Off' : `${v} nits`,
++        label: v === 'off' ? t`Off` : tvText('toneMap.nits', { n: v }),
 +      }))}
 +      value={toneMap}
 +      onValueChange={(v) => setToneMap(v as HdrToneMap)}

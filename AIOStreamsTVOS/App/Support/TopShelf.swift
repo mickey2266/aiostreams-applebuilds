@@ -15,9 +15,9 @@ enum TopShelf {
     static func publish(_ message: Message) {
         let entries = message["items"] as? [Message] ?? []
         let items = entries.compactMap(item)
-        // The page's "Merge Continue Watching and Next Up" (patches/web/0074): one row, as the home page shows.
+        // The page's "Merge Continue Watching and Next Up" (patches/web/0181): one row, as the home page shows.
         let merged = message.flag("merged") == true
-        // The page's Top Shelf setting (patches/web/0104); a list sent without it, as at sign-out, keeps the last.
+        // The page's Top Shelf setting (patches/web/0181); a list sent without it, as at sign-out, keeps the last.
         let style = message.text("shelf").flatMap(TopShelfStyle.init(rawValue:)) ?? TopShelfStore.style
         let dropped = entries.count - items.count
         if items == TopShelfStore.load(), merged == TopShelfStore.merged, style == TopShelfStore.style, lastSaved {

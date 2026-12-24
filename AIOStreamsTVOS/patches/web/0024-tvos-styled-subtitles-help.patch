@@ -1,38 +1,37 @@
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index 3c11581..381f959 100644
+index 73ba9bb..339befa 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
-@@ -34,6 +34,7 @@ import {
+@@ -34,6 +34,8 @@ import {
  } from '@/lib/settings';
  import { ColorInput } from '@aiostreams/ui/color-input';
  import { currentHost } from '@/lib/hosts';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
  import { SettingsCard } from './_components/settings-card';
  import {
    DeviceOnly,
-@@ -84,6 +85,14 @@ const fontOptions = (
+@@ -84,6 +86,12 @@ const fontOptions = (
    ...(fontFile ? [{ value: 'file' as const, label: fontFile }] : []),
  ];
  
 +/**
 + * What the switch does in the Apple TV app (AIOStreamsTVOS), which honours it, and sizes Blu-ray and
-+ * DVD subtitles with Size. In English only: the app's own build, with no catalog entry for it.
++ * DVD subtitles with Size. In the app's own catalog (`tvText`).
 + */
-+const TVOS_STYLED_HELP =
-+  // eslint-disable-next-line lingui/no-unlocalized-strings -- the Apple TV app's own build, untranslated
-+  'Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which gives their dialogue your style, while signs and songs keep their look. Blu-ray and DVD subtitles keep their look, at the size chosen above.';
++const tvosStyledHelp = () => tvText('subtitles.styledHelp');
 +
  const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
    { value: 'normal', label: t`Full` },
    { value: 'sdh', label: t`SDH, with sounds described` },
-@@ -312,7 +321,11 @@ export function SubtitlesSection() {
+@@ -312,7 +320,11 @@ export function SubtitlesSection() {
          <Switch
            side="right"
            label={t`Apply to styled subtitles too`}
 -          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`}
 +          help={
 +            appleTv()
-+              ? TVOS_STYLED_HELP
++              ? tvosStyledHelp()
 +              : t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`
 +          }
            value={overrideStyled}

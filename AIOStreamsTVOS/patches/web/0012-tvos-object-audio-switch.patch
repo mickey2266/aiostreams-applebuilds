@@ -1,8 +1,17 @@
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 3642bff..d98158a 100644
+index bb123fd..3ad0a35 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
-@@ -21,8 +21,10 @@ import {
+@@ -6,6 +6,8 @@ import { Slider } from '@aiostreams/ui/slider';
+ import { currentHost } from '@/lib/hosts';
+ import { useShellInfo } from '@/lib/hosts/shell';
+ import { useAudioDevices } from '@/lib/hosts/shell/desktop';
++import { appleTv } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
+ import { audioTypes, type AudioType } from '@/lib/playback/audio-tracks';
+ import {
+   audioLanguages,
+@@ -21,8 +23,10 @@ import {
    AUDIO_DELAY_LIMIT_MS,
    AUDIO_DELAY_STEP_MS,
    DIALOGUE_BOOSTS,
@@ -13,7 +22,7 @@ index 3642bff..d98158a 100644
    type Passthrough,
    type PassthroughFormat,
  } from '@/lib/settings';
-@@ -130,6 +132,10 @@ function OutputCard() {
+@@ -130,11 +134,18 @@ function OutputCard() {
    const [passthrough, setPassthrough] = useSetting(settings.audio.passthrough);
    const [formats, setFormats] = useSetting(settings.audio.passthroughFormats);
    const [ac3Encode, setAc3Encode] = useSetting(settings.audio.ac3Encode);
@@ -24,26 +33,34 @@ index 3642bff..d98158a 100644
    const info = useShellInfo();
    const layer = useSettingsLayer();
    const passes = options.includes('passthrough');
-@@ -199,10 +205,48 @@ function OutputCard() {
+   const auto = options.includes('passthrough-auto');
+   const passing = passes && passthrough !== 'off';
++  // The Apple TV app's object audio (AIOStreamsTVOS).
++  const tvos = appleTv();
++  const objectText = objectAudioText();
+   return (
+     <SettingsCard name="output" title={t`Output`} holds="device">
+       {options.includes('audio-device') && !layer && <AudioDeviceSelect />}
+@@ -199,10 +210,47 @@ function OutputCard() {
            onValueChange={setAc3Encode}
          />
        )}
 +      {tvos && audioChannels === 'auto' && (
 +        <Switch
 +          side="right"
-+          label={OBJECT_AUDIO.label}
-+          help={OBJECT_AUDIO.help}
++          label={objectText.label}
++          help={objectText.help}
 +          value={objectAudio}
 +          onValueChange={setObjectAudio}
 +        />
 +      )}
 +      {tvos && audioChannels === 'auto' && objectAudio && (
 +        <Select
-+          label={OBJECT_AUDIO.layoutLabel}
-+          help={OBJECT_AUDIO.layoutHelp}
++          label={objectText.layoutLabel}
++          help={objectText.layoutHelp}
 +          options={OBJECT_AUDIO_LAYOUTS.map((l) => ({
 +            value: l,
-+            label: OBJECT_AUDIO.layouts[l],
++            label: objectText.layouts[l],
 +          }))}
 +          value={objectLayout}
 +          onValueChange={(v) => setObjectLayout(v as ObjectAudioLayout)}
@@ -54,21 +71,20 @@ index 3642bff..d98158a 100644
  }
  
 +/*
-+ * The Apple TV app's object audio switch (`settings.audio.objectAudio`). In English only: the app's
-+ * own build, with no catalog entries for these.
++ * The Apple TV app's object audio switch (`settings.audio.objectAudio`), in the app's own catalog
++ * (`tvText`), read as the card draws so it follows the language.
 + */
-+/* eslint-disable lingui/no-unlocalized-strings -- the Apple TV app's own build, untranslated */
-+const OBJECT_AUDIO = {
-+  label: 'Object audio for TrueHD Atmos and DTS:X',
-+  help: 'Keeps their heights and objects, rendered for your speakers, instead of playing their 7.1. Needs tvOS 26 and an Atmos receiver or soundbar on HDMI. Dialogue boost and night mode turn it off.',
-+  layoutLabel: 'Speakers',
-+  layoutHelp: 'The layout object audio is rendered for. Your receiver or soundbar fits it to the speakers it has, so choose 9.1.6 only for a system with wide and middle height speakers.',
++const objectAudioText = () => ({
++  label: tvText('objectAudio.label'),
++  help: tvText('objectAudio.help'),
++  layoutLabel: tvText('objectAudio.layoutLabel'),
++  layoutHelp: tvText('objectAudio.layoutHelp'),
 +  layouts: {
-+    '7.1.4': '7.1.4, or fewer speakers',
++    '7.1.4': tvText('objectAudio.layout714'),
++    // eslint-disable-next-line lingui/no-unlocalized-strings -- a speaker layout's name
 +    '9.1.6': '9.1.6',
 +  } satisfies Record<ObjectAudioLayout, string>,
-+};
-+/* eslint-enable lingui/no-unlocalized-strings */
++});
 +
  function AudioDeviceSelect() {
    const [audioDevice, setAudioDevice] = useSetting(settings.audio.device);

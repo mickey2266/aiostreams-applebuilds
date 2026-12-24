@@ -133,7 +133,7 @@ PCM and never Atmos.
   window, with or without a display mode switch. Some receivers may show multichannel PCM rather
   than Atmos for the window. Not yet tried on a receiver.
 - **(Experimental) Bitstream passthrough** (Settings → Audio → Output on the page, tvOS only, off by
-  default, from the next video; `patches/web/0165-tvos-bitstream-passthrough-switch.patch`): AetherEngine's
+  default, from the next video; `patches/web/0165-tvos-bitstream-passthrough.patch`): AetherEngine's
   `LoadOptions.audioBitstreamPassthrough` sends AC-3, E-AC-3 (Atmos included) and DTS to the receiver
   undecoded, wrapped into IEC 61937 bursts inside PCM, so the receiver decodes them and shows their
   format. DTS-HD goes as its DTS core, and TrueHD decodes as before. The engine's lossless option
@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 90 that remain.
+  draws all its own art. See `patches/web` for the 84 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -646,13 +646,13 @@ again.
 
 - With the page's setting that merges Next Up into Continue Watching on, the Top Shelf shows the
   list as one **Continue Watching** row, in the home page's order, as the home page does. The page
-  says so with the list (`merged` on `watch-next`, `patches/web/0074-tvos-top-shelf-merges-next-up.patch`)
+  says so with the list (`merged` on `watch-next`, `patches/web/0181-tvos-top-shelf.patch`)
   and sends it again when the setting changes.
 - **Top Shelf**, in a Home screen card of its own after the Home card in the settings, a setting
   of the Apple TV app's own for this Apple TV, picks how it shows them: as **Thumbnails**, each title's landscape picture (the
   default), as **Posters**, each movie's or show's poster (an episode shows its show's), as a **Carousel**,
   or Off, which leaves the Top Shelf image. The page sends the choice with the list (`shelf` on `watch-next`, and
-  each title's `poster`, `patches/web/0104-tvos-top-shelf-setting.patch`).
+  each title's `poster`, `patches/web/0181-tvos-top-shelf.patch`).
 - **Carousel** shows the same titles full screen, as the TV app shows its own (`TVTopShelfCarouselContent`,
   `.details` style, which lays no button over the picture), in the list's order. The app draws each title's picture itself, as NuvioTVOS does
   (`App/Support/TopShelfCarousel.swift`): the movie's or show's backdrop without its title, darkened toward the
@@ -665,7 +665,7 @@ again.
   such an episode's name and overview stay out of the list. Focused in the shelf, the
   title shows the row it's from and the episode (`Continue watching · S1 E3`), its overview and running time.
   The page sends each title's `backdrop`, `logo`
-  and landscape poster `art`, and its overview as `description` (`patches/web/0181-tvos-top-shelf-carousel.patch`).
+  and landscape poster `art`, and its overview as `description` (`patches/web/0181-tvos-top-shelf.patch`).
 - Selecting a title opens its page in the app (`aiostreams://item/…`); Play plays it, from where it
   stopped (`aiostreams://play/…`). The carousel has a button for each:
   Play, and More Info for the title's page.
@@ -763,8 +763,7 @@ Back behaviour and the bundled-player path. It also means:
   Anime upscaling's help, Upscale other video, Upscale 1080p video, Upscale live channels, Dolby Vision profile 7 FEL, HDR10
   tone mapping) are in the languages the web
   app has catalogs for, from the app's own catalog (`src/lib/hosts/shell/tvos-text.ts`,
-  `patches/web/0075-tvos-own-settings-text-translated.patch`, with Vietnamese, which AIOStreams added in
-  December 2026, in `patches/web/0159-tvos-own-settings-text-in-vietnamese.patch`) rather than Weblate's, so upstream's
+  `patches/web/0002-tvos-own-settings-text.patch`, and each later patch adds its own lines) rather than Weblate's, so upstream's
   catalog changes never conflict with it. A language without a line there falls back to British
   English, as the web app does. The translations are machine-made, matched to the terms each
   language's catalog already uses, and unreviewed by native speakers. The app's own screen for a web
@@ -790,7 +789,7 @@ Back behaviour and the bundled-player path. It also means:
   before; the engine's `[Upscale]` log line says why, and the statistics' Upscaling line says what
   it did. Turning it on or off during a video, or with its key, reloads the video where it is. The
   setting's help says so in place of the official app's description of its shaders
-  (`patches/web/0032-tvos-upscaling-help.patch`). **Upscale other video**, a setting of the Apple
+  (`patches/web/0033-tvos-upscale-other-video.patch`). **Upscale other video**, a setting of the Apple
   TV app's own under it (off by default), does the same for everything that isn't anime; trailers
   are never upscaled (`patches/web/0033-tvos-upscale-other-video.patch`). It takes AetherEngine's
   automatic route: SD (DVDs and the like) gets the Apple TV's super resolution, which cleans up

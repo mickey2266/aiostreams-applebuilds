@@ -75,7 +75,7 @@ struct TopShelfItem: Codable, Equatable {
     }
 }
 
-/// What the Top Shelf shows of the list, as the page's Top Shelf setting (patches/web/0104) picks.
+/// What the Top Shelf shows of the list, as the page's Top Shelf setting (patches/web/0181) picks.
 enum TopShelfStyle: String {
     /// Each title's landscape picture, as Continue Watching and Next Up show them (the default).
     case thumbnails

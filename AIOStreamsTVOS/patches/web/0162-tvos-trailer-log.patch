@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/item/_components/trailer.tsx b/packages/web/src/app/item/_components/trailer.tsx
-index 8c9297e..6bb1cfd 100644
+index ee6fc3f..313c1db 100644
 --- a/packages/web/src/app/item/_components/trailer.tsx
 +++ b/packages/web/src/app/item/_components/trailer.tsx
 @@ -11,6 +11,7 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -42,10 +42,10 @@ index 8c9297e..6bb1cfd 100644
              setShown(on);
              setName(trailer.name);
 diff --git a/packages/web/src/components/media/card-preview.tsx b/packages/web/src/components/media/card-preview.tsx
-index 4f0cb8f..3d046c3 100644
+index 7cb275f..cbc471b 100644
 --- a/packages/web/src/components/media/card-preview.tsx
 +++ b/packages/web/src/components/media/card-preview.tsx
-@@ -29,7 +29,11 @@ import {
+@@ -30,7 +30,11 @@ import {
  import { Artwork, ProgressBar } from './cards';
  import { CachedImage } from '@/components/cached-image';
  import { Scores, scoresOf } from './scores';
@@ -58,7 +58,7 @@ index 4f0cb8f..3d046c3 100644
  import { useLatest } from '@/hooks/use-latest';
  import type { BaseItemDto } from '@/lib/jellyfin/types';
  
-@@ -447,15 +451,23 @@ function pushAside(
+@@ -491,15 +495,23 @@ function pushAside(
    };
  }
  
@@ -85,7 +85,7 @@ index 4f0cb8f..3d046c3 100644
    return {
      started: started && on && allowed,
      playing,
-@@ -511,7 +523,10 @@ function Preview({
+@@ -555,7 +567,10 @@ function Preview({
        fill: 'forwards',
      });
    }, [at, opened]);
@@ -97,7 +97,7 @@ index 4f0cb8f..3d046c3 100644
    const open = () => {
      target.card.querySelector<HTMLElement>('a[href], button')?.click();
      onClose();
-@@ -604,6 +619,7 @@ function Preview({
+@@ -648,6 +663,7 @@ function Preview({
            spot={spot}
            radius={PREVIEW_RADIUS}
            over
@@ -105,7 +105,7 @@ index 4f0cb8f..3d046c3 100644
            onShown={trailer.setPlaying}
            onEnded={trailer.stop}
          />
-@@ -633,7 +649,7 @@ function OpenCard({
+@@ -679,7 +695,7 @@ function OpenCard({
      radius: parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 0,
    }));
    const [spot, setSpot] = React.useState<HTMLDivElement | null>(null);
@@ -114,7 +114,7 @@ index 4f0cb8f..3d046c3 100644
    React.useEffect(() => {
      slideOf(target.card)?.toggleAttribute('data-trailer', trailer.playing);
    }, [target.card, trailer.playing]);
-@@ -668,6 +684,7 @@ function OpenCard({
+@@ -719,6 +735,7 @@ function OpenCard({
            item={item}
            spot={spot}
            radius={size.radius}
@@ -123,7 +123,7 @@ index 4f0cb8f..3d046c3 100644
            onEnded={trailer.stop}
          />
 diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
-index 2efecf5..511323c 100644
+index 7a139ed..1db6bab 100644
 --- a/packages/web/src/components/media/hero.tsx
 +++ b/packages/web/src/components/media/hero.tsx
 @@ -35,6 +35,7 @@ import { GlideLayers } from '@/components/shell/glide-layers';
@@ -134,7 +134,7 @@ index 2efecf5..511323c 100644
    useTrailersOn,
  } from '@/features/trailers/preview';
  
-@@ -573,7 +574,11 @@ function dotLabel(item: BaseItemDto): string {
+@@ -576,7 +577,11 @@ function dotLabel(item: BaseItemDto): string {
  }
  
  /** Starts `item`'s trailer once it rests; one played out waits for another item. */
@@ -147,7 +147,7 @@ index 2efecf5..511323c 100644
    const on = useTrailersOn('hero');
    const [playing, setPlaying] = React.useState<BaseItemDto | null>(null);
    const [shown, setShown] = React.useState(false);
-@@ -583,9 +588,11 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
+@@ -586,9 +591,11 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
    React.useEffect(() => {
      setPlaying(null);
      if (!id || !on) return;
@@ -160,7 +160,7 @@ index 2efecf5..511323c 100644
    React.useEffect(() => {
      if (!playing) setShown(false);
    }, [playing]);
-@@ -593,6 +600,7 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
+@@ -596,6 +603,7 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
      <HeroTrailer
        key={playing.Id}
        item={playing}
@@ -168,7 +168,7 @@ index 2efecf5..511323c 100644
        fades={fades}
        onShown={setShown}
        onEnded={() => setPlaying(null)}
-@@ -608,11 +616,13 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
+@@ -611,11 +619,13 @@ function useHeroTrailer(item: BaseItemDto | null, fades: boolean) {
   */
  function HeroTrailer({
    item,
@@ -182,7 +182,7 @@ index 2efecf5..511323c 100644
    fades: boolean;
    onShown(shown: boolean): void;
    onEnded(): void;
-@@ -642,6 +652,7 @@ function HeroTrailer({
+@@ -645,6 +655,7 @@ function HeroTrailer({
            spot={spot}
            within={spot.parentElement ?? undefined}
            soft
@@ -190,7 +190,7 @@ index 2efecf5..511323c 100644
            onShown={(on) => {
              setShown(on);
              onShown(on);
-@@ -757,8 +768,25 @@ export function Hero({
+@@ -760,8 +771,25 @@ export function Hero({
  
    const trailer = useHeroTrailer(
      chosen && (focused || paused) ? (featured[index] ?? null) : null,
@@ -217,7 +217,7 @@ index 2efecf5..511323c 100644
  
    if (loading) return <HeroSkeleton />;
    if (!featured[index]) return null;
-@@ -1049,7 +1077,12 @@ export function FollowHero({
+@@ -1052,7 +1080,12 @@ export function FollowHero({
    }, [scroller]);
    const item = picked ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
    useArtBackground(item);
@@ -231,105 +231,8 @@ index 2efecf5..511323c 100644
  
    return (
      <FollowContext.Provider value={follow}>
-diff --git a/packages/web/src/components/shell/layout.tsx b/packages/web/src/components/shell/layout.tsx
-index a2ba497..355d844 100644
---- a/packages/web/src/components/shell/layout.tsx
-+++ b/packages/web/src/components/shell/layout.tsx
-@@ -52,7 +52,7 @@ import { useAction } from '@/lib/input';
- import { VersionPickerProvider } from '@/features/versions/version-picker';
- import { RemoteTarget } from '@/features/remote/remote-target';
- import { RemoteSheet } from '@/features/remote/remote-sheet';
--import { WatchNextSync } from './watch-next';
-+import { NoWatchNext, WatchNextSync } from './watch-next';
- import { ReminderHost } from '@/features/live-tv/live-reminders';
- import { RandomPick } from '@/components/media/random-pick';
- import { ItemMenuHost } from '@/components/media/item-menu';
-@@ -410,7 +410,11 @@ export function WebLayout() {
-                   <ReminderHost />
-                   <RandomPick />
-                   <PlaylistsHost />
--                  {currentHost().watchNext && <WatchNextSync />}
-+                  {currentHost().watchNext ? (
-+                    <WatchNextSync />
-+                  ) : (
-+                    <NoWatchNext />
-+                  )}
-                   <ItemMenuHost>
-                     <GlideLayers name="page">
-                       <PageStack className={page} covered={playing} />
-diff --git a/packages/web/src/components/shell/watch-next.tsx b/packages/web/src/components/shell/watch-next.tsx
-index 8796eb2..b439607 100644
---- a/packages/web/src/components/shell/watch-next.tsx
-+++ b/packages/web/src/components/shell/watch-next.tsx
-@@ -3,7 +3,8 @@ import { playLink } from '@/lib/app-links';
- import { itemTitle, ticksToMs } from '@/lib/format';
- import { currentHost, type WatchNextItem } from '@/lib/hosts';
- import { landscapeUrl, posterUrl } from '@/lib/artwork/urls';
--import { appleTv } from '@/lib/hosts/shell/bridge';
-+import { appleTv, appLog } from '@/lib/hosts/shell/bridge';
-+import { scrubbed } from '@/features/trailers/preview';
- import {
-   mergeRows,
-   useNextUp,
-@@ -16,6 +17,23 @@ import { settings, useSetting } from '@/lib/settings';
- const MAX_ITEMS = 10;
- const REPORTED_MS = 2000;
- 
-+/** A line for the Apple TV app's Top Shelf log (AIOStreamsTVOS), which keeps the page's apart. */
-+function topShelfLog(line: string): void {
-+  if (appleTv()) appLog('info', `[top-shelf] page: ${line}`);
-+}
-+
-+/**
-+ * Mounted where the page has no way to send the list (the bridge doesn't say it's a TV), so the
-+ * Apple TV app's Top Shelf log says why it never gets one (AIOStreamsTVOS).
-+ */
-+export function NoWatchNext() {
-+  React.useEffect(() => {
-+    // eslint-disable-next-line lingui/no-unlocalized-strings -- the Top Shelf log is English, for diagnostics
-+    topShelfLog("this page can't send a list (the app didn't say it's a TV)");
-+  }, []);
-+  return null;
-+}
-+
- /** Hands the home page's resume points and next episodes to the system's row. */
- export function WatchNextSync() {
-   const { client } = useSession();
-@@ -57,8 +75,31 @@ export function WatchNextSync() {
-   // What the Top Shelf shows of them, which goes with the list in the same way.
-   const [shelf] = useSetting(settings.interface.topShelf);
-   React.useEffect(() => {
--    if (items) currentHost().watchNext?.(items, merged, shelf);
-+    if (!items) return;
-+    // For the Apple TV app's Top Shelf log (AIOStreamsTVOS).
-+    const resuming = items.filter((i) => i.positionMs > 0).length;
-+    /* eslint-disable lingui/no-unlocalized-strings -- the Top Shelf log is English, for diagnostics */
-+    topShelfLog(
-+      `sending ${items.length} titles (${resuming} to resume, ${items.length - resuming} next up), ` +
-+        `${merged ? 'one row' : 'two rows'}, ${shelf ?? 'style not set'}`
-+    );
-+    /* eslint-enable lingui/no-unlocalized-strings */
-+    currentHost().watchNext?.(items, merged, shelf);
-   }, [items, merged, shelf]);
-+  // A row that doesn't load holds the list back, so the Top Shelf keeps the last (AIOStreamsTVOS).
-+  /* eslint-disable lingui/no-unlocalized-strings -- the Top Shelf log is English, for diagnostics */
-+  const failing = [
-+    resume.isError &&
-+      `Continue Watching didn't load (${scrubbed(resume.error)})`,
-+    nextUp.isError && `Next Up didn't load (${scrubbed(nextUp.error)})`,
-+  ]
-+    .filter(Boolean)
-+    .join('; ');
-+  /* eslint-enable lingui/no-unlocalized-strings */
-+  React.useEffect(() => {
-+    // eslint-disable-next-line lingui/no-unlocalized-strings -- the Top Shelf log is English, for diagnostics
-+    if (failing) topShelfLog(`${failing}; no list sent`);
-+  }, [failing]);
-   const { refetch: refetchResume } = resume;
-   const { refetch: refetchNextUp } = nextUp;
-   React.useEffect(() => {
 diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
-index e118a7d..9620d78 100644
+index 39fa644..f1a90a1 100644
 --- a/packages/web/src/features/trailers/preview.tsx
 +++ b/packages/web/src/features/trailers/preview.tsx
 @@ -10,6 +10,7 @@ import {
@@ -348,7 +251,7 @@ index e118a7d..9620d78 100644
    type Trailer,
  } from '@/lib/playback/trailers';
  import type { EngineFactory, VideoFrame } from '@/lib/playback/engine';
-@@ -114,6 +116,54 @@ function probe(): Probe {
+@@ -107,6 +109,54 @@ function probe(): Probe {
    });
  }
  
@@ -403,7 +306,7 @@ index e118a7d..9620d78 100644
  /** Whether trailers may start by themselves in `spot` at all, whatever is happening now. */
  export function useTrailersAllowed(spot: TrailerSpot): boolean {
    const [on] = useSetting(settings.interface.trailer[spot]);
-@@ -131,6 +181,32 @@ export function useTrailersOn(spot: TrailerSpot): boolean {
+@@ -124,6 +174,32 @@ export function useTrailersOn(spot: TrailerSpot): boolean {
      visibility.subscribe,
      visibility.get
    );
@@ -436,7 +339,7 @@ index e118a7d..9620d78 100644
    return allowed && shown && visible && !playback && !party;
  }
  
-@@ -288,6 +364,8 @@ export interface TrailerPreviewProps {
+@@ -214,6 +290,8 @@ export interface TrailerPreviewProps {
    soft?: boolean;
    /** Whether the picture shows, so what covers it can fade. */
    onShown?: (shown: boolean, trailer: Trailer) => void;
@@ -445,7 +348,7 @@ index e118a7d..9620d78 100644
    onEnded(end: TrailerEnd): void;
    onExitFull?: () => void;
  }
-@@ -314,9 +392,20 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+@@ -238,9 +316,20 @@ export function TrailerPreview(props: TrailerPreviewProps) {
    const prefs = usePlaybackPrefs();
    const [sound] = useSetting(settings.interface.trailerSound);
    const muted = !full && !sound;
@@ -469,7 +372,7 @@ index e118a7d..9620d78 100644
    const [clip] = React.useState(() =>
      props.within ? boxOf(props.within) : null
    );
-@@ -332,8 +421,42 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+@@ -256,8 +345,42 @@ export function TrailerPreview(props: TrailerPreviewProps) {
    const none =
      details.isError || (!!known && !trailer) || (muted && probe().ownVolume);
    const unplayable = playback.isError || playback.data?.kind === 'external';
@@ -498,7 +401,8 @@ index e118a7d..9620d78 100644
 +                    ? `${which}: waiting for playback preferences`
 +                    : `${which}: ${playback.data.kind === 'embed' ? 'starting in a YouTube embed' : 'starting in the player'}`;
 +  /* eslint-enable lingui/no-unlocalized-strings */
-+  React.useEffect(() => {
+   React.useEffect(() => {
+-    if (none) ended.current('over');
 +    trailerLog(`${named.current}: ${step}`);
 +  }, [step, named]);
 +  React.useEffect(
@@ -507,13 +411,12 @@ index e118a7d..9620d78 100644
 +    },
 +    [named]
 +  );
-   React.useEffect(() => {
--    if (none) ended.current('over');
++  React.useEffect(() => {
 +    if (none) ended.current('over', 'ended: nothing to play');
    }, [none, ended]);
    React.useEffect(() => {
      if (unplayable) next();
-@@ -356,9 +479,12 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+@@ -280,9 +403,12 @@ export function TrailerPreview(props: TrailerPreviewProps) {
      over: !!props.over,
      soft,
      muted,
@@ -528,7 +431,7 @@ index e118a7d..9620d78 100644
    };
    if (found.kind === 'embed')
      return <EmbeddedPreview key={trailer.url} id={found.id} {...common} />;
-@@ -367,6 +493,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+@@ -291,6 +417,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
      <PlayedPreview
        key={trailer.url}
        {...common}
@@ -536,7 +439,7 @@ index e118a7d..9620d78 100644
        item={item}
        trailer={trailer}
        url={found.url}
-@@ -426,7 +553,10 @@ function PlayedPreview({
+@@ -350,7 +477,10 @@ function PlayedPreview({
    onExitFull,
    onPrevious,
    onNext,
@@ -547,7 +450,7 @@ index e118a7d..9620d78 100644
    item: BaseItemDto;
    trailer: Trailer;
    url: string;
-@@ -442,9 +572,11 @@ function PlayedPreview({
+@@ -366,9 +496,11 @@ function PlayedPreview({
    const { client } = useSession();
    const video = React.useRef<HTMLVideoElement>(null);
    const [engines] = React.useState(() => [host ?? videoEngine(video)]);
@@ -561,7 +464,7 @@ index e118a7d..9620d78 100644
    );
    const [fit] = useSetting(settings.video.fit);
    // Without it, the app's player keeps the last style it was sent.
-@@ -469,10 +601,37 @@ function PlayedPreview({
+@@ -393,10 +525,37 @@ function PlayedPreview({
    );
    const shown = started && flowing && !error;
    useShown(shown, onShown);
@@ -601,7 +504,7 @@ index e118a7d..9620d78 100644
  
    // Drawn a pixel past the hole, so rounding never leaves a seam.
    const placed = React.useMemo<VideoFrame | null>(
-@@ -625,11 +784,15 @@ function EmbeddedPreview({
+@@ -553,11 +712,15 @@ function EmbeddedPreview({
              : undefined;
        if (state === PLAYING) setPlaying(true);
        else if (state === ENDED) latest.current.onEnded();

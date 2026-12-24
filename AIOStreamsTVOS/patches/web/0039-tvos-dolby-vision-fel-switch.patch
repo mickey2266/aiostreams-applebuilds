@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 107746b..14ac56d 100644
+index f91c3eb..06cd86b 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -462,6 +462,7 @@ function VideoCard() {
+@@ -465,6 +465,7 @@ function VideoCard() {
            onValueChange={setDolbyVision}
          />
        )}
@@ -10,21 +10,21 @@ index 107746b..14ac56d 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -562,6 +563,23 @@ function OtherUpscalingSwitch() {
+@@ -565,6 +566,23 @@ function OtherUpscalingSwitch() {
    );
  }
  
 +/**
 + * The Apple TV app's Dolby Vision Profile 7 FEL switch (`settings.video.dolbyVisionFel`, AIOStreamsTVOS).
-+ * Shown only under the Dolby Vision switch, which it depends on. In English only, as the help above.
++ * Shown only under the Dolby Vision switch, which it depends on. In the app's own catalog (`tvText`).
 + */
 +function DolbyVisionFelSwitch() {
 +  const [fel, setFel] = useSetting(settings.video.dolbyVisionFel);
 +  return (
 +    <Switch
 +      side="right"
-+      label="Dolby Vision profile 7 FEL"
-+      help="Plays profile 7 videos with a full enhancement layer (some UHD Blu-ray remuxes) with that layer folded into the picture's brightness curves, so a Dolby Vision TV shows more of the disc's detail. Starts and seeks take a little longer."
++      label={tvText('dolbyVision.felLabel')}
++      help={tvText('dolbyVision.felHelp')}
 +      value={fel}
 +      onValueChange={setFel}
 +    />

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/streaming.tsx b/packages/web/src/app/settings/streaming.tsx
-index 60f68aa7..29e66bed 100644
+index 60f68aa..29e66be 100644
 --- a/packages/web/src/app/settings/streaming.tsx
 +++ b/packages/web/src/app/settings/streaming.tsx
 @@ -11,11 +11,13 @@ import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
@@ -51,7 +51,7 @@ index 60f68aa7..29e66bed 100644
        )}
        {torrents && (
 diff --git a/packages/web/src/lib/hosts/shell/streams.ts b/packages/web/src/lib/hosts/shell/streams.ts
-index cd9688c5..05560c0a 100644
+index cd9688c..05560c0 100644
 --- a/packages/web/src/lib/hosts/shell/streams.ts
 +++ b/packages/web/src/lib/hosts/shell/streams.ts
 @@ -1,5 +1,5 @@
@@ -85,10 +85,10 @@ index cd9688c5..05560c0a 100644
      clientVersion: appBridge()?.version ?? null,
      torrent: settings.p2p.enabled.read(),
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index c6ba370c..39eb0806 100644
+index 0a01399..c50c61e 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -50,6 +50,7 @@ const TEXT = {
+@@ -45,6 +45,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 hours",
      "liveTv.watchLive": "Watch live",
      "liveTv.playFromStart": "Play from the start",
@@ -96,7 +96,7 @@ index c6ba370c..39eb0806 100644
    },
    "ar": {
      "row.seeAll": "عرض الكل",
-@@ -93,6 +94,7 @@ const TEXT = {
+@@ -83,6 +84,7 @@ const TEXT = {
      "liveRewind.twoHours": "ساعتان",
      "liveTv.watchLive": "مشاهدة مباشرة",
      "liveTv.playFromStart": "تشغيل من البداية",
@@ -104,7 +104,7 @@ index c6ba370c..39eb0806 100644
    },
    "ca": {
      "row.seeAll": "Mostra-ho tot",
-@@ -136,6 +138,7 @@ const TEXT = {
+@@ -121,6 +123,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 hores",
      "liveTv.watchLive": "Mira en directe",
      "liveTv.playFromStart": "Reprodueix des del principi",
@@ -112,7 +112,7 @@ index c6ba370c..39eb0806 100644
    },
    "de": {
      "row.seeAll": "Alle anzeigen",
-@@ -179,6 +182,7 @@ const TEXT = {
+@@ -159,6 +162,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 Stunden",
      "liveTv.watchLive": "Live ansehen",
      "liveTv.playFromStart": "Von Anfang an abspielen",
@@ -120,7 +120,7 @@ index c6ba370c..39eb0806 100644
    },
    "el": {
      "row.seeAll": "Προβολή όλων",
-@@ -222,6 +226,7 @@ const TEXT = {
+@@ -197,6 +201,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 ώρες",
      "liveTv.watchLive": "Ζωντανή παρακολούθηση",
      "liveTv.playFromStart": "Αναπαραγωγή από την αρχή",
@@ -128,7 +128,7 @@ index c6ba370c..39eb0806 100644
    },
    "es": {
      "row.seeAll": "Ver todo",
-@@ -265,6 +270,7 @@ const TEXT = {
+@@ -235,6 +240,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 horas",
      "liveTv.watchLive": "Ver en directo",
      "liveTv.playFromStart": "Reproducir desde el principio",
@@ -136,7 +136,7 @@ index c6ba370c..39eb0806 100644
    },
    "fi": {
      "row.seeAll": "Näytä kaikki",
-@@ -308,6 +314,7 @@ const TEXT = {
+@@ -273,6 +279,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 tuntia",
      "liveTv.watchLive": "Katso suorana",
      "liveTv.playFromStart": "Toista alusta",
@@ -144,7 +144,7 @@ index c6ba370c..39eb0806 100644
    },
    "fr": {
      "row.seeAll": "Tout voir",
-@@ -351,6 +358,7 @@ const TEXT = {
+@@ -311,6 +318,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 heures",
      "liveTv.watchLive": "Regarder en direct",
      "liveTv.playFromStart": "Lire depuis le début",
@@ -152,7 +152,7 @@ index c6ba370c..39eb0806 100644
    },
    "he": {
      "row.seeAll": "הצג הכול",
-@@ -394,6 +402,7 @@ const TEXT = {
+@@ -349,6 +357,7 @@ const TEXT = {
      "liveRewind.twoHours": "שעתיים",
      "liveTv.watchLive": "צפייה בשידור חי",
      "liveTv.playFromStart": "הפעלה מההתחלה",
@@ -160,7 +160,7 @@ index c6ba370c..39eb0806 100644
    },
    "id": {
      "row.seeAll": "Lihat semua",
-@@ -437,6 +446,7 @@ const TEXT = {
+@@ -387,6 +396,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 jam",
      "liveTv.watchLive": "Tonton langsung",
      "liveTv.playFromStart": "Putar dari awal",
@@ -168,7 +168,7 @@ index c6ba370c..39eb0806 100644
    },
    "it": {
      "row.seeAll": "Mostra tutto",
-@@ -480,6 +490,7 @@ const TEXT = {
+@@ -425,6 +435,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 ore",
      "liveTv.watchLive": "Guarda in diretta",
      "liveTv.playFromStart": "Riproduci dall'inizio",
@@ -176,7 +176,7 @@ index c6ba370c..39eb0806 100644
    },
    "ms": {
      "row.seeAll": "Lihat semua",
-@@ -523,6 +534,7 @@ const TEXT = {
+@@ -463,6 +474,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 jam",
      "liveTv.watchLive": "Tonton secara langsung",
      "liveTv.playFromStart": "Main dari permulaan",
@@ -184,7 +184,7 @@ index c6ba370c..39eb0806 100644
    },
    "nb": {
      "row.seeAll": "Se alle",
-@@ -566,6 +578,7 @@ const TEXT = {
+@@ -501,6 +513,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 timer",
      "liveTv.watchLive": "Se direkte",
      "liveTv.playFromStart": "Spill av fra starten",
@@ -192,7 +192,7 @@ index c6ba370c..39eb0806 100644
    },
    "nl": {
      "row.seeAll": "Alles bekijken",
-@@ -609,6 +622,7 @@ const TEXT = {
+@@ -539,6 +552,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 uur",
      "liveTv.watchLive": "Live kijken",
      "liveTv.playFromStart": "Afspelen vanaf het begin",
@@ -200,7 +200,7 @@ index c6ba370c..39eb0806 100644
    },
    "pl": {
      "row.seeAll": "Zobacz wszystko",
-@@ -652,6 +666,7 @@ const TEXT = {
+@@ -577,6 +591,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 godziny",
      "liveTv.watchLive": "Oglądaj na żywo",
      "liveTv.playFromStart": "Odtwórz od początku",
@@ -208,7 +208,7 @@ index c6ba370c..39eb0806 100644
    },
    "pt": {
      "row.seeAll": "Ver tudo",
-@@ -695,6 +710,7 @@ const TEXT = {
+@@ -615,6 +630,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 horas",
      "liveTv.watchLive": "Ver em direto",
      "liveTv.playFromStart": "Reproduzir desde o início",
@@ -216,7 +216,7 @@ index c6ba370c..39eb0806 100644
    },
    "pt-BR": {
      "row.seeAll": "Ver tudo",
-@@ -738,6 +754,7 @@ const TEXT = {
+@@ -653,6 +669,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 horas",
      "liveTv.watchLive": "Assistir ao vivo",
      "liveTv.playFromStart": "Reproduzir desde o início",
@@ -224,7 +224,7 @@ index c6ba370c..39eb0806 100644
    },
    "ro": {
      "row.seeAll": "Vezi tot",
-@@ -781,6 +798,7 @@ const TEXT = {
+@@ -691,6 +708,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 ore",
      "liveTv.watchLive": "Urmărește în direct",
      "liveTv.playFromStart": "Redă de la început",
@@ -232,7 +232,7 @@ index c6ba370c..39eb0806 100644
    },
    "ru": {
      "row.seeAll": "Показать все",
-@@ -824,6 +842,7 @@ const TEXT = {
+@@ -729,6 +747,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 часа",
      "liveTv.watchLive": "Смотреть в эфире",
      "liveTv.playFromStart": "Воспроизвести с начала",
@@ -240,7 +240,7 @@ index c6ba370c..39eb0806 100644
    },
    "sl": {
      "row.seeAll": "Prikaži vse",
-@@ -867,6 +886,7 @@ const TEXT = {
+@@ -767,6 +786,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 uri",
      "liveTv.watchLive": "Glej v živo",
      "liveTv.playFromStart": "Predvajaj od začetka",
@@ -248,7 +248,7 @@ index c6ba370c..39eb0806 100644
    },
    "sv": {
      "row.seeAll": "Visa alla",
-@@ -910,6 +930,7 @@ const TEXT = {
+@@ -805,6 +825,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 timmar",
      "liveTv.watchLive": "Titta live",
      "liveTv.playFromStart": "Spela upp från början",
@@ -256,15 +256,23 @@ index c6ba370c..39eb0806 100644
    },
    "tr": {
      "row.seeAll": "Tümünü gör",
-@@ -953,6 +974,7 @@ const TEXT = {
+@@ -843,6 +864,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 saat",
      "liveTv.watchLive": "Canlı izle",
      "liveTv.playFromStart": "Baştan oynat",
 +    "engineCache.help": "Oynatılanın ne kadarının kayıtlı kalacağı; böylece geri dönmek, yeniden izlemek veya uygulamaya dönmek indirme gerektirmez. En eskisi önce silinir. Bu Apple TV'deki boş alanın en fazla dörtte birini kullanır; tvOS yer azaldığında bunu temizleyebilir.",
    },
+   "vi": {
+     "row.seeAll": "Xem tất cả",
+@@ -881,6 +903,7 @@ const TEXT = {
+     "liveRewind.twoHours": "2 giờ",
+     "liveTv.watchLive": "Xem trực tiếp",
+     "liveTv.playFromStart": "Phát từ đầu",
++    "engineCache.help": "Lượng nội dung đã phát được lưu lại, để quay lại, xem lại hoặc trở lại ứng dụng mà không cần tải xuống. Nội dung cũ nhất bị xóa trước. Dùng tối đa một phần tư dung lượng còn trống của Apple TV này, và tvOS có thể xóa khi sắp hết chỗ.",
+   },
    "zh-Hans": {
      "row.seeAll": "查看全部",
-@@ -996,6 +1018,7 @@ const TEXT = {
+@@ -919,6 +942,7 @@ const TEXT = {
      "liveRewind.twoHours": "2 小时",
      "liveTv.watchLive": "观看直播",
      "liveTv.playFromStart": "从头播放",
@@ -273,10 +281,10 @@ index c6ba370c..39eb0806 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index baa25fd4..7aaf82fb 100644
+index 06c59c5..c227127 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -317,6 +317,8 @@ export const ENGINE_CACHES = [
+@@ -310,6 +310,8 @@ export const ENGINE_CACHES = [
    0, 1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000,
    20_000_000_000, 50_000_000_000,
  ] as const;
@@ -285,7 +293,7 @@ index baa25fd4..7aaf82fb 100644
  /** A common download program's, which indexers that check the agent know. */
  export const NZB_USER_AGENT = HEADER_PRESETS.sabnzbd['User-Agent'];
  export const VPN_KINDS = ['off', 'wireguard', 'network'] as const;
-@@ -830,7 +832,9 @@ export const settings = {
+@@ -817,7 +819,9 @@ export const settings = {
      /** Bytes of what was played kept on disk, torrent and usenet versions together. */
      cache: device<number>(
        'aiostreams-web-engine-cache',
@@ -296,7 +304,7 @@ index baa25fd4..7aaf82fb 100644
        ENGINE_CACHES
      ),
      vpn: local(device<VpnKind>('aiostreams-web-vpn', 'off', VPN_KINDS)),
-@@ -881,17 +885,29 @@ export const settings = {
+@@ -868,17 +872,29 @@ export const settings = {
      gpuSubtitles: device<boolean>('aiostreams-web-video-gpu-subtitles', true),
      upscaling: device<boolean>('aiostreams-web-video-upscaling', false),
      /** The Apple TV app's upscaling of everything that isn't anime (AIOStreamsTVOS). */

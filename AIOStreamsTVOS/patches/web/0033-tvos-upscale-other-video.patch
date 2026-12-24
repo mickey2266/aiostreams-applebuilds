@@ -1,8 +1,30 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index fa0400c..107746b 100644
+index 927c4d0..f91c3eb 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -477,6 +477,7 @@ function VideoCard() {
+@@ -27,7 +27,8 @@ import {
+   removeMpvShader,
+   saveMpvConfig,
+ } from '@/lib/hosts/shell/android';
+-import type { VideoOutput } from '@/lib/hosts/shell/bridge';
++import { appleTv, type VideoOutput } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
+ import {
+   CUSTOM_LINK,
+   LAUNCHED_PLAYERS,
+@@ -468,11 +469,18 @@ function VideoCard() {
+         <Switch
+           side="right"
+           label={t`Anime upscaling`}
+-          help={t`Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are.`}
++          help={
++            // The Apple TV app upscales anime with the engine's Anime4K line-art scaler, not the official app's anime shaders (AIOStreamsTVOS).
++            // In the app's own catalog (`tvText`): t`` compiles to an id, which shows as itself without a catalog entry.
++            appleTv()
++              ? tvText('upscaling.animeHelp')
++              : t`Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are.`
++          }
+           value={upscaling}
            onValueChange={setUpscaling}
          />
        )}
@@ -10,21 +32,21 @@ index fa0400c..107746b 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -544,6 +545,23 @@ function VideoCard() {
+@@ -540,6 +548,23 @@ function VideoCard() {
    );
  }
  
 +/**
 + * The Apple TV app's upscaling of everything else (`settings.video.upscalingOther`, AIOStreamsTVOS).
-+ * In English only, as the help above.
++ * In the app's own catalog (`tvText`).
 + */
 +function OtherUpscalingSwitch() {
 +  const [other, setOther] = useSetting(settings.video.upscalingOther);
 +  return (
 +    <Switch
 +      side="right"
-+      label="Upscale other video"
-+      help="Upscales films and shows that aren't anime with the Apple TV's super resolution, below 1080p, from tvOS 26: older and lower-resolution videos look sharper, though faces and fine detail can look smoothed. HDR and Dolby Vision videos, videos about as large as the screen, live channels and trailers stay as they are. Switching it during a video reopens the video where it is."
++      label={tvText('upscaling.otherLabel')}
++      help={tvText('upscaling.otherHelp')}
 +      value={other}
 +      onValueChange={setOther}
 +    />

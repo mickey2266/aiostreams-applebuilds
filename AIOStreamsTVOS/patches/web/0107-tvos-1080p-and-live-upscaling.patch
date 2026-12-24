@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index f9ed7e6..4c12ad6 100644
+index 1d7d315..f46d9e3 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -483,6 +483,8 @@ function VideoCard() {
+@@ -485,6 +485,8 @@ function VideoCard() {
          />
        )}
        {appleTv() && <OtherUpscalingSwitch />}
@@ -11,7 +11,7 @@ index f9ed7e6..4c12ad6 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -567,6 +569,40 @@ function OtherUpscalingSwitch() {
+@@ -569,6 +571,40 @@ function OtherUpscalingSwitch() {
    );
  }
  
@@ -68,13 +68,13 @@ index 3b6b4f5..8d7f765 100644
      frameRate: video.frameRate.read(),
      tunneling: video.tunneling.read(),
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 405e750..1279d86 100644
+index 49b0fbb..7a32bf1 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -37,6 +37,10 @@ const TEXT = {
-     "topShelf.help": "What the Top Shelf over AIOStreams on the Apple TV home screen shows: continue watching and next up with their pictures, the same titles as movie and show posters, or only the app's own image.",
-     "topShelf.thumbnails": "Thumbnails",
-     "topShelf.posters": "Posters",
+@@ -32,6 +32,10 @@ const TEXT = {
+     "toneMap.label": "HDR10 tone mapping",
+     "toneMap.help": "Maps HDR10 videos mastered brighter than your TV down to its peak brightness, so highlights keep their detail instead of clipping. Choose the peak your TV reaches. Dolby Vision, HDR10+ and HLG videos, and videos already within the peak, stay as they are. A tone-mapped video has no picture-in-picture and plays Dolby Digital Plus Atmos without its heights.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Upscale 1080p video",
 +    "upscaling.fullHdHelp": "Upscales 1080p films and shows to a 4K TV with Lanczos, sharper than the Apple TV\u0027s own scaling. HDR and Dolby Vision videos, live channels and trailers stay as they are. An upscaled 1080p video has no picture-in-picture and plays Dolby Digital Plus Atmos without its heights. Switching it during a video reopens the video where it is.",
 +    "upscaling.liveLabel": "Upscale live channels",
@@ -82,10 +82,10 @@ index 405e750..1279d86 100644
    },
    "ar": {
      "about.tvosApp": "تطبيق tvOS",
-@@ -67,6 +71,10 @@ const TEXT = {
-     "topShelf.help": "ما يعرضه Top Shelf فوق AIOStreams في الشاشة الرئيسية لـ Apple TV: متابعة المشاهدة والتالي بصورها، أو العناوين نفسها كملصقات أفلام ومسلسلات، أو صورة التطبيق فقط.",
-     "topShelf.thumbnails": "الصور المصغرة",
-     "topShelf.posters": "الملصقات",
+@@ -57,6 +61,10 @@ const TEXT = {
+     "toneMap.label": "رسم نغمات HDR10",
+     "toneMap.help": "يخفض سطوع فيديوهات HDR10 المُعدّة بسطوع أعلى من تلفزيونك إلى ذروة سطوعه، فتحتفظ المناطق الساطعة بتفاصيلها بدل أن تُقتطع. اختر الذروة التي يبلغها تلفزيونك. تبقى فيديوهات Dolby Vision وHDR10+ وHLG، والفيديوهات التي ضمن الذروة أصلًا، كما هي. لا تتوفر صورة داخل صورة مع الفيديو المعالَج، ويُشغَّل Dolby Digital Plus Atmos بدون الارتفاعات.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "تحسين دقة فيديو 1080p",
 +    "upscaling.fullHdHelp": "يحسّن دقة الأفلام والمسلسلات بدقة 1080p لتناسب تلفزيون 4K باستخدام Lanczos، فتبدو أوضح من التكبير المدمج في Apple TV. تبقى فيديوهات HDR وDolby Vision والقنوات المباشرة والمقاطع الدعائية كما هي. لا يتوفر للفيديو المحسّن بدقة 1080p وضع صورة داخل صورة، ويُشغَّل Dolby Digital Plus Atmos بدون الارتفاعات. يؤدي تبديله أثناء الفيديو إلى إعادة فتحه من الموضع نفسه.",
 +    "upscaling.liveLabel": "تحسين دقة القنوات المباشرة",
@@ -93,10 +93,10 @@ index 405e750..1279d86 100644
    },
    "ca": {
      "about.tvosApp": "Aplicació de tvOS",
-@@ -97,6 +105,10 @@ const TEXT = {
-     "topShelf.help": "El que mostra el Top Shelf sobre AIOStreams a la pantalla d'inici de l'Apple TV: continua mirant i els següents amb les seves imatges, els mateixos títols com a pòsters de pel·lícules i sèries, o només la imatge de l'aplicació.",
-     "topShelf.thumbnails": "Miniatures",
-     "topShelf.posters": "Pòsters",
+@@ -82,6 +90,10 @@ const TEXT = {
+     "toneMap.label": "Mapatge de tons HDR10",
+     "toneMap.help": "Adapta els vídeos HDR10 masteritzats amb més brillantor que el teu televisor a la brillantor màxima del televisor, perquè les llums altes conservin els detalls en lloc de retallar-se. Tria el màxim que assoleix el teu televisor. Els vídeos Dolby Vision, HDR10+ i HLG, i els que ja són dins del màxim, es queden tal com són. Un vídeo amb mapatge de tons no té imatge dins d'imatge i reprodueix Dolby Digital Plus Atmos sense els canals d'alçada.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Augmenta la resolució del vídeo 1080p",
 +    "upscaling.fullHdHelp": "Augmenta la resolució de les pel·lícules i sèries 1080p per a un televisor 4K amb Lanczos, amb més nitidesa que l\u0027escalat de l\u0027Apple TV. Els vídeos HDR i Dolby Vision, els canals en directe i els tràilers es queden tal com són. Un vídeo 1080p ampliat no té imatge dins d\u0027imatge i reprodueix Dolby Digital Plus Atmos sense els canals d\u0027alçada. Canviar-ho durant un vídeo el torna a obrir on és.",
 +    "upscaling.liveLabel": "Augmenta la resolució dels canals en directe",
@@ -104,10 +104,10 @@ index 405e750..1279d86 100644
    },
    "de": {
      "about.tvosApp": "tvOS-App",
-@@ -127,6 +139,10 @@ const TEXT = {
-     "topShelf.help": "Was das Top Shelf über AIOStreams auf dem Home-Bildschirm des Apple TV zeigt: Weiterschauen und Als Nächstes mit ihren Bildern, dieselben Titel als Film- und Serienposter oder nur das eigene Bild der App.",
-     "topShelf.thumbnails": "Vorschaubilder",
-     "topShelf.posters": "Poster",
+@@ -107,6 +119,10 @@ const TEXT = {
+     "toneMap.label": "HDR10-Tone-Mapping",
+     "toneMap.help": "Passt HDR10-Videos, die heller gemastert wurden als dein Fernseher darstellen kann, an dessen Spitzenhelligkeit an, damit Lichter ihre Details behalten, statt abgeschnitten zu werden. Wähle die Spitzenhelligkeit, die dein Fernseher erreicht. Dolby-Vision-, HDR10+- und HLG-Videos sowie Videos, die bereits innerhalb der Spitzenhelligkeit liegen, bleiben unverändert. Ein Video mit Tone-Mapping hat kein Bild-in-Bild und spielt Dolby Digital Plus Atmos ohne Höhenkanäle ab.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "1080p-Video hochskalieren",
 +    "upscaling.fullHdHelp": "Skaliert 1080p-Filme und -Serien mit Lanczos auf einen 4K-Fernseher hoch, schärfer als die Skalierung des Apple TV. HDR- und Dolby-Vision-Videos, Live-Kanäle und Trailer bleiben unverändert. Ein hochskaliertes 1080p-Video hat kein Bild-in-Bild und spielt Dolby Digital Plus Atmos ohne Höhenkanäle ab. Wird es während eines Videos umgeschaltet, öffnet sich das Video an derselben Stelle neu.",
 +    "upscaling.liveLabel": "Live-Kanäle hochskalieren",
@@ -115,10 +115,10 @@ index 405e750..1279d86 100644
    },
    "el": {
      "about.tvosApp": "Εφαρμογή tvOS",
-@@ -157,6 +173,10 @@ const TEXT = {
-     "topShelf.help": "Τι δείχνει το Top Shelf πάνω από το AIOStreams στην αρχική οθόνη του Apple TV: τη συνέχεια παρακολούθησης και τα επόμενα επεισόδια με τις εικόνες τους, τους ίδιους τίτλους ως αφίσες ταινιών και σειρών, ή μόνο την εικόνα της εφαρμογής.",
-     "topShelf.thumbnails": "Μικρογραφίες",
-     "topShelf.posters": "Αφίσες",
+@@ -132,6 +148,10 @@ const TEXT = {
+     "toneMap.label": "Αντιστοίχιση τόνων HDR10",
+     "toneMap.help": "Μειώνει τα βίντεο HDR10 που έχουν μαστερινγκ σε μεγαλύτερη φωτεινότητα από την τηλεόρασή σου στη μέγιστη φωτεινότητά της, ώστε τα φωτεινά σημεία να κρατούν τις λεπτομέρειές τους αντί να κόβονται. Επίλεξε τη μέγιστη φωτεινότητα της τηλεόρασής σου. Τα βίντεο Dolby Vision, HDR10+ και HLG, καθώς και τα βίντεο που είναι ήδη εντός αυτής, μένουν όπως είναι. Ένα βίντεο με αντιστοίχιση τόνων δεν έχει εικόνα μέσα σε εικόνα και παίζει το Dolby Digital Plus Atmos χωρίς τα ύψη.",
+     "toneMap.nits": "{n} νιτ",
 +    "upscaling.fullHdLabel": "Αναβάθμιση βίντεο 1080p",
 +    "upscaling.fullHdHelp": "Αναβαθμίζει ταινίες και σειρές 1080p για τηλεόραση 4K με Lanczos, πιο καθαρά από την κλιμάκωση του Apple TV. Τα βίντεο HDR και Dolby Vision, τα ζωντανά κανάλια και τα τρέιλερ μένουν όπως είναι. Ένα αναβαθμισμένο βίντεο 1080p δεν έχει εικόνα μέσα σε εικόνα και παίζει το Dolby Digital Plus Atmos χωρίς τα ύψη. Η αλλαγή του κατά τη διάρκεια ενός βίντεο το ανοίγει ξανά από το ίδιο σημείο.",
 +    "upscaling.liveLabel": "Αναβάθμιση ζωντανών καναλιών",
@@ -126,10 +126,10 @@ index 405e750..1279d86 100644
    },
    "es": {
      "about.tvosApp": "App de tvOS",
-@@ -187,6 +207,10 @@ const TEXT = {
-     "topShelf.help": "Lo que muestra el Top Shelf sobre AIOStreams en la pantalla de inicio del Apple TV: seguir viendo y a continuación con sus imágenes, los mismos títulos como pósteres de películas y series, o solo la imagen de la app.",
-     "topShelf.thumbnails": "Miniaturas",
-     "topShelf.posters": "Pósteres",
+@@ -157,6 +177,10 @@ const TEXT = {
+     "toneMap.label": "Mapeo de tonos HDR10",
+     "toneMap.help": "Ajusta los videos HDR10 masterizados con más brillo que tu televisor al brillo máximo de este, para que las luces altas conserven su detalle en lugar de recortarse. Elige el brillo máximo que alcanza tu televisor. Los videos Dolby Vision, HDR10+ y HLG, y los que ya están dentro del brillo máximo, se quedan como están. Un video con mapeo de tonos no tiene imagen en imagen y reproduce Dolby Digital Plus Atmos sin sus alturas.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Escalar video 1080p",
 +    "upscaling.fullHdHelp": "Escala las películas y series 1080p a un televisor 4K con Lanczos, con más nitidez que el escalado del Apple TV. Los videos HDR y Dolby Vision, los canales en directo y los tráileres se quedan como están. Un video 1080p escalado no tiene imagen en imagen y reproduce Dolby Digital Plus Atmos sin sus alturas. Cambiarlo durante un video lo vuelve a abrir donde está.",
 +    "upscaling.liveLabel": "Escalar canales en directo",
@@ -137,10 +137,10 @@ index 405e750..1279d86 100644
    },
    "fi": {
      "about.tvosApp": "tvOS-sovellus",
-@@ -217,6 +241,10 @@ const TEXT = {
-     "topShelf.help": "Mitä Top Shelf näyttää AIOStreamsin yläpuolella Apple TV:n kotinäytössä: jatka katsomista ja seuraavaksi kuvineen, samat nimikkeet elokuvien ja sarjojen julisteina tai vain sovelluksen oman kuvan.",
-     "topShelf.thumbnails": "Pikkukuvat",
-     "topShelf.posters": "Julisteet",
+@@ -182,6 +206,10 @@ const TEXT = {
+     "toneMap.label": "HDR10-sävykartoitus",
+     "toneMap.help": "Sovittaa HDR10-videot, jotka on masteroitu televisiotasi kirkkaammiksi, television huippukirkkauteen, jotta kirkkaat kohdat säilyttävät yksityiskohtansa eivätkä leikkaudu. Valitse huippu, jonka televisiosi saavuttaa. Dolby Vision-, HDR10+- ja HLG-videot sekä videot, jotka ovat jo huipun rajoissa, pysyvät ennallaan. Sävykartoitetulla videolla ei ole kuva kuvassa -toimintoa, ja se toistaa Dolby Digital Plus Atmosin ilman korkeuskanavia.",
+     "toneMap.nits": "{n} nitiä",
 +    "upscaling.fullHdLabel": "Skaalaa 1080p-video",
 +    "upscaling.fullHdHelp": "Skaalaa 1080p-elokuvat ja -sarjat 4K-televisioon Lanczos-menetelmällä, terävämmin kuin Apple TV:n oma skaalaus. HDR- ja Dolby Vision -videot, suorat kanavat ja trailerit pysyvät ennallaan. Skaalatulla 1080p-videolla ei ole kuva kuvassa -tilaa, ja Dolby Digital Plus Atmos toistetaan ilman korkeuskanavia. Asetuksen vaihtaminen videon aikana avaa videon uudelleen samasta kohdasta.",
 +    "upscaling.liveLabel": "Skaalaa suorat kanavat",
@@ -148,10 +148,10 @@ index 405e750..1279d86 100644
    },
    "fr": {
      "about.tvosApp": "App tvOS",
-@@ -247,6 +275,10 @@ const TEXT = {
-     "topShelf.help": "Ce que le Top Shelf affiche au-dessus d'AIOStreams sur l'écran d'accueil de l'Apple TV : la reprise de la lecture et les épisodes à suivre avec leurs images, les mêmes titres en affiches de films et de séries, ou seulement l'image de l'app.",
-     "topShelf.thumbnails": "Vignettes",
-     "topShelf.posters": "Affiches",
+@@ -207,6 +235,10 @@ const TEXT = {
+     "toneMap.label": "Tone mapping HDR10",
+     "toneMap.help": "Ramène les vidéos HDR10 masterisées plus lumineuses que votre téléviseur à sa luminosité maximale, afin que les hautes lumières gardent leurs détails au lieu d'être écrêtées. Choisissez la luminosité maximale que atteint votre téléviseur. Les vidéos Dolby Vision, HDR10+ et HLG, ainsi que celles déjà dans la limite de la luminosité maximale, restent inchangées. Une vidéo avec tone mapping n'a pas d'image dans l'image et lit le Dolby Digital Plus Atmos sans ses canaux de hauteur.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Améliorer la résolution des vidéos 1080p",
 +    "upscaling.fullHdHelp": "Améliore la résolution des films et séries 1080p pour un téléviseur 4K avec Lanczos, plus nettement que la mise à l\u0027échelle de l\u0027Apple TV. Les vidéos HDR et Dolby Vision, les chaînes en direct et les bandes-annonces restent telles quelles. Une vidéo 1080p améliorée n\u0027a pas d\u0027incrustation d\u0027image et lit le Dolby Digital Plus Atmos sans ses canaux de hauteur. Le changer pendant une vidéo la rouvre là où elle en est.",
 +    "upscaling.liveLabel": "Améliorer la résolution des chaînes en direct",
@@ -159,10 +159,10 @@ index 405e750..1279d86 100644
    },
    "he": {
      "about.tvosApp": "אפליקציית tvOS",
-@@ -277,6 +309,10 @@ const TEXT = {
-     "topShelf.help": "מה ה-Top Shelf מעל AIOStreams במסך הבית של Apple TV מציג: המשך צפייה והבאים בתור עם התמונות שלהם, אותם כותרים כפוסטרים של סרטים וסדרות, או רק התמונה של האפליקציה.",
-     "topShelf.thumbnails": "תמונות ממוזערות",
-     "topShelf.posters": "פוסטרים",
+@@ -232,6 +264,10 @@ const TEXT = {
+     "toneMap.label": "מיפוי גוונים ל־HDR10",
+     "toneMap.help": "מתאים סרטוני HDR10 שמוסטרו בהירים יותר מהטלוויזיה לבהירות השיא שלה, כך שהאזורים הבהירים שומרים על הפרטים במקום להישרף. יש לבחור את השיא שהטלוויזיה מגיעה אליו. סרטוני Dolby Vision,‏ HDR10+ ו־HLG, וסרטונים שכבר נמצאים בתוך השיא, נשארים כפי שהם. בסרטון עם מיפוי גוונים אין תמונה בתוך תמונה, ו־Dolby Digital Plus Atmos מתנגן בלי ערוצי הגובה.",
+     "toneMap.nits": "{n} ניט",
 +    "upscaling.fullHdLabel": "הגדלת וידאו 1080p",
 +    "upscaling.fullHdHelp": "מגדיל סרטים וסדרות ב-1080p לטלוויזיית 4K באמצעות Lanczos, חד יותר מההגדלה של Apple TV. סרטוני HDR ו-Dolby Vision, ערוצים חיים וטריילרים נשארים כפי שהם. לסרטון 1080p מוגדל אין תמונה בתוך תמונה, ו-Dolby Digital Plus Atmos מתנגן בלי ערוצי הגובה. החלפתו במהלך סרטון פותחת אותו מחדש מאותה נקודה.",
 +    "upscaling.liveLabel": "הגדלת ערוצים חיים",
@@ -170,10 +170,10 @@ index 405e750..1279d86 100644
    },
    "id": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -307,6 +343,10 @@ const TEXT = {
-     "topShelf.help": "Apa yang ditampilkan Top Shelf di atas AIOStreams di layar utama Apple TV: lanjutkan menonton dan berikutnya ditonton beserta gambarnya, judul yang sama sebagai poster film dan serial, atau hanya gambar aplikasi.",
-     "topShelf.thumbnails": "Gambar mini",
-     "topShelf.posters": "Poster",
+@@ -257,6 +293,10 @@ const TEXT = {
+     "toneMap.label": "Tone mapping HDR10",
+     "toneMap.help": "Menurunkan video HDR10 yang dimaster lebih terang dari TV Anda ke kecerahan puncak TV, sehingga bagian terang tetap detail dan tidak terpotong. Pilih kecerahan puncak yang dicapai TV Anda. Video Dolby Vision, HDR10+, dan HLG, serta video yang sudah dalam batas puncak, tidak diubah. Video yang di-tone-map tidak mendukung picture-in-picture dan memutar Dolby Digital Plus Atmos tanpa kanal tinggi.",
+     "toneMap.nits": "{n} nit",
 +    "upscaling.fullHdLabel": "Tingkatkan resolusi video 1080p",
 +    "upscaling.fullHdHelp": "Meningkatkan resolusi film dan serial 1080p ke TV 4K dengan Lanczos, lebih tajam daripada penskalaan bawaan Apple TV. Video HDR dan Dolby Vision, saluran langsung, dan trailer tetap apa adanya. Video 1080p yang ditingkatkan tidak memiliki gambar-dalam-gambar dan memutar Dolby Digital Plus Atmos tanpa kanal ketinggiannya. Mengubahnya saat video diputar akan membuka ulang video di posisi yang sama.",
 +    "upscaling.liveLabel": "Tingkatkan resolusi saluran langsung",
@@ -181,10 +181,10 @@ index 405e750..1279d86 100644
    },
    "it": {
      "about.tvosApp": "App tvOS",
-@@ -337,6 +377,10 @@ const TEXT = {
-     "topShelf.help": "Cosa mostra il Top Shelf sopra AIOStreams nella schermata Home dell'Apple TV: continua a guardare e a seguire con le loro immagini, gli stessi titoli come locandine di film e serie TV, oppure solo l'immagine dell'app.",
-     "topShelf.thumbnails": "Miniature",
-     "topShelf.posters": "Locandine",
+@@ -282,6 +322,10 @@ const TEXT = {
+     "toneMap.label": "Tone mapping HDR10",
+     "toneMap.help": "Adatta i video HDR10 masterizzati con una luminosità superiore a quella del tuo TV al picco di luminosità del TV, così le alte luci mantengono i dettagli invece di venire tagliate. Scegli il picco che raggiunge il tuo TV. I video Dolby Vision, HDR10+ e HLG, e quelli già entro il picco, restano invariati. Un video con tone mapping non ha picture-in-picture e riproduce Dolby Digital Plus Atmos senza i canali d'altezza.",
+     "toneMap.nits": "{n} nit",
 +    "upscaling.fullHdLabel": "Upscaling dei video 1080p",
 +    "upscaling.fullHdHelp": "Porta film e serie TV 1080p alla risoluzione di un televisore 4K con Lanczos, in modo più nitido del ridimensionamento dell\u0027Apple TV. I video HDR e Dolby Vision, i canali in diretta e i trailer restano come sono. Un video 1080p ingrandito non ha picture-in-picture e riproduce Dolby Digital Plus Atmos senza i canali di altezza. Cambiarlo durante un video lo riapre dal punto in cui si trova.",
 +    "upscaling.liveLabel": "Upscaling dei canali in diretta",
@@ -192,10 +192,10 @@ index 405e750..1279d86 100644
    },
    "ms": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -367,6 +411,10 @@ const TEXT = {
-     "topShelf.help": "Apa yang ditunjukkan Top Shelf di atas AIOStreams pada skrin utama Apple TV: teruskan menonton dan seterusnya dengan gambarnya, tajuk yang sama sebagai poster filem dan rancangan, atau hanya imej aplikasi itu sendiri.",
-     "topShelf.thumbnails": "Imej kecil",
-     "topShelf.posters": "Poster",
+@@ -307,6 +351,10 @@ const TEXT = {
+     "toneMap.label": "Pemetaan ton HDR10",
+     "toneMap.help": "Memetakan video HDR10 yang dimaster lebih cerah daripada TV anda kepada kecerahan puncaknya, supaya kawasan terang kekal berbutiran dan tidak terpotong. Pilih puncak yang dicapai TV anda. Video Dolby Vision, HDR10+ dan HLG, serta video yang sudah dalam had puncak, kekal seperti asal. Video yang dipetakan ton tiada Gambar dalam Gambar (PiP) dan memainkan Dolby Digital Plus Atmos tanpa ketinggiannya.",
+     "toneMap.nits": "{n} nit",
 +    "upscaling.fullHdLabel": "Tingkatkan skala video 1080p",
 +    "upscaling.fullHdHelp": "Meningkatkan skala filem dan rancangan 1080p ke TV 4K dengan Lanczos, lebih tajam daripada penskalaan Apple TV sendiri. Video HDR dan Dolby Vision, saluran langsung dan treler kekal seperti asal. Video 1080p yang ditingkatkan tiada gambar dalam gambar dan memainkan Dolby Digital Plus Atmos tanpa saluran ketinggiannya. Menukarnya semasa video dimainkan akan membuka semula video di kedudukan yang sama.",
 +    "upscaling.liveLabel": "Tingkatkan skala saluran langsung",
@@ -203,10 +203,10 @@ index 405e750..1279d86 100644
    },
    "nb": {
      "about.tvosApp": "tvOS-app",
-@@ -397,6 +445,10 @@ const TEXT = {
-     "topShelf.help": "Hva Top Shelf over AIOStreams på Apple TV-hjemskjermen viser: fortsett å se og neste med bildene sine, de samme titlene som film- og serieplakater, eller bare appens eget bilde.",
-     "topShelf.thumbnails": "Miniatyrbilder",
-     "topShelf.posters": "Plakater",
+@@ -332,6 +380,10 @@ const TEXT = {
+     "toneMap.label": "HDR10-tonekartlegging",
+     "toneMap.help": "Tilpasser HDR10-videoer som er mastret lysere enn TV-en din til toppstyrken på TV-en, slik at høylys beholder detaljene i stedet for å klippes. Velg toppstyrken TV-en din klarer. Videoer i Dolby Vision, HDR10+ og HLG, og videoer som allerede ligger innenfor toppstyrken, forblir uendret. En tonekartlagt video har ikke bilde-i-bilde og spiller av Dolby Digital Plus Atmos uten høydekanalene.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Oppskaler 1080p-video",
 +    "upscaling.fullHdHelp": "Oppskalerer 1080p-filmer og -serier til en 4K-TV med Lanczos, skarpere enn Apple TVs egen skalering. HDR- og Dolby Vision-videoer, direktekanaler og trailere forblir som de er. En oppskalert 1080p-video har ikke bilde-i-bilde og spiller Dolby Digital Plus Atmos uten høydekanalene. Endres det under en video, åpnes videoen igjen der den er.",
 +    "upscaling.liveLabel": "Oppskaler direktekanaler",
@@ -214,10 +214,10 @@ index 405e750..1279d86 100644
    },
    "nl": {
      "about.tvosApp": "tvOS-app",
-@@ -427,6 +479,10 @@ const TEXT = {
-     "topShelf.help": "Wat de Top Shelf boven AIOStreams op het beginscherm van de Apple TV toont: verder kijken en volgende met hun afbeeldingen, dezelfde titels als film- en serieposters, of alleen de eigen afbeelding van de app.",
-     "topShelf.thumbnails": "Miniaturen",
-     "topShelf.posters": "Posters",
+@@ -357,6 +409,10 @@ const TEXT = {
+     "toneMap.label": "HDR10-tone mapping",
+     "toneMap.help": "Past HDR10-video's die helderder zijn gemasterd dan je tv aankan aan op de piekhelderheid van de tv, zodat hooglichten hun details behouden in plaats van weg te vallen. Kies de piek die je tv haalt. Dolby Vision-, HDR10+- en HLG-video's, en video's die al binnen de piek vallen, blijven ongewijzigd. Een video met tone mapping heeft geen beeld-in-beeld en speelt Dolby Digital Plus Atmos af zonder de hoogtekanalen.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "1080p-video opschalen",
 +    "upscaling.fullHdHelp": "Schaalt 1080p-films en -series met Lanczos op naar een 4K-tv, scherper dan de eigen schaling van de Apple TV. HDR- en Dolby Vision-video\u0027s, livekanalen en trailers blijven zoals ze zijn. Een opgeschaalde 1080p-video heeft geen beeld-in-beeld en speelt Dolby Digital Plus Atmos af zonder de hoogtekanalen. Omschakelen tijdens een video opent de video opnieuw op dezelfde plek.",
 +    "upscaling.liveLabel": "Livekanalen opschalen",
@@ -225,10 +225,10 @@ index 405e750..1279d86 100644
    },
    "pl": {
      "about.tvosApp": "Aplikacja tvOS",
-@@ -457,6 +513,10 @@ const TEXT = {
-     "topShelf.help": "Co pokazuje Top Shelf nad AIOStreams na ekranie początkowym Apple TV: kontynuuj oglądanie i następne z ich obrazami, te same tytuły jako plakaty filmów i seriali albo tylko własny obraz aplikacji.",
-     "topShelf.thumbnails": "Miniatury",
-     "topShelf.posters": "Plakaty",
+@@ -382,6 +438,10 @@ const TEXT = {
+     "toneMap.label": "Mapowanie tonów HDR10",
+     "toneMap.help": "Mapuje wideo HDR10 przygotowane jaśniej, niż potrafi Twój telewizor, do jego jasności szczytowej, dzięki czemu światła zachowują szczegóły zamiast być ucinane. Wybierz jasność szczytową swojego telewizora. Wideo Dolby Vision, HDR10+ i HLG oraz wideo mieszczące się już w tej jasności pozostają bez zmian. Wideo z mapowaniem tonów nie ma obrazu w obrazie i odtwarza Dolby Digital Plus Atmos bez kanałów wysokości.",
+     "toneMap.nits": "{n} nitów",
 +    "upscaling.fullHdLabel": "Skalowanie wideo 1080p",
 +    "upscaling.fullHdHelp": "Skaluje filmy i seriale 1080p do telewizora 4K metodą Lanczos, ostrzej niż wbudowane skalowanie Apple TV. Filmy HDR i Dolby Vision, kanały na żywo i zwiastuny pozostają bez zmian. Przeskalowane wideo 1080p nie ma obrazu w obrazie i odtwarza Dolby Digital Plus Atmos bez kanałów wysokości. Przełączenie w trakcie filmu otwiera go ponownie w tym samym miejscu.",
 +    "upscaling.liveLabel": "Skalowanie kanałów na żywo",
@@ -236,10 +236,10 @@ index 405e750..1279d86 100644
    },
    "pt": {
      "about.tvosApp": "App tvOS",
-@@ -487,6 +547,10 @@ const TEXT = {
-     "topShelf.help": "O que o Top Shelf sobre a AIOStreams no ecrã principal da Apple TV mostra: continuar a ver e a seguir com as suas imagens, os mesmos títulos como cartazes de filmes e séries, ou apenas a imagem da própria app.",
-     "topShelf.thumbnails": "Miniaturas",
-     "topShelf.posters": "Cartazes",
+@@ -407,6 +467,10 @@ const TEXT = {
+     "toneMap.label": "Mapeamento de tons HDR10",
+     "toneMap.help": "Ajusta os vídeos HDR10 masterizados com mais brilho do que a sua TV ao brilho máximo desta, para que as luzes altas mantenham o detalhe em vez de serem cortadas. Escolha o brilho máximo que a sua TV atinge. Os vídeos Dolby Vision, HDR10+ e HLG, e os que já estão dentro do brilho máximo, ficam como estão. Um vídeo com mapeamento de tons não tem imagem na imagem e reproduz Dolby Digital Plus Atmos sem as alturas.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Aumentar a resolução de vídeo 1080p",
 +    "upscaling.fullHdHelp": "Aumenta a resolução de filmes e séries 1080p para um televisor 4K com Lanczos, com mais nitidez do que o redimensionamento da Apple TV. Os vídeos HDR e Dolby Vision, os canais em direto e os trailers ficam como estão. Um vídeo 1080p ampliado não tem imagem dentro de imagem e reproduz Dolby Digital Plus Atmos sem os canais de altura. Alterá-lo durante um vídeo reabre-o no mesmo ponto.",
 +    "upscaling.liveLabel": "Aumentar a resolução dos canais em direto",
@@ -247,10 +247,10 @@ index 405e750..1279d86 100644
    },
    "pt-BR": {
      "about.tvosApp": "App tvOS",
-@@ -517,6 +581,10 @@ const TEXT = {
-     "topShelf.help": "O que o Top Shelf acima do AIOStreams na tela de início da Apple TV mostra: continuar assistindo e a seguir com suas imagens, os mesmos títulos como pôsteres de filmes e séries, ou só a imagem do próprio app.",
-     "topShelf.thumbnails": "Miniaturas",
-     "topShelf.posters": "Pôsteres",
+@@ -432,6 +496,10 @@ const TEXT = {
+     "toneMap.label": "Mapeamento de tons HDR10",
+     "toneMap.help": "Ajusta vídeos HDR10 masterizados com mais brilho do que sua TV ao brilho máximo dela, para que as luzes altas mantenham os detalhes em vez de serem cortadas. Escolha o brilho máximo que sua TV atinge. Vídeos Dolby Vision, HDR10+ e HLG, e os que já estão dentro do brilho máximo, permanecem como estão. Um vídeo com mapeamento de tons não tem picture-in-picture e reproduz Dolby Digital Plus Atmos sem as alturas.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Aumentar a resolução de vídeo 1080p",
 +    "upscaling.fullHdHelp": "Aumenta a resolução de filmes e séries 1080p para uma TV 4K com Lanczos, com mais nitidez que o redimensionamento da Apple TV. Vídeos HDR e Dolby Vision, canais ao vivo e trailers ficam como estão. Um vídeo 1080p ampliado não tem imagem em imagem e reproduz Dolby Digital Plus Atmos sem os canais de altura. Alterar durante um vídeo reabre o vídeo no mesmo ponto.",
 +    "upscaling.liveLabel": "Aumentar a resolução dos canais ao vivo",
@@ -258,10 +258,10 @@ index 405e750..1279d86 100644
    },
    "ro": {
      "about.tvosApp": "Aplicația tvOS",
-@@ -547,6 +615,10 @@ const TEXT = {
-     "topShelf.help": "Ce afișează Top Shelf deasupra AIOStreams pe ecranul principal al Apple TV: continuă vizionarea și urmează, cu imaginile lor, aceleași titluri ca afișe de filme și seriale sau doar imaginea aplicației.",
-     "topShelf.thumbnails": "Miniaturi",
-     "topShelf.posters": "Afișe",
+@@ -457,6 +525,10 @@ const TEXT = {
+     "toneMap.label": "Mapare de tonuri HDR10",
+     "toneMap.help": "Mapează videoclipurile HDR10 masterizate mai luminos decât televizorul tău la luminozitatea maximă a acestuia, astfel încât zonele luminoase își păstrează detaliile în loc să fie tăiate. Alege luminozitatea maximă a televizorului tău. Videoclipurile Dolby Vision, HDR10+ și HLG, precum și cele deja în limita acestei luminozități, rămân neschimbate. Un videoclip cu mapare de tonuri nu are imagine în imagine și redă Dolby Digital Plus Atmos fără canalele de înălțime.",
+     "toneMap.nits": "{n} de niți",
 +    "upscaling.fullHdLabel": "Mărește rezoluția videoclipurilor 1080p",
 +    "upscaling.fullHdHelp": "Mărește rezoluția filmelor și serialelor 1080p pentru un televizor 4K cu Lanczos, mai clar decât scalarea proprie a Apple TV. Videoclipurile HDR și Dolby Vision, canalele live și trailerele rămân neschimbate. Un videoclip 1080p mărit nu are imagine în imagine și redă Dolby Digital Plus Atmos fără canalele de înălțime. Schimbarea în timpul unui videoclip îl redeschide din același loc.",
 +    "upscaling.liveLabel": "Mărește rezoluția canalelor live",
@@ -269,10 +269,10 @@ index 405e750..1279d86 100644
    },
    "ru": {
      "about.tvosApp": "Приложение tvOS",
-@@ -577,6 +649,10 @@ const TEXT = {
-     "topShelf.help": "Что Top Shelf над AIOStreams показывает на экране «Домой» Apple TV: продолжить просмотр и следующие серии с их изображениями, те же названия в виде постеров фильмов и сериалов или только собственное изображение приложения.",
-     "topShelf.thumbnails": "Миниатюры",
-     "topShelf.posters": "Постеры",
+@@ -482,6 +554,10 @@ const TEXT = {
+     "toneMap.label": "Тональное отображение HDR10",
+     "toneMap.help": "Приводит видео HDR10, записанные ярче, чем может показать ваш телевизор, к его пиковой яркости, чтобы света сохраняли детали, а не обрезались. Выберите пиковую яркость вашего телевизора. Видео Dolby Vision, HDR10+ и HLG, а также видео в пределах этой яркости остаются без изменений. У видео с тональным отображением нет режима «картинка в картинке», а Dolby Digital Plus Atmos воспроизводится без каналов высоты.",
+     "toneMap.nits": "{n} нит",
 +    "upscaling.fullHdLabel": "Масштабирование видео 1080p",
 +    "upscaling.fullHdHelp": "Масштабирует фильмы и сериалы 1080p под 4K-телевизор методом Lanczos, чётче, чем встроенное масштабирование Apple TV. Видео HDR и Dolby Vision, прямые эфиры и трейлеры остаются без изменений. У масштабированного видео 1080p нет режима «картинка в картинке», а Dolby Digital Plus Atmos воспроизводится без каналов высоты. Переключение во время видео открывает его заново с того же места.",
 +    "upscaling.liveLabel": "Масштабирование прямых эфиров",
@@ -280,10 +280,10 @@ index 405e750..1279d86 100644
    },
    "sl": {
      "about.tvosApp": "Aplikacija tvOS",
-@@ -607,6 +683,10 @@ const TEXT = {
-     "topShelf.help": "Kaj Top Shelf nad AIOStreams prikazuje na domačem zaslonu Apple TV: nadaljuj ogled in naslednje z njihovimi slikami, iste naslove kot plakate filmov in serij ali samo lastno sliko aplikacije.",
-     "topShelf.thumbnails": "Sličice",
-     "topShelf.posters": "Plakati",
+@@ -507,6 +583,10 @@ const TEXT = {
+     "toneMap.label": "Preslikava tonov HDR10",
+     "toneMap.help": "Videe HDR10, masterirane svetleje od vašega televizorja, preslika na njegovo najvišjo svetlost, da svetle točke ohranijo podrobnosti in se ne porežejo. Izberite najvišjo svetlost svojega televizorja. Videi Dolby Vision, HDR10+ in HLG ter videi, ki so že znotraj te svetlosti, ostanejo nespremenjeni. Video s preslikavo tonov nima slike v sliki in predvaja Dolby Digital Plus Atmos brez višinskih kanalov.",
+     "toneMap.nits": "{n} nitov",
 +    "upscaling.fullHdLabel": "Povečava videa 1080p",
 +    "upscaling.fullHdHelp": "Poveča filme in serije v 1080p na televizor 4K z metodo Lanczos, ostreje od lastnega povečevanja Apple TV. Videi HDR in Dolby Vision, kanali v živo in napovedniki ostanejo nespremenjeni. Povečan video 1080p nima slike v sliki in predvaja Dolby Digital Plus Atmos brez višinskih kanalov. Preklop med videom ga znova odpre na istem mestu.",
 +    "upscaling.liveLabel": "Povečava kanalov v živo",
@@ -291,10 +291,10 @@ index 405e750..1279d86 100644
    },
    "sv": {
      "about.tvosApp": "tvOS-app",
-@@ -637,6 +717,10 @@ const TEXT = {
-     "topShelf.help": "Vad Top Shelf ovanför AIOStreams på Apple TV:s hemskärm visar: fortsätt titta och nästa med sina bilder, samma titlar som film- och serieaffischer, eller bara appens egen bild.",
-     "topShelf.thumbnails": "Miniatyrer",
-     "topShelf.posters": "Affischer",
+@@ -532,6 +612,10 @@ const TEXT = {
+     "toneMap.label": "HDR10-tonmappning",
+     "toneMap.help": "Anpassar HDR10-videor som är masterade ljusare än din tv till tv:ns toppljusstyrka, så att högdagrar behåller sina detaljer i stället för att klippas. Välj den toppnivå som din tv klarar. Videor i Dolby Vision, HDR10+ och HLG, och videor som redan ligger inom toppnivån, lämnas oförändrade. En tonmappad video har ingen bild-i-bild och spelar upp Dolby Digital Plus Atmos utan höjdkanalerna.",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "Skala upp 1080p-video",
 +    "upscaling.fullHdHelp": "Skalar upp 1080p-filmer och -serier till en 4K-tv med Lanczos, skarpare än Apple TV:s egen skalning. HDR- och Dolby Vision-videor, livekanaler och trailers förblir som de är. En uppskalad 1080p-video har ingen bild-i-bild och spelar Dolby Digital Plus Atmos utan höjdkanalerna. Att ändra det under en video öppnar videon igen där den är.",
 +    "upscaling.liveLabel": "Skala upp livekanaler",
@@ -302,21 +302,32 @@ index 405e750..1279d86 100644
    },
    "tr": {
      "about.tvosApp": "tvOS uygulaması",
-@@ -667,6 +751,10 @@ const TEXT = {
-     "topShelf.help": "Apple TV ana ekranında AIOStreams'in üstündeki Top Shelf'in gösterdikleri: izlemeye devam et ve sıradakiler görselleriyle, aynı yapımlar film ve dizi afişleri olarak ya da yalnızca uygulamanın kendi görseli.",
-     "topShelf.thumbnails": "Küçük resimler",
-     "topShelf.posters": "Afişler",
+@@ -557,6 +641,10 @@ const TEXT = {
+     "toneMap.label": "HDR10 ton eşleme",
+     "toneMap.help": "TV'nizden daha parlak hazırlanmış HDR10 videolarını TV'nizin tepe parlaklığına indirir; böylece parlak alanlar kırpılmak yerine ayrıntısını korur. TV'nizin ulaştığı tepe değerini seçin. Dolby Vision, HDR10+ ve HLG videolar ile zaten tepe değerin içindeki videolar olduğu gibi kalır. Ton eşlenmiş videoda küçük pencere (PiP) olmaz ve Dolby Digital Plus Atmos yükseklikler olmadan oynatılır.",
+     "toneMap.nits": "{n} nit",
 +    "upscaling.fullHdLabel": "1080p videoyu yükselt",
 +    "upscaling.fullHdHelp": "1080p film ve dizileri Lanczos ile 4K televizyona yükseltir; Apple TV\u0027nin kendi ölçeklemesinden daha nettir. HDR ve Dolby Vision videolar, canlı kanallar ve fragmanlar olduğu gibi kalır. Yükseltilmiş 1080p videoda resim içinde resim yoktur ve Dolby Digital Plus Atmos yükseklik kanalları olmadan oynatılır. Video sırasında değiştirmek videoyu aynı yerden yeniden açar.",
 +    "upscaling.liveLabel": "Canlı kanalları yükselt",
 +    "upscaling.liveHelp": "1080p\u0027nin altındaki canlı kanalları tvOS 26\u0027dan itibaren Apple TV\u0027nin süper çözünürlüğüyle, 1080p kanalları ise Lanczos ile 4K televizyona yükseltir. Yükseltilmiş kanalda resim içinde resim yoktur, Dolby Digital Plus Atmos yükseklik kanalları olmadan oynatılır ve ilk saniyeler yükseltme başlamadan önce oynayabilir. HDR kanallar olduğu gibi kalır. Açacağınız bir sonraki kanaldan itibaren geçerlidir. Geriye dönük izleme (catch-up) programları da bu ayarı izler.",
    },
+   "vi": {
+     "about.tvosApp": "Ứng dụng tvOS",
+@@ -582,6 +670,10 @@ const TEXT = {
+     "toneMap.label": "Ánh xạ tông màu HDR10",
+     "toneMap.help": "Ánh xạ video HDR10 được master sáng hơn TV của bạn xuống độ sáng tối đa của TV, để vùng sáng giữ được chi tiết thay vì bị cháy. Chọn độ sáng tối đa mà TV của bạn đạt được. Video Dolby Vision, HDR10+ và HLG, cùng các video đã nằm trong mức tối đa, được giữ nguyên. Video đã ánh xạ tông màu không có hình trong hình và phát Dolby Digital Plus Atmos mà không có kênh độ cao.",
+     "toneMap.nits": "{n} nit",
++    "upscaling.fullHdLabel": "Phóng to video 1080p",
++    "upscaling.fullHdHelp": "Phóng to phim và chương trình 1080p lên TV 4K bằng Lanczos, sắc nét hơn cách phóng to của chính Apple TV. Video HDR và Dolby Vision, các kênh trực tiếp và đoạn giới thiệu được giữ nguyên. Video 1080p đã phóng to không có hình trong hình và phát Dolby Digital Plus Atmos mà không có kênh độ cao. Chuyển đổi trong khi đang xem sẽ mở lại video tại vị trí hiện tại.",
++    "upscaling.liveLabel": "Phóng to kênh trực tiếp",
++    "upscaling.liveHelp": "Phóng to các kênh trực tiếp dưới 1080p bằng siêu độ phân giải của Apple TV, từ tvOS 26, và các kênh 1080p lên TV 4K bằng Lanczos. Kênh đã phóng to không có hình trong hình và phát Dolby Digital Plus Atmos mà không có kênh độ cao, và vài giây đầu có thể phát trước khi việc phóng to bắt đầu. Các kênh HDR được giữ nguyên. Có hiệu lực từ kênh tiếp theo bạn chuyển đến. Các chương trình xem lại cũng áp dụng.",
+   },
    "zh-Hans": {
      "about.tvosApp": "tvOS 应用",
-@@ -697,6 +785,10 @@ const TEXT = {
-     "topShelf.help": "Apple TV 主屏幕上 AIOStreams 上方的 Top Shelf 显示的内容：带有画面的继续观看和接下来播放、以电影和剧集海报显示的相同内容，或仅显示应用自己的图片。",
-     "topShelf.thumbnails": "缩略图",
-     "topShelf.posters": "海报",
+@@ -607,6 +699,10 @@ const TEXT = {
+     "toneMap.label": "HDR10 色调映射",
+     "toneMap.help": "将母带亮度高于你电视的 HDR10 视频映射到电视的峰值亮度，使高光保留细节而不是被截断。请选择你的电视能达到的峰值。Dolby Vision、HDR10+ 和 HLG 视频，以及已在峰值范围内的视频保持不变。经过色调映射的视频不支持画中画，播放 Dolby Digital Plus Atmos 时也没有高度声道。",
+     "toneMap.nits": "{n} nits",
 +    "upscaling.fullHdLabel": "提升 1080p 视频分辨率",
 +    "upscaling.fullHdHelp": "使用 Lanczos 将 1080p 电影和剧集提升到 4K 电视的分辨率，比 Apple TV 自带的缩放更清晰。HDR 和 Dolby Vision 视频、直播频道和预告片保持原样。提升后的 1080p 视频不支持画中画，Dolby Digital Plus Atmos 播放时没有高度声道。在播放中切换会从当前位置重新打开视频。",
 +    "upscaling.liveLabel": "提升直播频道分辨率",
@@ -325,10 +336,10 @@ index 405e750..1279d86 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index eec74ad..0c48817 100644
+index d0474c6..cd5206a 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -855,6 +855,10 @@ export const settings = {
+@@ -842,6 +842,10 @@ export const settings = {
      upscaling: device<boolean>('aiostreams-web-video-upscaling', false),
      /** The Apple TV app's upscaling of everything that isn't anime (AIOStreamsTVOS). */
      upscalingOther: device<boolean>('aiostreams-web-video-upscaling-other', false),

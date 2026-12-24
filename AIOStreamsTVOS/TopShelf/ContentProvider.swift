@@ -15,7 +15,7 @@ final class ContentProvider: TVTopShelfContentProvider {
         // the two no App Group in common), tvOS shows the Top Shelf image; the app menu's Top Shelf
         // lines list both sides' groups, and what this extension noted here and why (`noteAsked`), which
         // reaches the app only through a group they share.
-        // Off in the page's Top Shelf setting (patches/web/0104): the Top Shelf image, as with nothing to show.
+        // Off in the page's Top Shelf setting (patches/web/0181): the Top Shelf image, as with nothing to show.
         // With no list in any group, the extension's own copy of the last one it read stands in, as after an
         // update that left the App Groups empty until the app runs.
         let groups = "\(TopShelfStore.entitled.count) App Groups, \(TopShelfStore.folders.count) containers"
