@@ -124,7 +124,7 @@ jobs:
           cp ~/Library/Logs/DiagnosticReports/AIOStreams* "$SHOTS/" 2>/dev/null || true
           # The whole of it, small enough for the log: its clock isn't the log's.
           command -v ffmpeg >/dev/null || brew install ffmpeg
-          ffmpeg -y -loglevel error -i "$SHOTS/testLinearBack.mp4" -vf "fps=30,scale=640:-2" -an -c:v libx264 -preset slow -crf 30 "$SHOTS/back-small.mp4"
+          ffmpeg -y -loglevel error -i "$SHOTS/testLinearBack.mp4" -vf "scale=640:-2" -fps_mode passthrough -an -c:v libx264 -preset slow -crf 30 "$SHOTS/back-small.mp4"
           ls -l "$SHOTS/back-small.mp4"
           # Small enough to look through.
           for png in "$SHOTS"/*.png; do sips -Z 1280 -s format jpeg -s formatOptions 70 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"; done
