@@ -1,8 +1,18 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 927c4d0..01570d7 100644
+index 927c4d0..0e3dd28 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -464,6 +464,7 @@ function VideoCard() {
+@@ -27,7 +27,8 @@ import {
+   removeMpvShader,
+   saveMpvConfig,
+ } from '@/lib/hosts/shell/android';
+-import type { VideoOutput } from '@/lib/hosts/shell/bridge';
++import { appleTv, type VideoOutput } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
+ import {
+   CUSTOM_LINK,
+   LAUNCHED_PLAYERS,
+@@ -464,6 +465,7 @@ function VideoCard() {
            onValueChange={setDolbyVision}
          />
        )}
@@ -10,7 +20,7 @@ index 927c4d0..01570d7 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -540,6 +541,23 @@ function VideoCard() {
+@@ -540,6 +542,23 @@ function VideoCard() {
    );
  }
  

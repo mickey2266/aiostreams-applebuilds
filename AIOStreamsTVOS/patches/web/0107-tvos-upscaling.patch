@@ -1,18 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 03025c3..f46d9e3 100644
+index 170d9cb..f46d9e3 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -27,7 +27,8 @@ import {
-   removeMpvShader,
-   saveMpvConfig,
- } from '@/lib/hosts/shell/android';
--import type { VideoOutput } from '@/lib/hosts/shell/bridge';
-+import { appleTv, type VideoOutput } from '@/lib/hosts/shell/bridge';
-+import { tvText } from '@/lib/hosts/shell/tvos-text';
- import {
-   CUSTOM_LINK,
-   LAUNCHED_PLAYERS,
-@@ -472,11 +473,20 @@ function VideoCard() {
+@@ -473,11 +473,20 @@ function VideoCard() {
          <Switch
            side="right"
            label={t`Anime upscaling`}
@@ -34,7 +24,7 @@ index 03025c3..f46d9e3 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -544,6 +554,57 @@ function VideoCard() {
+@@ -545,6 +554,57 @@ function VideoCard() {
    );
  }
  
