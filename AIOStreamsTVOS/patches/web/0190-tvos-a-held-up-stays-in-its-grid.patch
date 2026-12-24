@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index e198244a..c47f0569 100644
+index d47da2e..7afed3d 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
-@@ -218,6 +218,33 @@ type Candidate = Way & { el: HTMLElement; rect: DOMRect };
+@@ -238,6 +238,33 @@ type Candidate = Way & { el: HTMLElement; rect: DOMRect };
  /** Neighbours in focus's own group that a sideways move may reach out of sight. */
  const NEIGHBOURS = 3;
  
@@ -36,7 +36,7 @@ index e198244a..c47f0569 100644
  /** Each group's nearest box that clips it top and bottom, found once. */
  const clippers = new WeakMap<Element, Element | null>();
  
-@@ -266,6 +293,16 @@ function candidates(
+@@ -286,6 +313,16 @@ function candidates(
    if (sideways && group && at >= 0)
      for (let i = at - NEIGHBOURS; i <= at + NEIGHBOURS; i++)
        if (all[i] && group.contains(all[i])) near.add(all[i]);
@@ -53,17 +53,7 @@ index e198244a..c47f0569 100644
    const far = new Map<Element, boolean>();
    return all.filter((el) => {
      if (ruledOut(el)) return false;
-@@ -1196,8 +1233,7 @@ export function backToTop(): boolean {
-     if (!page.isConnected || page.closest('[inert]')) return;
-     // Anything the keys moved to meanwhile wins.
-     const now = document.activeElement;
--    if (now && now !== from && now !== document.body && now.isConnected)
--      return;
-+    if (now && now !== from && now !== document.body && now.isConnected) return;
-     const el = marked ? startOf(page) : first(page);
-     if (el && inView(el)) return focusOn(el);
-     if (performance.now() < until) requestAnimationFrame(land);
-@@ -1386,6 +1422,13 @@ export function move(dir: Direction): boolean {
+@@ -1093,6 +1130,13 @@ export function move(dir: Direction): boolean {
    drifts = [];
    if (wait) return true;
    const grid = from.closest('[data-nav-wrap]');

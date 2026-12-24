@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 84 that remain.
+  draws all its own art. See `patches/web` for the 82 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -864,8 +864,8 @@ Back behaviour and the bundled-player path. It also means:
   Continue watching, Next up and Upcoming
   (`patches/web/0116-tvos-home-rows-keep-position-skip-see-all-and-reach-late-rows.patch`).
 - Back from a page a link opened, such as a row's See all, goes to the page it was opened from, with
-  its scroll and focus as they were. From past the page's first screen, the first Back still goes to
-  the top. Back stops in the navigation first only for a page opened from the navigation itself
+  its scroll and focus as they were, from anywhere on it. On a page opened from the navigation, Back
+  goes to the page's header first, where it has one, and then into the navigation, as upstream has it
   (`patches/web/0117-tvos-back-from-a-page-a-link-opened-skips-the-navigation.patch`).
 - On such a page, which has no entry of its own in the sidebar, moving into the sidebar lands on the
   entry for the page the link was in, as Home for a Home row's See all, through any further links

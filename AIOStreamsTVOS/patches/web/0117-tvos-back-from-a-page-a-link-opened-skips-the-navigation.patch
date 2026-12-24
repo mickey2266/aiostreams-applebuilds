@@ -1,8 +1,16 @@
 diff --git a/packages/web/src/components/shell/input-setup.tsx b/packages/web/src/components/shell/input-setup.tsx
-index 453f85c0..e5cf1845 100644
+index 99b7f23..069c66d 100644
 --- a/packages/web/src/components/shell/input-setup.tsx
 +++ b/packages/web/src/components/shell/input-setup.tsx
-@@ -21,6 +21,7 @@ import {
+@@ -5,6 +5,7 @@ import type { AnyRouter } from '@tanstack/react-router';
+ import { Button } from '@aiostreams/ui/button';
+ import { Modal } from '@aiostreams/ui/modal';
+ import { currentHost } from '@/lib/hosts';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import {
+   actionText,
+   activate,
+@@ -19,6 +20,7 @@ import {
    moveTo,
    navigationBack,
    onAction,
@@ -10,21 +18,22 @@ index 453f85c0..e5cf1845 100644
    openMenu,
    pageTop,
    regainFocus,
-@@ -46,7 +47,8 @@ function back(history: History): boolean {
-   if (backOut()) return true;
-   // From past a page's first screen, its top before the navigation (AIOStreamsTVOS).
-   if (appleTv() && backToTop()) return true;
--  if (towardNavigation()) return true;
+@@ -41,7 +43,9 @@ interface History {
+ 
+ /** Back where no page takes it: out of a navigation a move led into, up to the page's top and into a TV's navigation, out of a field, out of full screen, then a page back. */
+ function back(history: History): boolean {
+-  if (backOut() || towardNavigation()) return true;
++  if (backOut()) return true;
 +  // A page a link opened goes back to the page it was opened from, not into the navigation first.
 +  if (!(appleTv() && openedByLink()) && towardNavigation()) return true;
    const el = document.activeElement;
    if (isTextField(el)) {
      el.blur();
 diff --git a/packages/web/src/lib/input/index.ts b/packages/web/src/lib/input/index.ts
-index 34d9523b..00e7e27c 100644
+index 1ce3e8f..59a375e 100644
 --- a/packages/web/src/lib/input/index.ts
 +++ b/packages/web/src/lib/input/index.ts
-@@ -49,7 +49,7 @@ export { startGamepads } from './gamepad';
+@@ -48,7 +48,7 @@ export { startGamepads } from './gamepad';
  export { isHurried, QUICK_MS } from './pace';
  export { markOrigins } from './origin';
  export { regainFocus } from './regain';
@@ -34,7 +43,7 @@ index 34d9523b..00e7e27c 100644
  export { startSubmitButtons } from './submit-buttons';
  export { pickOnFocus, tab, tabList } from './tabs';
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index 953cb799..d23b4b26 100644
+index 953cb79..d23b4b2 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
 @@ -68,6 +68,16 @@ function find(spot: Spot): HTMLElement | null {
