@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index f91c3eb..06cd86b 100644
+index 927c4d0..01570d7 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -465,6 +465,7 @@ function VideoCard() {
+@@ -464,6 +464,7 @@ function VideoCard() {
            onValueChange={setDolbyVision}
          />
        )}
@@ -10,7 +10,7 @@ index f91c3eb..06cd86b 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -565,6 +566,23 @@ function OtherUpscalingSwitch() {
+@@ -540,6 +541,23 @@ function VideoCard() {
    );
  }
  
@@ -35,23 +35,23 @@ index f91c3eb..06cd86b 100644
    ({
      mpv: {
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index c0ecbc8..a919cb5 100644
+index 4f1a58d..d75ee41 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
-@@ -578,6 +578,8 @@ export function playerSettings() {
+@@ -577,6 +577,8 @@ export function playerSettings() {
+     ...(appleTv() && {
        objectAudio: audio.objectAudio.read(),
        objectAudioLayout: audio.objectAudioLayout.read(),
-       upscalingAnime: upscalingAnime(),
 +      // Only with Dolby Vision on: the switch is hidden without it, and a stored choice is ignored.
 +      dolbyVisionFel: video.dolbyVision.read() && video.dolbyVisionFel.read(),
      }),
      frameRate: video.frameRate.read(),
      tunneling: video.tunneling.read(),
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index c6de54e..1c8d5d0 100644
+index 4b376a3..b5208df 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -832,6 +832,8 @@ export const settings = {
+@@ -830,6 +830,8 @@ export const settings = {
        'aiostreams-web-video-super-resolution',
        false
      ),

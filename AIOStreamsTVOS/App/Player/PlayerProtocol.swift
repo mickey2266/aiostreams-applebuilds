@@ -32,7 +32,7 @@ struct LoadRequest {
     /// page), as the bridge script marks a load the page framed in the same turn (VideoStage). The TV keeps
     /// its mode for it: a muted preview isn't worth the screen blanking for Match Content.
     var framed = false
-    /// The page says it's a trailer (patches/web/0067, its `trailer:` sources).
+    /// The page says it's a trailer (patches/web/0102, its `trailer:` sources).
     var pageTrailer = false
     /// Where a trailer plays, as the page's trailer log names it (`home hero "Title"`, patches/web/0162), so
     /// the app's own trailer lines say so too. nil for anything else, or from a page before it sent it.
@@ -40,7 +40,7 @@ struct LoadRequest {
     /// The title's length from the server (patches/web/0102), which a source read straight through can't
     /// tell (`AetherPlayer.failed`, `LoadOptions.declaredDurationSeconds`). nil when the page sends none.
     var durationMs: Double?
-    /// The page says it's a programme from a channel's archive, a catch-up (patches/web/0138, a guide
+    /// The page says it's a programme from a channel's archive, a catch-up (patches/web/0102, a guide
     /// programme played as an item).
     var pageCatchUp = false
 
@@ -152,10 +152,10 @@ struct PlayerSettings: Equatable {
     var bitstreamDtsHdHbr = false
     /// The page's upscaling for what plays (`upscalingOn` in the web app's lib/playback/upscaling.ts): for a
     /// title it takes for anime (an AniList, Kitsu, MyAnimeList or AniDB id on it, its season or its show)
-    /// its Anime upscaling, for anything else its Upscale other video (patches/web/0033), or as its
+    /// its Anime upscaling, for anything else its Upscale other video (patches/web/0107), or as its
     /// shortcut set it for this video.
     var upscaling = false
-    /// The title is anime, by the page's own test above (patches/web/0038): the engine's line-art scaler
+    /// The title is anime, by the page's own test above (patches/web/0107): the engine's line-art scaler
     /// (Anime4K) then does the upscaling, which suits drawn content only. Anything else, or a page that
     /// doesn't send it, keeps the automatic scaler.
     var upscalingAnime = false

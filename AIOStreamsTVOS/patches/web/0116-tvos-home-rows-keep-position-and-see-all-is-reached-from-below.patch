@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index 66981cc7..2a817cfd 100644
+index 8757363..e5e9149 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
-@@ -142,6 +142,8 @@ export function ItemsRow({
+@@ -124,6 +124,8 @@ export function ItemsRow({
        action={
          <Button
            data-ui="media-row-see-all"
@@ -12,7 +12,7 @@ index 66981cc7..2a817cfd 100644
            intent="gray-subtle"
            className="rounded-full"
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index a167c32c..91d16ab4 100644
+index 7e043c1..dcf20ae 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
 @@ -386,6 +386,7 @@ function nearest(
@@ -23,7 +23,7 @@ index a167c32c..91d16ab4 100644
      const to = rectOf(el);
      const way = distance(rect, to, dir);
      if (way && (way.inLine || !list || list.contains(el)))
-@@ -589,6 +590,13 @@ function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
+@@ -601,6 +602,13 @@ function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
    }
    const group = to.closest(GROUP);
    if (!group || group.contains(from)) return to;
@@ -37,7 +37,7 @@ index a167c32c..91d16ab4 100644
    // From another group, as from one row to the next, the one beside it.
    if (from.closest(GROUP) && !to.closest('[data-nav-resume]')) return to;
    const last = lastIn.get(group);
-@@ -630,8 +638,21 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
+@@ -642,8 +650,21 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
  const GROUP = '[data-nav-group]';
  const lastIn = new WeakMap<Element, HTMLElement>();
  
@@ -60,7 +60,7 @@ index a167c32c..91d16ab4 100644
    for (let group = el.closest(GROUP); group;) {
      lastIn.set(group, el);
      group = group.parentElement?.closest(GROUP) ?? null;
-@@ -1052,7 +1073,8 @@ export function move(dir: Direction): boolean {
+@@ -1002,7 +1023,8 @@ export function move(dir: Direction): boolean {
    const back =
      lastMove?.to === from &&
      lastMove.dir === OPPOSITE[dir] &&
@@ -70,7 +70,7 @@ index a167c32c..91d16ab4 100644
        ? lastMove.from
        : null;
    bars = new Map();
-@@ -1066,6 +1088,22 @@ export function move(dir: Direction): boolean {
+@@ -1016,6 +1038,33 @@ export function move(dir: Direction): boolean {
      const inside = nearest(within, from, dir);
      if (inside && entered.contains(inside)) near = inside;
    }
@@ -78,7 +78,18 @@ index a167c32c..91d16ab4 100644
 +  // loading as focus passed it, with nothing to stop on, and has drawn since (AIOStreamsTVOS).
 +  if (back && near === back && (dir === 'up' || dir === 'down')) {
 +    const between = nearest(within, from, dir);
++    // Up from a card under its own row's See all, which a Down into the row passed over, is See all
++    // rather than back to the row above (AIOStreamsTVOS).
 +    if (
++      between &&
++      dir === 'up' &&
++      between.hasAttribute(UP_ONLY) &&
++      between.closest(GROUP)?.contains(from)
++    ) {
++      const at = rectOf(from);
++      const over = rectOf(between);
++      if (over.left < at.right && over.right > at.left) near = between;
++    } else if (
 +      between &&
 +      between !== back &&
 +      !back.closest(GROUP)?.contains(between) &&

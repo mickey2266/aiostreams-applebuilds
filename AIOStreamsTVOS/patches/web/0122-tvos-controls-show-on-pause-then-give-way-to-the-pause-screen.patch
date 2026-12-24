@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
-index 8851146..c7493af 100644
+index 3dd6477..a3f8bb2 100644
 --- a/packages/web/src/features/player/controls.tsx
 +++ b/packages/web/src/features/player/controls.tsx
-@@ -24,6 +24,7 @@ import type { Chapter } from '@/lib/playback/chapters';
+@@ -23,6 +23,7 @@ import { appleTv } from '@/lib/hosts/shell/bridge';
  import type { PlayerController } from '@/lib/playback/controller';
  import { settings, useSetting } from '@/lib/settings';
  import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
@@ -17,9 +17,9 @@ index 8851146..c7493af 100644
 +/** Frames the controls get to be drawn before Play is given up on as the focus (AIOStreamsTVOS). */
 +const PLAY_FOCUS_FRAMES = 20;
  export const NO_SEGMENTS: Segment[] = [];
- const NO_CHAPTERS: Chapter[] = [];
  
-@@ -207,14 +210,41 @@ export function PlayerControls({
+ /** Presses closer than this are a held key's repeats. */
+@@ -208,14 +211,41 @@ export function PlayerControls({
      if (wakeFirst) wake();
      else hide();
    }, [ready, latest, hide, wake, wakeFirst]);

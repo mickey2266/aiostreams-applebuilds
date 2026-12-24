@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 06cd86b..1d7d315 100644
+index 01570d7..03025c3 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -46,7 +46,9 @@ import {
+@@ -45,7 +45,9 @@ import {
    SEEK_STEPS,
    VOLUME_STEPS,
    CACHE_SIZES,
@@ -12,7 +12,7 @@ index 06cd86b..1d7d315 100644
    type PlayerBack,
    type PlayerEngine,
    type PipWindow,
-@@ -466,6 +468,7 @@ function VideoCard() {
+@@ -465,6 +467,7 @@ function VideoCard() {
          />
        )}
        {shell && appleTv() && dolbyVision && <DolbyVisionFelSwitch />}
@@ -20,7 +20,7 @@ index 06cd86b..1d7d315 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -583,6 +586,26 @@ function DolbyVisionFelSwitch() {
+@@ -558,6 +561,26 @@ function DolbyVisionFelSwitch() {
    );
  }
  
@@ -48,11 +48,11 @@ index 06cd86b..1d7d315 100644
    ({
      mpv: {
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index 96f0507..06d8c6b 100644
+index d75ee41..3cfad74 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
-@@ -584,6 +584,8 @@ export function playerSettings() {
-       upscalingAnime: upscalingAnime(),
+@@ -579,6 +579,8 @@ export function playerSettings() {
+       objectAudioLayout: audio.objectAudioLayout.read(),
        // Only with Dolby Vision on: the switch is hidden without it, and a stored choice is ignored.
        dolbyVisionFel: video.dolbyVision.read() && video.dolbyVisionFel.read(),
 +      // The display peak HDR10 videos are tone mapped to, in nits, 0 for off.
@@ -61,7 +61,7 @@ index 96f0507..06d8c6b 100644
      frameRate: video.frameRate.read(),
      tunneling: video.tunneling.read(),
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 1c8d5d0..d0474c6 100644
+index b5208df..86adfa7 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -255,6 +255,20 @@ export type AudioChannels = (typeof AUDIO_CHANNELS)[number];
@@ -85,7 +85,7 @@ index 1c8d5d0..d0474c6 100644
  /** What plays versions inside the Android app. */
  /** `auto` is the browser's own player in a browser. */
  export const PLAYER_ENGINES = [
-@@ -834,6 +848,12 @@ export const settings = {
+@@ -832,6 +846,12 @@ export const settings = {
      ),
      /** The Apple TV app folds a Dolby Vision profile 7 FEL video's enhancement layer into its curves (AIOStreamsTVOS). */
      dolbyVisionFel: device<boolean>('aiostreams-web-video-dolby-vision-fel', false),

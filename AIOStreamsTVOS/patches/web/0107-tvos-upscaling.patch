@@ -1,20 +1,60 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 1d7d315..f46d9e3 100644
+index 03025c3..f46d9e3 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -485,6 +485,8 @@ function VideoCard() {
+@@ -27,7 +27,8 @@ import {
+   removeMpvShader,
+   saveMpvConfig,
+ } from '@/lib/hosts/shell/android';
+-import type { VideoOutput } from '@/lib/hosts/shell/bridge';
++import { appleTv, type VideoOutput } from '@/lib/hosts/shell/bridge';
++import { tvText } from '@/lib/hosts/shell/tvos-text';
+ import {
+   CUSTOM_LINK,
+   LAUNCHED_PLAYERS,
+@@ -472,11 +473,20 @@ function VideoCard() {
+         <Switch
+           side="right"
+           label={t`Anime upscaling`}
+-          help={t`Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are.`}
++          help={
++            // The Apple TV app upscales anime with the engine's Anime4K line-art scaler, not the official app's anime shaders (AIOStreamsTVOS).
++            // In the app's own catalog (`tvText`): t`` compiles to an id, which shows as itself without a catalog entry.
++            appleTv()
++              ? tvText('upscaling.animeHelp')
++              : t`Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are.`
++          }
+           value={upscaling}
+           onValueChange={setUpscaling}
          />
        )}
-       {appleTv() && <OtherUpscalingSwitch />}
++      {appleTv() && <OtherUpscalingSwitch />}
 +      {appleTv() && <FullHdUpscalingSwitch />}
 +      {appleTv() && <LiveUpscalingSwitch />}
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -569,6 +571,40 @@ function OtherUpscalingSwitch() {
+@@ -544,6 +554,57 @@ function VideoCard() {
    );
  }
  
++/**
++ * The Apple TV app's upscaling of everything else (`settings.video.upscalingOther`, AIOStreamsTVOS).
++ * In the app's own catalog (`tvText`).
++ */
++function OtherUpscalingSwitch() {
++  const [other, setOther] = useSetting(settings.video.upscalingOther);
++  return (
++    <Switch
++      side="right"
++      label={tvText('upscaling.otherLabel')}
++      help={tvText('upscaling.otherHelp')}
++      value={other}
++      onValueChange={setOther}
++    />
++  );
++}
++
 +/**
 + * The Apple TV app's upscaling of SDR 1080p video to a 4K display with Lanczos-3 (`settings.video.upscalingFullHD`,
 + * AIOStreamsTVOS), which moves it onto the engine's software player. Off by default. In the app's own catalog (`tvText`).
@@ -53,10 +93,24 @@ index 1d7d315..f46d9e3 100644
   * The Apple TV app's Dolby Vision Profile 7 FEL switch (`settings.video.dolbyVisionFel`, AIOStreamsTVOS).
   * Shown only under the Dolby Vision switch, which it depends on. In the app's own catalog (`tvText`).
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index 3b6b4f5..8d7f765 100644
+index bfa2a6c..772293c 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
-@@ -599,6 +599,10 @@ export function playerSettings() {
+@@ -15,7 +15,7 @@ import {
+   subtitleScale,
+ } from '@/lib/subtitles/style';
+ import { parseChapters } from '@/lib/playback/chapters';
+-import { upscalingOn } from '@/lib/playback/upscaling';
++import { upscalingAnime, upscalingOn } from '@/lib/playback/upscaling';
+ import type { Span } from '@/lib/subtitles/align';
+ import {
+   ownTrackLabel,
+@@ -589,10 +589,15 @@ export function playerSettings() {
+     ...(appleTv() && {
+       objectAudio: audio.objectAudio.read(),
+       objectAudioLayout: audio.objectAudioLayout.read(),
++      upscalingAnime: upscalingAnime(),
+       // Only with Dolby Vision on: the switch is hidden without it, and a stored choice is ignored.
        dolbyVisionFel: video.dolbyVision.read() && video.dolbyVisionFel.read(),
        // The display peak HDR10 videos are tone mapped to, in nits, 0 for off.
        hdrToneMapNits: Number(video.hdrToneMap.read()) || 0,
@@ -335,14 +389,51 @@ index 49b0fbb..7a32bf1 100644
    },
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
+diff --git a/packages/web/src/lib/playback/upscaling.ts b/packages/web/src/lib/playback/upscaling.ts
+index 8ae6a20..e12c99f 100644
+--- a/packages/web/src/lib/playback/upscaling.ts
++++ b/packages/web/src/lib/playback/upscaling.ts
+@@ -1,6 +1,7 @@
+ import React from 'react';
+ import { useItem } from '@/lib/jellyfin/queries';
+ import { settings } from '@/lib/settings';
++import { appleTv } from '@/lib/hosts/shell/bridge';
+ import type { BaseItemDto } from '@/lib/jellyfin/types';
+ 
+ // eslint-disable-next-line lingui/no-unlocalized-strings -- Jellyfin's names
+@@ -26,8 +27,21 @@ export function onUpscalingChange(listener: () => void): () => void {
+   return () => listeners.delete(listener);
+ }
+ 
++/**
++ * The Apple TV app also has a setting of its own for what isn't anime, which its player upscales with
++ * the Apple TV's super resolution (AIOStreamsTVOS). Everywhere else only anime is upscaled.
++ */
+ export const upscalingOn = () =>
+-  picked ?? (anime && settings.video.upscaling.read());
++  picked ??
++  (anime
++    ? settings.video.upscaling.read()
++    : appleTv() && settings.video.upscalingOther.read());
++
++/**
++ * Whether what plays is anime, by the test the Anime upscaling setting goes by. The Apple TV app takes
++ * its line-art scaler (Anime4K) from it, which suits drawn content only (AIOStreamsTVOS).
++ */
++export const upscalingAnime = () => anime;
+ 
+ export function pickUpscaling(on: boolean): void {
+   picked = on;
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index d0474c6..cd5206a 100644
+index 86adfa7..cd5206a 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -842,6 +842,10 @@ export const settings = {
+@@ -840,6 +840,12 @@ export const settings = {
+     ),
+     gpuSubtitles: device<boolean>('aiostreams-web-video-gpu-subtitles', true),
      upscaling: device<boolean>('aiostreams-web-video-upscaling', false),
-     /** The Apple TV app's upscaling of everything that isn't anime (AIOStreamsTVOS). */
-     upscalingOther: device<boolean>('aiostreams-web-video-upscaling-other', false),
++    /** The Apple TV app's upscaling of everything that isn't anime (AIOStreamsTVOS). */
++    upscalingOther: device<boolean>('aiostreams-web-video-upscaling-other', false),
 +    /** The Apple TV app upscales SDR 1080p video to a 4K display with Lanczos-3 (AIOStreamsTVOS). */
 +    upscalingFullHD: device<boolean>('aiostreams-web-video-upscaling-full-hd', false),
 +    /** The Apple TV app upscales live channels, with both of its stages (AIOStreamsTVOS). */

@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 79 that remain.
+  draws all its own art. See `patches/web` for the 64 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -336,7 +336,7 @@ What changed from the WebKit builds, on this branch:
   The docked preview is measured only for scrolls that move it, upstream's own since `6630935`. In the bridge: `data-tvos` on the page for custom CSS,
   and the Casual and Cursive subtitle fonts in the page's previews (`app-fonts/`, `scripts/fetch-web.sh`).
 - **The artwork background:** a wash finished after focus has moved to another card is kept for later, not
-  shown (`patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`). In a dialog (the versions dialog), its box
+  shown (`patches/web/0186-tvos-the-wash-keeps-up-with-the-remote.patch`). In a dialog (the versions dialog), its box
   is as tall as the screen from the dialog's top, trimmed by the dialog: stretched to the dialog's edges it
   stopped about 50 px short of the bottom on the TV, though not headless. Its backdrop came up to 20 s
   late behind the posters still loading, which the renderer's v0.7.0 fixes, loading the newest pictures first.
@@ -346,11 +346,11 @@ What changed from the WebKit builds, on this branch:
   page keeps the last 40 it made rather than all of them.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
-- **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web
+- **Up a long grid** stops at every card (`patches/web/0190-tvos-a-long-grid-stops-at-every-card.patch`). The web
   app marks a grid's cards off the screen for the arrows to skip, and once more titles had loaded, the older cards
   kept the mark for good: on the way back up focus slipped sideways, then jumped to the page's top.
   A held Up could also outrun the marks and the drawing of the next row, with the same end; it now waits for the
-  row (`patches/web/0190-tvos-a-held-up-stays-in-its-grid.patch`).
+  row (`patches/web/0190-tvos-a-long-grid-stops-at-every-card.patch`).
 - **The arrows are the app's own**, as in the WebKit app (`RemoteInput`): a swipe up or down moves one row, or two when
   it's long, across it moves as many posters as its length, and a held edge repeats. The renderer's come from tvOS's
   focus moving through an invisible grid, which goes by a swipe's speed, and quick swipes put that in tvOS's fast
@@ -372,14 +372,14 @@ What changed from the WebKit builds, on this branch:
   draws that hole right when tested headless, so the cause is somewhere else, not yet found. Here the page draws
   its background, artwork included, in pieces around the trailer, and two more over its bottom and start that
   fade out as upstream's hole does with the artwork background on
-  (`patches/web/0185-tvos-background-drawn-around-a-trailer.patch`). The app draws the page's colour behind the
+  (`patches/web/0185-tvos-trailers-behind-the-page.patch`). The app draws the page's colour behind the
   video (`tvos-page-color`) and clips the video to the trailer's spot, which upstream makes it larger than (2.39:1
-  across the hero, to crop a trailer's own bars; `patches/web/0183-tvos-trailers-clipped-to-their-box.patch`).
+  across the hero, to crop a trailer's own bars; `patches/web/0185-tvos-trailers-behind-the-page.patch`).
 - **The hole** for a docked preview or a trailer is the renderer's own `cut`, not a mask on the view
   (`VideoStage.cut`). A moving box has its hole stepped every frame along the box's move.
 - **The remote's extras, in the bridge:** Left from the first poster of a grid's line (Discover, Favourites)
   goes into the navigation rather than to the end of the line above, and Right comes back to that poster. A
-  swipe's arrows are told from a click's for Live TV (`__aioTV.swiping`, patches/web/0135 and 0164): the app
+  swipe's arrows are told from a click's for Live TV (`__aioTV.swiping`, patches/web/0135): the app
   says which with each arrow.
 - **Searchable lists** (the pickers with up and down carets): cmdk takes OK in their search field to pick the
   highlighted entry, so the renderer never opens its keyboard there. As in the WebKit app, OK picks the
@@ -447,9 +447,9 @@ Bugs found in AIOStreams' renderer and still in v0.7.0, worked around in the app
 
 Not found to be the renderer's: a trailer covered by the page's background (upstream's hole draws right in the
 headless renderer; the page draws its background around a trailer instead, which stays). Not the renderer's: the artwork background trailing a card behind (the web app shows a wash made after focus
-moved on; `patches/web/0182-tvos-the-wash-waits-for-the-card-rested-on.patch`), a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
+moved on; `patches/web/0186-tvos-the-wash-keeps-up-with-the-remote.patch`), a searchable picker's OK, which cmdk takes so the renderer's keyboard never opens (the web
 app's; worked around in the bridge), and the iOS players, picked by a user agent the renderer reports as an
-Apple TV (`patches/web/0180-tvos-renderer-offers-the-ios-players.patch`).
+Apple TV (`patches/web/0019-tvos-external-players.patch`).
 
 ### Subtitles
 
@@ -522,7 +522,7 @@ tvOS's **Reduce Motion** stops trailers from starting by themselves, as the page
 
 A trailer plays on **AVPlayer from its own address** wherever AVPlayer can open it (YouTube's HLS,
 or an address naming HLS, MP4, M4V or MOV), as another player would; the page marks a trailer's
-load (`patches/web/0067-tvos-trailers-marked-for-the-app.patch`). Remuxed by the engine, a trailer
+load (`patches/web/0102-tvos-player-load-says-more.patch`). Remuxed by the engine, a trailer
 file's closed captions never reached AVPlayer, so the player listed no subtitle track for them. In
 the trailer player the app picks a track by the page's subtitle mode, again once AVPlayer has listed
 its tracks; a trailer playing by itself shows none, with AVPlayer's own pick by the system's caption
@@ -612,7 +612,7 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   opens the version again where it was (`patches/web/0110`); the player doesn't reload the old address.
 - A WireGuard file (**Settings → Player → Streaming**, VPN) is pasted, as tvOS has no files to import.
   The Apple TV's keyboard takes it as one line, so the page puts its line breaks back before it saves it
-  (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
+  (`patches/web/0158`); otherwise its `# Device:` comment would hide the settings after it from the engine.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
 - The engine is sized by the Apple TV's memory (`EngineStreams.profile`). With 4 GB (the Apple TV 4K
@@ -751,7 +751,7 @@ Back behaviour and the bundled-player path. It also means:
   HDR card with a slider before AIOStreams added the setting, under the same saved key, so a value
   set there carries over if it's one of AIOStreams' choices.
 - Settings → Subtitles has no **Font file** row: tvOS has no files to pick a font from, and the app's
-  player draws in its own fonts (`patches/web/0158-tvos-no-subtitle-font-file-to-pick.patch`). A font
+  player draws in its own fonts (`patches/web/0158-tvos-no-files-to-pick.patch`). A font
   file chosen on another device and synced as the font shows here as the default.
 - Settings → About names the app's version **tvOS app**, and its Credits list AetherEngine as the
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
@@ -780,7 +780,7 @@ Back behaviour and the bundled-player path. It also means:
   mode A (small), rather than the official app's anime shaders. The page turns it on only for what
   it takes for anime (an AniList, Kitsu, MyAnimeList or AniDB id on the title, its season or its
   show) and tells the app which titles those are (`upscalingAnime`,
-  `patches/web/0038-tvos-says-when-the-video-is-anime.patch`), so only they get the line-art
+  `patches/web/0107-tvos-upscaling.patch`), so only they get the line-art
   scaler; Anime4K is MIT. The engine then upscales SDR video up to 1080p to the display, 10-bit
   included, on its software player, from tvOS 26. It costs about 15.6 ms a frame for 1080p to
   2160p on an A15; over its frame budget it drops its restore pass, then a source below 1080p
@@ -789,16 +789,16 @@ Back behaviour and the bundled-player path. It also means:
   before; the engine's `[Upscale]` log line says why, and the statistics' Upscaling line says what
   it did. Turning it on or off during a video, or with its key, reloads the video where it is. The
   setting's help says so in place of the official app's description of its shaders
-  (`patches/web/0033-tvos-upscale-other-video.patch`). **Upscale other video**, a setting of the Apple
+  (`patches/web/0107-tvos-upscaling.patch`). **Upscale other video**, a setting of the Apple
   TV app's own under it (off by default), does the same for everything that isn't anime; trailers
-  are never upscaled (`patches/web/0033-tvos-upscale-other-video.patch`). It takes AetherEngine's
+  are never upscaled (`patches/web/0107-tvos-upscaling.patch`). It takes AetherEngine's
   automatic route: SD (DVDs and the like) gets the Apple TV's super resolution, which cleans up
   compression, then Lanczos-3 to the display, and 720p and other sizes above SD get Lanczos-3 alone,
   which AetherEngine measured far better than super resolution there (AE#1229). An A12 Apple TV,
   which has no super resolution, gets Lanczos-3 alone for SD too, and a stage that keeps running over
   its frame budget drops super resolution and carries on with Lanczos-3. Since AetherEngine 7.82 there
   is no MetalFX stage. **Upscale 1080p video**,
-  another of the app's own under that (off by default, `patches/web/0107-tvos-1080p-and-live-upscaling.patch`),
+  another of the app's own under that (off by default, `patches/web/0107-tvos-upscaling.patch`),
   takes SDR 1080p (anything above 720p up to 1920x1080, cropped rips included) to a 4K display with
   Lanczos-3, which AetherEngine measured at VMAF 94.0 against 85.5 for the Apple TV's own bilinear
   scaling (`upscalesFullHDVideo`). It moves those videos onto the engine's
@@ -816,7 +816,7 @@ Back behaviour and the bundled-player path. It also means:
   a channel's archive, goes by this switch too, read as it opens, and not by Upscale other video,
   Upscale 1080p video or Anime upscaling. It loads as a finished file, not live, which had given it
   those. The page marks one in its load message (a guide programme played as an item,
-  `patches/web/0138-tvos-player-load-says-a-catch-up.patch`), and an Xtream archive's address counts
+  `patches/web/0102-tvos-player-load-says-more.patch`), and an Xtream archive's address counts
   as one too (`LoadRequest.isCatchUp`).
 - A live channel can be rewound and fast forwarded as soon as it plays: the seek bar over its rewind
   window shows once there is a second of it, where it waited for 15 s before. How far back it reaches
@@ -827,7 +827,7 @@ Back behaviour and the bundled-player path. It also means:
   Apple TV keeps less than it asks for, and the seek bar shows what it holds. Off keeps none and shows
   no seek bar, even for a channel whose playlist AVPlayer reads with a window of its own. A change takes
   effect from the next channel tuned to (`AetherPlayer.options`,
-  `patches/web/0127-tvos-live-tv-rewind-setting.patch`). Its text is in the app's own catalog.
+  `patches/web/0127-tvos-live-tv-rewind.patch`). Its text is in the app's own catalog.
 - In the player's Chapters list, a picture that takes over 5 s, as while the video buffers, is asked for again once the others are in (`patches/web/0191-tvos-chapter-pictures-given-up-on-asked-again.patch`).
 - With Autoplay next episode on, once the countdown to the next episode (or the playlist's next
   title) comes up, the page names its address, as it does for a player in its own window from the
@@ -858,7 +858,7 @@ Back behaviour and the bundled-player path. It also means:
   reached by Up from that row's posters. Up straight after a Down that passed rows still loading
   stops at them once they have drawn, rather than going back to where it came from, as it did for
   Continue watching, Next up and Upcoming
-  (`patches/web/0116-tvos-home-rows-keep-position-skip-see-all-and-reach-late-rows.patch`).
+  (`patches/web/0116-tvos-home-rows-keep-position-and-see-all-is-reached-from-below.patch`).
 - Back from a page a link opened, such as a row's See all, goes to the page it was opened from, with
   its scroll and focus as they were, from anywhere on it. On a page opened from the navigation, Back
   goes to the page's header first, where it has one, and then into the navigation, as upstream has it
@@ -893,7 +893,7 @@ Back behaviour and the bundled-player path. It also means:
   for it, and goes back under the page while something opens over the preview
   (`patches/web/0193-tvos-docked-preview-cut-out-of-the-page-by-the-app.patch`). Upstream draws it
   beneath the page through a hole of the page's own, an SVG picture as a mask, which left video covered
-  on the TV, as it did trailers (`patches/web/0185-tvos-background-drawn-around-a-trailer.patch`).
+  on the TV, as it did trailers (`patches/web/0185-tvos-trailers-behind-the-page.patch`).
 - In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
@@ -912,10 +912,10 @@ Back behaviour and the bundled-player path. It also means:
 - With **Infuse** as the player (Settings → Playback → Player), the link names the video by its title,
   with the episode for an episode, rather than the file's name:
   `infuse://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}`
-  (`patches/web/0019-tvos-infuse-link-names-the-title.patch`). Infuse opens the `aiostreams://` link
+  (`patches/web/0019-tvos-external-players.patch`). Infuse opens the `aiostreams://` link
   in `x-success` when it's done, and the page saves where it stopped.
 - **SenPlayer** and **VidHub** are players to pick there too, with links of the same kind
-  (`patches/web/0020-tvos-senplayer-and-vidhub.patch`):
+  (`patches/web/0019-tvos-external-players.patch`):
   `SenPlayer://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&sub={subtitles}&name={title}&position={position}`
   and
   `open-vidhub://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}`.
@@ -960,7 +960,7 @@ app and open it again afterwards: the renderer shows one page a launch.
 ## External players
 
 Settings → Playback → Player lists Infuse, VLC and Outplayer (the page offers the iOS presets on an
-Apple TV, `patches/web/0180-tvos-renderer-offers-the-ios-players.patch`, as the renderer's user agent
+Apple TV, `patches/web/0019-tvos-external-players.patch`, as the renderer's user agent
 says Apple TV), or a custom link. Play opens the link with `UIApplication.open`.
 Infuse's `x-success` callback, `aiostreams://return/item/…`, comes back to this app, which hands it
 to the page; the page saves where you stopped.

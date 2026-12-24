@@ -107,7 +107,7 @@ final class PlayerChannel: PlayerListener {
                     player.seek(at)
                     if resumeAsked { resume() }
                 }
-            // Go live, inside a live channel's rewind window (patches/web/0103).
+            // Go live, inside a live channel's rewind window (patches/web/0127).
             case "player-live-edge":
                 player.goLive()
             case "player-subtitle-add":

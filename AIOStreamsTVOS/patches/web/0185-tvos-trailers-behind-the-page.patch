@@ -176,34 +176,101 @@ index 0000000..7bc342b
 +  );
 +}
 diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
-index 431fed7..7aa9ebc 100644
+index f1a90a1..895a723 100644
 --- a/packages/web/src/features/trailers/preview.tsx
 +++ b/packages/web/src/features/trailers/preview.tsx
-@@ -578,9 +578,8 @@ function PlayedPreview({
-       subtitles: false,
-     };
-     if (over || !appleTv()) return placed;
--    // The page's background, whose hole bounds and softens a trailer, is hidden while one plays there:
--    // the app clips the video to the hole and fades it, or it shows under the sidebar and below the
--    // hero too (AIOStreamsTVOS). In the page's pixels, as the frame goes out.
+@@ -30,6 +30,7 @@ import {
+ import type { EngineFactory, VideoFrame } from '@/lib/playback/engine';
+ import type { BaseItemDto } from '@/lib/jellyfin/types';
+ import { useLatest } from '@/hooks/use-latest';
++import { pageRtl } from '@/lib/direction';
+ import { fadeMask, useVideoHole, type Box } from '@/lib/playback/video-hole';
+ import { useWashShown } from '@/lib/artwork/background';
+ import { PlayerControls } from '@/features/player/controls';
+@@ -402,6 +403,7 @@ export function TrailerPreview(props: TrailerPreviewProps) {
+     radius: props.radius ?? 0,
+     over: !!props.over,
+     soft,
++    shaded: !!props.soft,
+     muted,
+     onShown: (shown: boolean) => {
+       if (shown) trailerLog(`${label}: ${which}: playing`);
+@@ -441,6 +443,8 @@ interface PreviewProps {
+   over: boolean;
+   muted: boolean;
+   soft: boolean;
++  /** The page's shades, or the soft fade, end at its bottom and start (AIOStreamsTVOS). */
++  shaded?: boolean;
+   onShown?: (shown: boolean) => void;
+   onFailed(): void;
+   onEnded(): void;
+@@ -469,6 +473,7 @@ function PlayedPreview({
+   over,
+   muted,
+   soft,
++  shaded = false,
+   full,
+   several,
+   onShown,
+@@ -558,25 +563,38 @@ function PlayedPreview({
+   }, [error, failed, name]);
+ 
+   // Drawn a pixel past the hole, so rounding never leaves a seam.
+-  const placed = React.useMemo<VideoFrame | null>(
+-    () =>
+-      full
+-        ? null
+-        : {
+-            x: frame.x - 1,
+-            y: frame.y - 1,
+-            width: frame.width + 2,
+-            height: frame.height + 2,
+-            draggable: false,
+-            // Over the page only once it plays, as it shows black until then.
+-            hidden: !over || !shown,
+-            animate: false,
+-            radius: over ? radius : 0,
+-            bottomRadius: over ? radius : 0,
+-            subtitles: false,
+-          },
+-    [full, frame, over, shown, radius]
+-  );
++  const placed = React.useMemo<VideoFrame | null>(() => {
++    if (full) return null;
++    const placed: VideoFrame = {
++      x: frame.x - 1,
++      y: frame.y - 1,
++      width: frame.width + 2,
++      height: frame.height + 2,
++      draggable: false,
++      // Over the page only once it plays, as it shows black until then.
++      hidden: !over || !shown,
++      animate: false,
++      radius: over ? radius : 0,
++      bottomRadius: over ? radius : 0,
++      subtitles: false,
++    };
++    if (over || !appleTv()) return placed;
 +    // The app clips the video to the hole too, for the frame the page may draw its background around it
 +    // before or after the app has the box (AIOStreamsTVOS). In the page's pixels, as the frame goes out.
-     const zoom = window.visualViewport?.scale ?? 1;
-     // A pixel in where the shades are whole, so rounding leaves no line of it past them.
-     const edge = shaded ? 1 : 0;
-@@ -593,10 +592,8 @@ function PlayedPreview({
-         width: Math.max(0, hole.width - edge) * zoom,
-         height: Math.max(0, hole.height - edge) * zoom,
-       },
--      fade: soft ? FADE : 0,
--      rtl,
-     } as VideoFrame;
--  }, [full, frame, hole, over, shown, radius, soft, shaded]);
++    const zoom = window.visualViewport?.scale ?? 1;
++    // A pixel in where the shades are whole, so rounding leaves no line of it past them.
++    const edge = shaded ? 1 : 0;
++    const rtl = pageRtl();
++    return {
++      ...placed,
++      clip: {
++        x: (hole.x + (rtl ? 0 : edge)) * zoom,
++        y: hole.y * zoom,
++        width: Math.max(0, hole.width - edge) * zoom,
++        height: Math.max(0, hole.height - edge) * zoom,
++      },
++    } as VideoFrame;
 +  }, [full, frame, hole, over, shown, radius, shaded]);
    const setFrame = useLatest(player.setFrame);
    React.useEffect(() => {
      if (host) setFrame.current?.(placed);
-@@ -610,7 +607,8 @@ function PlayedPreview({
+@@ -590,7 +608,8 @@ function PlayedPreview({
    useVideoHole(
      host && shown && !full && !over ? hole : null,
      radius,

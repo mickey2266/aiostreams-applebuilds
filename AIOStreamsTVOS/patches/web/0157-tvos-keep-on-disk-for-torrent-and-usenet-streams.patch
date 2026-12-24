@@ -1,11 +1,11 @@
 diff --git a/packages/web/src/app/settings/streaming.tsx b/packages/web/src/app/settings/streaming.tsx
-index 60f68aa..29e66be 100644
+index 11ca310..c3d7c58 100644
 --- a/packages/web/src/app/settings/streaming.tsx
 +++ b/packages/web/src/app/settings/streaming.tsx
-@@ -11,11 +11,13 @@ import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
+@@ -10,11 +10,13 @@ import { Textarea } from '@aiostreams/ui/textarea';
+ import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
  import { touchScreen } from '@/lib/device';
  import { currentHost } from '@/lib/hosts';
- import { appleTv } from '@/lib/hosts/shell/bridge';
 +import { tvText } from '@/lib/hosts/shell/tvos-text';
  import {
    settings,
@@ -16,7 +16,7 @@ index 60f68aa..29e66be 100644
    P2P_UPLOADS,
    VPN_KINDS,
    type VpnKind,
-@@ -350,19 +352,28 @@ export function StreamingCard() {
+@@ -346,19 +348,28 @@ export function StreamingCard() {
            onValueChange={setUsenet}
          />
        )}
