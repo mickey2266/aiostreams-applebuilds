@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 82 that remain.
+  draws all its own art. See `patches/web` for the 79 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -828,9 +828,7 @@ Back behaviour and the bundled-player path. It also means:
   no seek bar, even for a channel whose playlist AVPlayer reads with a window of its own. A change takes
   effect from the next channel tuned to (`AetherPlayer.options`,
   `patches/web/0127-tvos-live-tv-rewind-setting.patch`). Its text is in the app's own catalog.
-- The player's Chapters list keeps each chapter's picture as a data URL rather than a blob URL,
-  which tvOS's WebKit draws as a broken picture (`patches/web/0031-tvos-chapter-pictures-as-data-urls.patch`). One that takes over 5 s, as while the video
-  buffers, is asked for again once the others are in (`patches/web/0191-tvos-chapter-pictures-given-up-on-asked-again.patch`).
+- In the player's Chapters list, a picture that takes over 5 s, as while the video buffers, is asked for again once the others are in (`patches/web/0191-tvos-chapter-pictures-given-up-on-asked-again.patch`).
 - With Autoplay next episode on, once the countdown to the next episode (or the playlist's next
   title) comes up, the page names its address, as it does for a player in its own window from the
   start, and the app fetches its first bytes then (AetherEngine's `prewarm`, about 8 MB, held until
@@ -1029,10 +1027,7 @@ own, or it takes the engine's symbols.
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
 instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `7cde9051`, AIOStreams' `main` on 2026-12-23 (2.39.2), with the apps' torrent and usenet engine at v1.2.12, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
-`AIOSTREAMS_PATCHES=0` builds without them. A collection
-without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas
-instead of through a CSS blur, which the TV would otherwise draw again on every frame anything over it
-moves. The rest are described above: the 1920-pixel artwork limit (Memory), and the TV's names,
+`AIOSTREAMS_PATCHES=0` builds without them. They are described above: the TV's names,
 hidden settings, focus, scrolling and home rows (Posing as the Android TV app). A patch that no longer applies
 to AIOStreams stops the build and is named, to be redone against the new code. The app menu shows the
 web app's commit and how many patches it was built with. Safari's Develop menu on a Mac can inspect
