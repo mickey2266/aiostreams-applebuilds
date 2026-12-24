@@ -634,15 +634,13 @@ final class MainViewController: UIViewController, PressWatcher {
         case "log":
             // The page's `appLog`, into the app's log. Its subtitle sync lines (`[sync]`, patches/web/0025) also go
             // into the app menu's report, beside the app's own, and its trailer and Top Shelf lines (`[trailer]`,
-            // `[top-shelf]`, patches/web/0162) into their logs, and where a resume starts and is saved (`[resume]`,
-            // patches/web/0179) into the player's; the rest, such as live recovery's, would crowd it.
+            // patches/web/0162, and `[top-shelf]`, patches/web/0181) into their logs; the rest, such as live
+            // recovery's, would crowd it.
             let line = String((message.text("message") ?? "").prefix(400))
             if line.hasPrefix("[sync]") {
                 EngineLogBook.note("[page] \(line)")
             } else if line.hasPrefix("[trailer]") || line.hasPrefix("[top-shelf]") {
                 EngineLogBook.note(line)
-            } else if line.hasPrefix("[resume]") {
-                EngineLogBook.note("[player] \(line)")
             } else {
                 NSLog("[page] %@ %@", message.text("level") ?? "info", line)
             }

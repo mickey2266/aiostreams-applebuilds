@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 53 that remain.
+  draws all its own art. See `patches/web` for the 52 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
