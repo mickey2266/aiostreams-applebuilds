@@ -85,6 +85,7 @@ final class SearchKeyboardTests: XCTestCase {
         type()
         press(.down, "down-to-results", wait: 1)
         press(.down, "down-again", wait: 1.2)
+        menu()
         press(.down, "down-further", wait: 1.2)
         press(.up, "up", 4, wait: 1)
         press(.down, "down-once-more", 3, wait: 1)
@@ -107,10 +108,22 @@ final class SearchKeyboardTests: XCTestCase {
         press(.down, "to-letters", 2)
         type()
         press(.right, "right-to-results", 8, wait: 0.8)
-        press(.down, "down-in-results", 2, wait: 1)
+        press(.down, "down-to-row", wait: 1)
+        menu()
+        press(.down, "down-in-results", wait: 1)
         press(.menu, "back-to-keys", wait: 1.5)
         press(.down, "keys-still-move", 2)
         press(.menu, "back-from-keys", wait: 1.5)
+    }
+
+    /// OK held on a result: its menu, which Back closes.
+    private func menu() {
+        note("press menu-held")
+        remote.press(.select, forDuration: 1.2)
+        usleep(1_200_000)
+        shot("menu-open")
+        press(.down, "menu-down")
+        press(.menu, "menu-closed", wait: 1)
     }
 
     private func type() {

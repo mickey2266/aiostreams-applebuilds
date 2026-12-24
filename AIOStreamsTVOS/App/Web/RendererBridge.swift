@@ -607,7 +607,8 @@ enum RendererBridge {
    *   scrolling with the page;
    * - 'sidebar' (toward it from the keys' first key, or from the results beside it): the keys fade, as it opens over them;
    * - 'tabs' (Up from the keys, or from the results beside the grid): the keys stay;
-   * - 'cover', a menu or dialog over the page: the keys, which tvOS draws over the whole page, fade.
+   * - 'cover', a menu or dialog over the page: the keys, which tvOS draws over the whole page, fade if it lies where
+   *   they are, and stay if it's clear of them, as a result's menu mostly is (`coverKeys`).
    * Up from the results' top row (linear) or toward the keys from their first column (grid), away from the sidebar, Down
    * from the tabs, or Back from the results or the sidebar gives it back to the keys, and the page goes to its top,
    * where they are. Away from a sidebar the results opened goes back to them instead.
@@ -624,14 +625,39 @@ enum RendererBridge {
   var returning = false;
   /** What had the remote as the sidebar opened. */
   var sideFrom = 'keys';
-  function setPageFocus(where) {
-    if (pageFocus === where) return;
+  /** What the app was last told of who has the remote: 'menu' is a cover that's clear of the keys. */
+  var owner = 'keys';
+  function setPageFocus(where, onKeys) {
+    var now = where === 'cover' && !onKeys ? 'menu' : where;
+    if (pageFocus === where && owner === now) return;
+    owner = now;
     if (where === 'sidebar') sideFrom = pageFocus;
     pageFocus = where;
     returning = false;
     toTop++;
     scrolledUp = scrolledBy();
-    post({ type: 'tvos-search-owner', owner: where, up: scrolledUp, pageWidth: window.innerWidth });
+    post({ type: 'tvos-search-owner', owner: now, up: scrolledUp, pageWidth: window.innerWidth });
+  }
+  /** The menu or dialog lies where the keys are on the screen. */
+  function overKeys(el) {
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    if (keysLayout !== 'grid') return r.top < keysBottom - scrolledBy();
+    return keysSide === 'right' ? r.right > window.innerWidth - keysEdge : r.left < keysEdge;
+  }
+  var coverSeen = null;
+  /**
+   * Looked at once it's placed and once it has opened out, for each menu, as one can open from another. As it takes
+   * focus it's still at the screen's corner, which would have the keys go and come back.
+   */
+  function coverKeys(el) {
+    coverSeen = el;
+    if (pageFocus !== 'cover') setPageFocus('cover', false);
+    [50, 300].forEach(function (wait) {
+      setTimeout(function () {
+        if (searchScreen && pageFocus === 'cover' && coverSeen === el) setPageFocus('cover', overKeys(el));
+      }, wait);
+    });
   }
   /** Goes up as a scroll to the top starts or is given up. */
   var toTop = 0;
@@ -656,6 +682,7 @@ enum RendererBridge {
     leftFrom = null;
     returning = false;
     pageFocus = 'keys';
+    owner = 'keys';
     // With the page's term, which a recent search picked there changes.
     post({ type: 'tvos-search-owner', owner: 'keys', value: searchScreen ? searchScreen.value : undefined });
     if (keysLayout !== 'grid') scrollToTop();
@@ -716,7 +743,8 @@ enum RendererBridge {
     if (!searchScreen) return;
     var active = document.activeElement;
     if (!active || !active.closest || active === document.body) return;
-    if (active.closest(COVERS)) return setPageFocus('cover');
+    var cover = active.closest(COVERS);
+    if (cover) return coverKeys(cover);
     var side = active.closest(NAV_SIDE);
     var top = active.closest(TOP_NAV);
     if (pageFocus === 'keys') {
@@ -841,6 +869,7 @@ enum RendererBridge {
   function openSearchScreen(el) {
     searchScreen = el;
     pageFocus = 'keys';
+    owner = 'keys';
     returning = cameBack;
     keysDrawn = false;
     leaveNav();
@@ -975,6 +1004,7 @@ enum RendererBridge {
       pad: Math.max(0, Math.round(toRight ? inner.right - edge : edge - inner.left)) + KEYS_GAP,
       clip: Math.max(0, Math.round(toRight ? outer.right - edge : edge - outer.left)) + KEYS_MASK,
       across: Math.round(inner.width),
+      edge: Math.round(toRight ? window.innerWidth - edge : edge),
     };
   }
   /*
@@ -1038,6 +1068,7 @@ enum RendererBridge {
     keysLayout = room.layout;
     keysSide = room.side || 'left';
     keysBottom = room.bottom || 0;
+    keysEdge = room.edge || 0;
     if (!keysStyle) keysStyle = document.createElement('style');
     keysStyle.textContent = roomRules(room);
     // Last in the document, after any theme's style, each time the keys come.
@@ -1050,6 +1081,8 @@ enum RendererBridge {
    * frame until the page is still. Past where the keys are off the screen there's nothing more to tell.
    */
   var keysBottom = 0;
+  /** How far across the screen the grid's go, from the side they're on. */
+  var keysEdge = 0;
   var scrolledUp = 0;
   function scrolledBy() {
     var page = keysLayout === 'linear' ? document.querySelector('[data-page="search"]:not([inert])') : null;
