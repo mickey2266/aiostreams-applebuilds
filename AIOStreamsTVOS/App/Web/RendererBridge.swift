@@ -912,7 +912,9 @@ enum RendererBridge {
       }
       if (pageFocus === 'keys') leaveNav();
       keysAsked = true;
-      postPlace({ up: scrolledBy(), value: el.value || '', label: el.getAttribute('aria-label') || el.placeholder || '' });
+      // The result it came back to has the remote as soon as the keys are drawn, which stay unseen until then.
+      var back = returning && pageFocus === 'keys' && searchTargets().indexOf(document.activeElement) >= 0;
+      postPlace({ up: scrolledBy(), back: back, value: el.value || '', label: el.getAttribute('aria-label') || el.placeholder || '' });
       // Once more later, for the app to build the keys again should the content have moved after all. Not while the
       // sidebar has the remote, as it's wider open.
       setTimeout(function () {

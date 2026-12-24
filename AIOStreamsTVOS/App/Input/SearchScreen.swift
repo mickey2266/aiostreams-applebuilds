@@ -213,15 +213,35 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     /// How far up the keys are, in points: the linear ones scroll with the page.
     private(set) var keysUp: CGFloat = 0
     /**
-     * The page is scrolled down as the keys open, on the way back from a title: they're not seen until they have gone
-     * where the page is. Barely there rather than hidden, as tvOS lays them out and `measure` reads them meanwhile.
+     * On the way back from a title the keys aren't seen until the page has the remote again: tvOS gives it to them as it
+     * draws them, a key lit up, and they start at the screen's top wherever the page is scrolled to. Barely there rather
+     * than hidden, as tvOS lays them out and `measure` reads them meanwhile.
      */
     private(set) var keysVeiled = false
 
+    /// tvOS adds its keyboard's view when it likes, so it's looked for just before each frame is drawn: found later, it
+    /// showed for a moment first.
     func veilKeys() {
+        guard !keysVeiled else { return }
         keysVeiled = true
         placeKeys()
+        let watch = CFRunLoopObserverCreateWithHandler(
+            nil, CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue, true, Self.beforeDrawing
+        ) { [weak self] observer, _ in
+            let veiled = MainActor.assumeIsolated { () -> Bool in
+                guard let self, self.keysVeiled else { return false }
+                self.placeKeys()
+                return true
+            }
+            if !veiled { CFRunLoopObserverInvalidate(observer) }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), watch, .commonModes)
     }
+
+    /// Core Animation draws what changed in a turn of the run loop from an observer of order 2,000,000.
+    private static let beforeDrawing: CFIndex = 1_999_000
+    /// The veiled keys come in once tvOS has put out the key it lit.
+    private static let unveilWait: TimeInterval = 0.15
 
     /**
      * Shows or fades the keys, and moves them up with the page. tvOS draws its keyboard (`UIKeyboard`) in the app's own
@@ -229,11 +249,17 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
      * screen closes, as the next keyboard is drawn in it too.
      */
     func setKeys(shown: Bool, up: CGFloat, animated: Bool = true) {
-        let moves = keysUp != up || keysVeiled
-        guard moves || keysShown != shown else { return }
+        let moves = keysUp != up
+        guard moves || keysVeiled || keysShown != shown else { return }
         keysShown = shown
         keysUp = up
-        keysVeiled = false
+        if keysVeiled {
+            // Where the page is, unseen, and only then faded in.
+            placeKeys()
+            keysVeiled = false
+            UIView.animate(withDuration: 0.2, delay: Self.unveilWait, options: .curveEaseOut) { self.placeKeys() }
+            return
+        }
         guard animated else { return placeKeys() }
         UIView.animate(withDuration: moves ? 0.25 : 0.2, delay: 0, options: .curveEaseOut) { self.placeKeys() }
     }

@@ -1116,8 +1116,8 @@ final class MainViewController: UIViewController, PressWatcher {
         // The one tvOS drew last time.
         searchGrid = KeyboardMemory.grid
         openSearchScreen(message, text: message.text("value") ?? "")
-        // Back from a title, further down the page: the page says next who has the remote.
-        if searchUp(message) > 0, !searchGrid { searchScreen?.veilKeys() }
+        // Back from a title: the page says next who has the remote.
+        if message.flag("back") == true || (searchUp(message) > 0 && !searchGrid) { searchScreen?.veilKeys() }
     }
 
     /// How far up the page is scrolled, as it says, in the screen's points.
@@ -1362,8 +1362,18 @@ final class MainViewController: UIViewController, PressWatcher {
 
     /// The keys were built again while the page had the remote: drawn now, which takes tvOS's focus, they give it back.
     private func remoteBack() {
-        guard searchKeysActive, let owner = searchOwner else { return }
+        guard searchKeysActive, let owner = searchOwner else { return unveilSoon() }
         searchToPage(covered: owner.covered, up: owner.up)
+    }
+
+    /// Back from a title whose result has gone, the page may have nothing to give the remote to: the keys then keep it, seen.
+    private func unveilSoon() {
+        guard let screen = searchScreen, screen.keysVeiled else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak screen] in
+            guard let self, let screen, self.searchScreen === screen, self.searchKeysActive, screen.keysVeiled,
+                  let message = self.searchMessage, self.searchUp(message) == 0 else { return }
+            screen.setKeys(shown: true, up: 0)
+        }
     }
 
     /// The keys can't be fitted to the page: its own field until Search is left, which opens the renderer's keyboard on OK.

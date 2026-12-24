@@ -416,6 +416,8 @@ What changed from the WebKit builds, on this branch:
     from it, or Back, returns. Up from the keys goes to the top bar, and Down returns. Back in the results goes to the
     keys, and from there to the navigation. Back from a title goes to the result that led to it. Play/Pause switches
     tvOS's keyboard, and held it opens the app menu.
+  - **Back from a title**, the keys fade in once the result has the remote (`veilKeys`): tvOS gives it to them first as it
+    draws them, which showed as a flash.
   - **The keys' edges:** tvOS's keyboard is one item to tvOS's focus system. A move between keys is a focus update; a
     click off its edge makes none, and is told by that 0.35 s later (`awaitEdge`), and a swipe by tvOS finding nowhere
     to go (`keysBlocked`). A swipe can't open the sidebar. The window sees the presses first (`AppWindow`).
