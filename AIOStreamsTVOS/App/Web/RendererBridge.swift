@@ -509,6 +509,9 @@ enum RendererBridge {
   }
 
   var searchScreen = null;
+  /** The Search page its field is on, and whether the app has been asked for the keys there. */
+  var searchPage = null;
+  var keysAsked = false;
   /** The app gave the keys up for this visit: the page's own field until Search is left. */
   var keysOff = false;
   var SEARCH_FIELD_TRIES = 40;
@@ -548,8 +551,10 @@ enum RendererBridge {
     return location.hash.slice(1).split('?')[0] === '/search';
   }
   function findSearchField() {
+    // Back to a search still hidden, with more than one kept, goes to the last of them.
     var box =
       document.querySelector('[data-page="search"]:not([inert]) [data-ui="search-input"]') ||
+      Array.prototype.slice.call(document.querySelectorAll('[data-page="search"] [data-ui="search-input"]')).pop() ||
       document.querySelector('[data-ui="search-input"]');
     return box && (isTextField(box) ? box : box.querySelector('input'));
   }
@@ -650,6 +655,13 @@ enum RendererBridge {
     if (keysLayout !== 'grid') return r.top < keysBottom - scrolledBy();
     return keysSide === 'right' ? r.right > window.innerWidth - keysEdge : r.left < keysEdge;
   }
+  /** Whether any menu or dialog open lies over the keys: one can open from another, as a playlist's Delete does. */
+  function keysCovered() {
+    return Array.prototype.some.call(document.querySelectorAll(COVERS), function (el) {
+      // A page's own lists aren't over it, nor are those of a page kept hidden behind.
+      return !el.closest('[data-page]') && el.getClientRects().length > 0 && overKeys(el);
+    });
+  }
   var coverSeen = null;
   /**
    * Looked at once it's placed and once it has opened out, for each menu, as one can open from another. As it takes
@@ -660,7 +672,7 @@ enum RendererBridge {
     if (pageFocus !== 'cover') setPageFocus('cover', false);
     [50, 300].forEach(function (wait) {
       setTimeout(function () {
-        if (searchScreen && pageFocus === 'cover' && coverSeen === el) setPageFocus('cover', overKeys(el));
+        if (searchScreen && pageFocus === 'cover' && coverSeen === el) setPageFocus('cover', overKeys(el) || keysCovered());
       }, wait);
     });
   }
@@ -759,7 +771,9 @@ enum RendererBridge {
       // Back over the keys goes to the navigation, and Back from a title to the result that led to it. Otherwise the
       // page moved focus itself, as it does each time it puts what's typed in its address: the keys keep the remote.
       if ((side || top) && performance.now() - backAt < 300) return setPageFocus(side ? 'sidebar' : 'tabs');
-      if (returning && !side && !top && active !== searchScreen) return keysDrawn ? landBack(active) : undefined;
+      // The page scrolls to that result right after, before the keys are there: not where it fits on the first screen, or
+      // the page slid up and, with the keys, down again as they came.
+      if (returning && !side && !top && active !== searchScreen) return keysDrawn ? landBack(active) : keepAtTop(active);
       // Not scrolled to either.
       keepAtTop(active, true);
       return active.blur();
@@ -876,6 +890,8 @@ enum RendererBridge {
   }
   function openSearchScreen(el) {
     searchScreen = el;
+    searchPage = el.closest('[data-page]');
+    keysAsked = false;
     pageFocus = 'keys';
     owner = 'keys';
     returning = cameBack;
@@ -895,6 +911,7 @@ enum RendererBridge {
         return;
       }
       if (pageFocus === 'keys') leaveNav();
+      keysAsked = true;
       postPlace({ up: scrolledBy(), value: el.value || '', label: el.getAttribute('aria-label') || el.placeholder || '' });
       // Once more later, for the app to build the keys again should the content have moved after all. Not while the
       // sidebar has the remote, as it's wider open.
@@ -914,8 +931,24 @@ enum RendererBridge {
   function closeSearchScreen() {
     if (!searchScreen) return;
     searchScreen = null;
+    searchPage = null;
+    keysAsked = false;
     searchKeys(null);
     post({ type: 'tvos-search-screen', open: false });
+  }
+  /**
+   * The keys that are open go on in another field. The Search tab opens a new Search page over the one shown, and Back
+   * takes it off again: the app's keys stay as they are, which it says nothing of, so the page makes the same room for
+   * them, and they have the remote, with that page's term. Asked for again instead, the page waited for an answer, and
+   * then showed its own field under them.
+   */
+  function moveKeys(el) {
+    var page = el.closest('[data-page]');
+    var samePage = page === searchPage;
+    searchScreen = el;
+    searchPage = page;
+    if (keysAt) keysRoom(keysAt);
+    if (!samePage) searchToKeys();
   }
   function openSearchKeyboard(tries) {
     tries = tries || 0;
@@ -935,12 +968,18 @@ enum RendererBridge {
       return;
     }
     if (el === searchScreen) return;
-    // The page drew its field again: the keys type into the new one.
-    if (searchScreen && !searchScreen.isConnected) {
-      searchScreen = el;
-      return;
-    }
-    openSearchScreen(el);
+    if (!searchScreen || !keysAsked) return openSearchScreen(el);
+    // Drawn again by the page, or on another Search page, once that shows.
+    if (!el.closest('[inert]')) moveKeys(el);
+  }
+  /** From one Search page to another, the next is drawn a moment after the address changes. */
+  function followSearch() {
+    if (!searchScreen) return;
+    [100, 300, 700].forEach(function (wait) {
+      setTimeout(function () {
+        if (searchScreen) openSearchKeyboard();
+      }, wait);
+    });
   }
   /** The page's title and field row, hidden while the keys show, and out of the remote's reach (inert). */
   var keysInert = [];
@@ -963,6 +1002,8 @@ enum RendererBridge {
     '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
     'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
   var keysStyle = null;
+  /** The room made for them (`keysRoom`). */
+  var keysAt = null;
   /** The keys are asked for: room for them where they were last time, until the app's measure comes. */
   function keysComing() {
     keysRoom(savedKeys() || { layout: 'linear', bottom: 0 });
@@ -977,6 +1018,7 @@ enum RendererBridge {
     if (!geometry || !geometry.width) {
       keysDrawn = false;
       keysLayout = null;
+      keysAt = null;
       if (atTopFor) atTopFor.removeAttribute('data-nav-top');
       atTopFor = null;
       delete root.dataset.tvosKeys;
@@ -1060,8 +1102,8 @@ enum RendererBridge {
       );
     }
     // The page's own box starts lower under a top bar. What comes first keeps its own space above it.
-    var el = document.querySelector(KEYS_PAGE_BODY);
-    var outer = el && el.closest('[data-page="search"]');
+    // On the way back from a title the page is still hidden behind it as the keys are asked for.
+    var outer = document.querySelector('[data-page="search"]:not([inert])') || document.querySelector('[data-page="search"]');
     // From its padding, not where the content is: with none of its own yet, that starts lower by its first part's margin.
     var above = outer ? parseFloat(getComputedStyle(outer).paddingTop) || 0 : 0;
     return (
@@ -1072,6 +1114,7 @@ enum RendererBridge {
   /** The page's title and field hidden, and its content clear of the keys (`roomFor`, in its pixels). */
   function keysRoom(room) {
     var root = document.documentElement;
+    keysAt = room;
     setKeysInert(true);
     keysLayout = room.layout;
     keysSide = room.side || 'left';
@@ -1135,12 +1178,14 @@ enum RendererBridge {
       setTimeout(function () {
         openSearchKeyboard();
       });
+      if (name === 'pushState') followSearch();
       return result;
     };
   });
   addEventListener('popstate', function () {
     cameBack = true;
     openSearchKeyboard();
+    followSearch();
   });
   addEventListener('hashchange', function () {
     openSearchKeyboard();
@@ -1235,6 +1280,8 @@ enum RendererBridge {
       searchKeysGone: function () {
         keysOff = true;
         searchScreen = null;
+        searchPage = null;
+        keysAsked = false;
         pageFocus = 'keys';
         searchKeys(null);
       },
