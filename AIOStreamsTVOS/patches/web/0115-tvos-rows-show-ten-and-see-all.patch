@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index ca5148a..66981cc 100644
+index 0c943b7..66981cc 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
-@@ -4,9 +4,10 @@ import { useSession } from '@/lib/jellyfin/session';
+@@ -4,8 +4,10 @@ import { useSession } from '@/lib/jellyfin/session';
  import { useItemPages, type ItemPagesOptions } from '@/lib/jellyfin/queries';
  import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
  import { itemSubtitle, progressOf } from '@/lib/format';
@@ -10,28 +10,25 @@ index ca5148a..66981cc 100644
 +import { Button } from '@aiostreams/ui/button';
 +import { href, itemPath, navigate } from '@/lib/paths';
  import { currentHost } from '@/lib/hosts';
--import { appleTv } from '@/lib/hosts/shell/bridge';
 +import { tvText } from '@/lib/hosts/shell/tvos-text';
  import { whenStill } from '@/lib/input/glide';
  import { useNear } from '@/hooks/use-in-view';
  import { Anchor } from '@/components/anchor';
-@@ -17,11 +18,11 @@ import { ItemMenu } from './item-menu';
+@@ -15,6 +17,13 @@ import { ItemMenu } from './item-menu';
+ 
  export const ROW_PAGE = 20;
  
- /**
-- * On an Apple TV, a row's items come ten at a time, the next ten as focus nears the row's end: a row
-- * loading in drew twenty cards and their artwork at once, which with every row on Home pressed
-- * WebKit's page process for memory (AIOStreamsTVOS).
++/**
 + * A row shows this many of its items and no more, with See all for the rest (AIOStreamsTVOS). It
 + * paged on as focus neared its end before, ten at a time on an Apple TV: twenty cards and their
 + * artwork at once, with every row on Home, pressed WebKit's page process for memory.
-  */
--const TV_ROW_PAGE = 10;
++ */
 +const SHOWN = 10;
- 
++
  /** How far below the screen a TV starts a row: a screen's height. */
  // eslint-disable-next-line lingui/no-unlocalized-strings -- a root margin
-@@ -42,9 +43,9 @@ function useStill<T>(value: T): T {
+ const TV_ROW_AHEAD = '100% 0px';
+@@ -34,9 +43,9 @@ function useStill<T>(value: T): T {
  }
  
  /**
@@ -44,11 +41,11 @@ index ca5148a..66981cc 100644
   */
  export function ItemsRow({
    id,
-@@ -72,11 +73,12 @@ export function ItemsRow({
+@@ -64,11 +73,12 @@ export function ItemsRow({
    const near = useStill(nearNow);
    const pages = useItemPages(parentId, {
      ...query,
--    pageSize: appleTv() ? TV_ROW_PAGE : ROW_PAGE,
+-    pageSize: ROW_PAGE,
 +    pageSize: SHOWN,
      enabled: near,
    });
@@ -59,7 +56,7 @@ index ca5148a..66981cc 100644
      [pages.data]
    );
    const items = useStill(fetched);
-@@ -113,10 +115,7 @@ export function ItemsRow({
+@@ -105,10 +115,7 @@ export function ItemsRow({
        )),
      [near, items, landscape, client]
    );
@@ -71,7 +68,7 @@ index ca5148a..66981cc 100644
  
    // Shown loading until fetched: the row itself must mount to come into view.
    return (
-@@ -132,9 +131,27 @@ export function ItemsRow({
+@@ -124,9 +131,27 @@ export function ItemsRow({
            {label && (
              <span className="text-sm font-normal text-[--muted]">{label}</span>
            )}
@@ -100,7 +97,7 @@ index ca5148a..66981cc 100644
        shape={landscape ? 'wide' : 'poster'}
        loading={
          !near ||
-@@ -143,8 +160,6 @@ export function ItemsRow({
+@@ -135,8 +160,6 @@ export function ItemsRow({
          (!items.length && fetched.length > 0)
        }
        waiting={!near}
@@ -298,7 +295,7 @@ index 1279d86..41de451 100644
      "credit.ffmpeg": "读取所有文件，并解码 Apple TV 没有解码器的格式。",
      "credit.dav1d": "在 FFmpeg 中解码 AV1。",
 diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
-index 6786a1a..956fc48 100644
+index 00fbc2e..7ca387c 100644
 --- a/packages/web/src/styles.css
 +++ b/packages/web/src/styles.css
 @@ -13,8 +13,11 @@

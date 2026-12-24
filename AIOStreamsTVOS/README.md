@@ -328,7 +328,7 @@ What changed from the WebKit builds, on this branch:
 - **Gone with WebKit:** `AIOWebView`, `BridgeScript`, the art the app drew beneath the page (backdrop, wash,
   theme background, trailer shades), the app's artwork cache and picture fitting, its remote and keyboard
   screens, and the 41 web patches that only worked around WebKit's memory limit or tuned that art. The page
-  draws all its own art. See `patches/web` for the 95 that remain.
+  draws all its own art. See `patches/web` for the 90 that remain.
 - **Kept, in the renderer's bridge:** the update notice setting, the player's picture-in-picture button, the
   `player-load` framing and `hello`.
 - **Back after going with those patches** (`patches/web/0187-tvos-small-things-the-webkit-patches-also-did.patch`):
@@ -344,9 +344,6 @@ What changed from the WebKit builds, on this branch:
   makes a wash as focus lands on a card, not half a second later, with the next card's the same way, and the ones
   beside it once its own shows. It shows after 350 ms on a card (500 upstream) and fades in 350 ms (600), and the
   page keeps the last 40 it made rather than all of them.
-  A renderer that offers `artworkWash` makes it instead, off the page's thread
-  (`patches/web/0188-tvos-the-renderer-makes-the-wash.patch`): the same picture, which the page's thread took about
-  0.1 s over. Only the fork's `tv-0.6.0-5` to `-10` do; with AIOStreams' own the page makes it.
 - **The Live TV guide's rows jump** a row at a time, as in WebKit (`patches/web/0112`). A slide was tried again
   here, and its text shook on the TV beside a channel playing in the preview, just as it had there.
 - **Up a long grid** stops at every card (`patches/web/0189-tvos-up-a-long-grid-stops-at-every-card.patch`). The web

@@ -1,10 +1,10 @@
 diff --git a/packages/web/src/lib/input/glide.ts b/packages/web/src/lib/input/glide.ts
-index 3d17ab4..1d6b410 100644
+index 4a3860a..6d2c099 100644
 --- a/packages/web/src/lib/input/glide.ts
 +++ b/packages/web/src/lib/input/glide.ts
-@@ -33,20 +33,83 @@ export const GLIDE_MS =
-   // felt slow going along a row.
-   (window as { __aioTVGlideMs?: number }).__aioTVGlideMs ?? 250;
+@@ -29,20 +29,83 @@ let frame = 0;
+  */
+ export const GLIDE_MS = 250;
  
 -/** Jumps a scroller's layers carry at once, as a held key's repeats overlap. */
 -export const GLIDE_LAYERS = 3;
@@ -92,7 +92,7 @@ index 3d17ab4..1d6b410 100644
  let repeating = false;
  
  export function setRepeating(on: boolean): void {
-@@ -55,72 +118,82 @@ export function setRepeating(on: boolean): void {
+@@ -51,72 +114,82 @@ export function setRepeating(on: boolean): void {
  
  export const isRepeating = () => repeating;
  
@@ -231,7 +231,7 @@ index 3d17ab4..1d6b410 100644
  }
  
  function layerOf(box: Element): HTMLElement | null {
-@@ -205,16 +278,10 @@ function maxTop(box: Element): number {
+@@ -201,16 +274,10 @@ function maxTop(box: Element): number {
    );
  }
  
