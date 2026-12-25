@@ -443,15 +443,15 @@ What changed from the WebKit builds, on this branch:
   - **Focus the page moves itself:** it puts focus on its tab, or on a first result, each time what's typed goes into
     its address. While the keys have the remote the bridge undoes that.
 - **Where it comes from:** `scripts/fetch-renderer.sh` downloads `renderer-apple.zip` from a release of
-  [AIOStreams/renderer](https://github.com/AIOStreams/renderer) (`v0.7.0`, which has the fixes the app first took
-  from the fork mickey2266/renderer). It checks it against the release's `SHA256SUMS`, and puts
+  [AIOStreams/renderer](https://github.com/AIOStreams/renderer) (`v0.9.0`; since v0.7.0 it has the fixes the app
+  first took from the fork mickey2266/renderer). It checks it against the release's `SHA256SUMS`, and puts
   `Renderer.xcframework` and its `renderer-licenses.json` in `build/`, which `project.yml` embeds; CI runs it before generating the
   project. The renderer's own build takes a Mac with Xcode and Rust nightly. It's AGPL-3.0-only, like the
   torrent and usenet engine.
 
 #### Renderer workarounds
 
-Bugs found in AIOStreams' renderer and still in v0.7.0, worked around in the app:
+Bugs found in AIOStreams' renderer up to v0.7.0 and not checked again since, worked around in the app:
 
 | Bug | Workaround in the app | Where the fix belongs |
 | --- | --- | --- |
