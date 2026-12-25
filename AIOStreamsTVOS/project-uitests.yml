@@ -1,0 +1,29 @@
+# The app's project with a UI test target, for the simulator walk of the Search page's keyboard
+# (.github/workflows/search-simulator.yml): `xcodegen generate --spec project-uitests.yml`.
+include:
+  - path: project.yml
+targets:
+  AIOStreamsTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources:
+      - path: UITests
+        excludes:
+          - "*.py"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aiostreams-ios.tv.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AIOStreamsTV
+    dependencies:
+      - target: AIOStreamsTV
+schemes:
+  SearchWalk:
+    build:
+      targets:
+        AIOStreamsTV: all
+        AIOStreamsTVUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - AIOStreamsTVUITests

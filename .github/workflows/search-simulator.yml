@@ -1,0 +1,148 @@
+name: Search keyboard in the simulator
+
+# Walks the Apple TV app's Search page in Apple's tvOS simulator with the remote's buttons, for the linear and the grid
+# keyboard with the sidebar and the top bar, and keeps a picture of every step (AIOStreamsTVOS/UITests).
+# On a push of these files too, as a workflow that isn't on the default branch can't be started by hand. This branch is
+# spike/renderer with the walk added: merge spike/renderer into it to walk its newest code.
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/search-simulator]
+    paths:
+      - .github/workflows/search-simulator.yml
+      - AIOStreamsTVOS/UITests/**
+      - AIOStreamsTVOS/project-uitests.yml
+      - AIOStreamsTVOS/App/Input/**
+      - AIOStreamsTVOS/App/MainViewController.swift
+      - AIOStreamsTVOS/App/Web/RendererBridge.swift
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    runs-on: getmac
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: AIOStreamsTVOS
+    env:
+      SHOTS: ${{ github.workspace }}/walk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Simulators on this Mac
+        run: |
+          xcodebuild -version
+          uname -m
+          if ! xcrun simctl list runtimes | grep -q tvOS; then xcodebuild -downloadPlatform tvOS; fi
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -A8 tvOS || true
+
+      - name: Build the web app
+        run: |
+          corepack enable
+          bash scripts/fetch-web.sh
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            AIOStreamsTVOS/Engine/target
+            AIOStreamsTVOS/Engine/vendor
+          key: tvos-engine-sim-${{ hashFiles('AIOStreamsTVOS/Engine/Cargo.lock', 'AIOStreamsTVOS/Engine/rust-toolchain.toml', 'AIOStreamsTVOS/Engine/src/**', 'AIOStreamsTVOS/Engine/patches/**', 'AIOStreamsTVOS/scripts/build-engine.sh') }}
+
+      - name: Build the engine for the simulator
+        env:
+          ENGINE_TARGETS: aarch64-apple-tvos-sim
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/build-engine.sh
+
+      - name: Fetch the renderer
+        run: bash scripts/fetch-renderer.sh
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project-uitests.yml
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild build-for-testing \
+            -project AIOStreamsTV.xcodeproj \
+            -scheme SearchWalk \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            MARKETING_VERSION=99.0 \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Walk the Search page
+        run: |
+          mkdir -p "$SHOTS"
+          python3 UITests/mock-server.py > "$SHOTS/server.log" 2>&1 &
+          server=$!
+          # The newest tvOS here, and the newest Apple TV it runs, at 1080p where there is one.
+          read -r runtime type <<< "$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          tv = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "tvOS" in r["name"]]
+          tv.sort(key=lambda r: [int(n) for n in r["version"].split(".")])
+          types = [t["identifier"] for t in tv[-1]["supportedDeviceTypes"]]
+          print(tv[-1]["identifier"], ([t for t in types if "1080p" in t] or types)[-1])')"
+          echo "$runtime $type"
+          device=$(xcrun simctl create "Search walk" "$type" "$runtime")
+          trap 'kill $server; xcrun simctl shutdown "$device"; xcrun simctl delete "$device"' EXIT
+          xcrun simctl bootstatus "$device" -b
+          export TEST_RUNNER_SHOTS="$SHOTS"
+          tests=AIOStreamsTVUITests/SearchKeyboardTests
+          for test in testSetGrid testGridPlaylists testSetLinear testLinearPlaylists; do
+            echo "== $test"
+            xcodebuild test-without-building -project AIOStreamsTV.xcodeproj -scheme SearchWalk -derivedDataPath build \
+              -destination "id=$device" -only-testing:"$tests/$test" > "$SHOTS/$test.log" 2>&1 || echo "$test failed"
+            tail -5 "$SHOTS/$test.log"
+          done
+          xcrun simctl spawn "$device" log show --last 40m --style compact \
+            --predicate 'eventMessage CONTAINS "[search]" OR eventMessage CONTAINS "[walk]" OR eventMessage CONTAINS "[page]"' > "$SHOTS/walk.log" || true
+          cp ~/Library/Logs/DiagnosticReports/AIOStreams* "$SHOTS/" 2>/dev/null || true
+          # Small enough to look through.
+          for png in "$SHOTS"/*.png; do sips -Z 1280 -s format jpeg -s formatOptions 70 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"; done
+          ls "$SHOTS" | wc -l
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: search-walk
+          path: walk
+          if-no-files-found: warn
+
+      # The artifact is on a storage host not everything that reads this run can reach; the job's log is on GitHub's own.
+      - name: The walk in the log
+        if: always()
+        run: |
+          cd "$SHOTS"
+          echo "##[group]Log"
+          grep -E '\[(search|walk)\]|web-error|rror' walk.log | cut -c1-400 | tail -1200 || true
+          for t in *tree.txt; do echo "== $t"; grep -iE 'key|search|focus' "$t" | cut -c1-260 | head -70; done
+          echo "##[endgroup]"
+          echo "##[group]Pictures"
+          for jpg in *.jpg; do
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$jpg" --out /tmp/small.jpg >/dev/null
+            echo "PICTURE $jpg"
+            base64 -i /tmp/small.jpg | fold -w 3000
+            echo
+          done
+          echo "##[endgroup]"
