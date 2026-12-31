@@ -19,14 +19,16 @@ on:
         description: Which app, on this branch
         type: choice
         options: [appletv, iphone, both]
-        default: appletv
+        default: both
       runner:
-        description: Runner image (xcode-27 has Xcode 27.3, which Siri's play action needs)
+        description: Runner image (getmac-golden-gate-rc and xcode-27 have Xcode 27.3, which Siri's play action needs)
         type: choice
         options:
+          - getmac-golden-gate-rc
+          - getmac
           - xcode-27
           - macos-26
-        default: xcode-27
+        default: getmac-golden-gate-rc
 
 permissions:
   contents: write
@@ -39,15 +41,16 @@ jobs:
   build:
     if: inputs.app != 'appletv'
     # Xcode 27.3 builds against the iOS 27.3 SDK, which has the video actions Siri plays with (scripts/siri-play.sh).
-    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    runs-on: ${{ inputs.runner || 'getmac-golden-gate-rc' }}
     timeout-minutes: 60
     env:
       AIOSTREAMS_REF: ${{ inputs.aiostreams_ref }}
       # On for pushes, tags and releases; only a manual run can turn them off. A push has no inputs,
       # and a missing input equals false in an expression, so the event is checked first.
       HEIGHT_CHANNELS: ${{ github.event_name == 'workflow_dispatch' && !inputs.height_channels && 'off' || 'on' }}
-      # A tag build is the version its tag names, even where another tag shares the commit.
-      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      # A tag build is the version its tag names, even where another tag shares the commit. Any other build on
+      # this branch is 2.1.0: the fork hasn't that release's tag to take it from.
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.1.0' }}
     steps:
       # The whole history and its tags: the version comes from the v* tags, the build number from
       # the commit count (scripts/make-ipa.sh).
@@ -121,7 +124,7 @@ jobs:
   tvos:
     if: inputs.app != 'iphone'
     # AetherEngine supports Xcode 27 (Swift 6.4).
-    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    runs-on: ${{ inputs.runner || 'getmac-golden-gate-rc' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -204,7 +207,7 @@ jobs:
       # build is the last release's, as scripts/make-ipa.sh does for the iPhone app.
       - name: Build for Apple TV
         env:
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.1.0' }}
         run: |
           build=$(git rev-list --count HEAD)
           [ "$build" -gt 474 ] || { echo "build number $build isn't past 474" >&2; exit 1; }
